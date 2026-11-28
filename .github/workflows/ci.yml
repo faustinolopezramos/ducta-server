@@ -1,0 +1,164 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Ducta release ducta_ai is pinned to (pyproject.toml). Ducta 0.4.0 is not on
+  # PyPI yet, so CI builds it from its repository at this ref; switch to the tag
+  # (v0.4.0) once it exists, and to plain `pip install` once it is published.
+  DUCTA_REPO: faustinolopezramos/ducta
+  DUCTA_REF: release/0.4.0
+
+jobs:
+  python:
+    name: Lint, type-check and tests (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ducta_ai
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DUCTA_REPO }}
+          ref: ${{ env.DUCTA_REF }}
+          path: ducta
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      # Ducta first: it satisfies ducta_ai's exact pin, so pip does not look for it.
+      - name: Install Ducta, then ducta_ai
+        working-directory: ducta_ai
+        run: |
+          python -m pip install --upgrade pip
+          pip install "../ducta[spark,mlops,delta]"
+          pip install -e . pytest pytest-cov "mypy>=1.8,<2" "ruff>=0.4,<0.5" types-PyYAML types-toml
+      - name: Ruff lint
+        working-directory: ducta_ai
+        run: ruff check src tests scripts
+      - name: Ruff format check
+        working-directory: ducta_ai
+        run: ruff format --check src tests scripts
+      - name: mypy
+        working-directory: ducta_ai
+        run: mypy src/ducta_ai
+      - name: Tests
+        working-directory: ducta_ai
+        env:
+          COVERAGE_RCFILE: ${{ github.workspace }}/ducta_ai/pyproject.toml
+        run: pytest --cov --cov-report=term
+
+  ui:
+    name: Web app (typecheck, tests, quality, lint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+      - name: Type-check
+        run: npx tsc -b
+      - name: Tests
+        run: npm run test:run
+      - name: UI quality gate (contrast + token hygiene)
+        run: npm run ui:quality
+      - name: ESLint (correctness + a11y)
+        run: npm run lint
+
+  package:
+    name: Wheel with the web app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ducta_ai
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DUCTA_REPO }}
+          ref: ${{ env.DUCTA_REF }}
+          path: ducta
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: ducta_ai/ui/package-lock.json
+      # The wheel ships src/ducta_ai/server/ui_dist, which is gitignored: build it
+      # first, so the artifact under test is the one users get.
+      - name: Build the web app
+        working-directory: ducta_ai/ui
+        run: |
+          npm ci
+          npm run build
+      - name: Build the wheels (Ducta and ducta_ai)
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir dist ducta
+          python -m build --wheel --outdir dist ducta_ai
+      - name: Assert the wheel bundles the web app
+        run: |
+          python - <<'PY'
+          import glob, sys, zipfile
+          wheel = glob.glob("dist/ducta_ai-*.whl")[0]
+          names = zipfile.ZipFile(wheel).namelist()
+          if "ducta_ai/server/ui_dist/index.html" not in names:
+              sys.exit(f"{wheel} ships no web app: build ui/ before packaging")
+          print(f"{wheel}: bundles the web app")
+          PY
+      - name: Install from the wheels and start
+        run: |
+          python -m venv /tmp/ai
+          /tmp/ai/bin/pip install --upgrade pip
+          /tmp/ai/bin/pip install "$(ls dist/ducta_ai-*.whl)" --find-links dist
+          /tmp/ai/bin/ducta-ai --version
+          /tmp/ai/bin/ducta-ai --help > /dev/null
+          /tmp/ai/bin/python - <<'PY'
+          from ducta_ai.server.main import create_app
+          paths = create_app().openapi()["paths"]
+          assert "/health" in paths and "/api/ai/settings" in paths
+          print("server OK")
+          PY
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+      - name: Install UI dependencies
+        working-directory: ui
+        run: npm ci
+      # `--omit=dev`: what ships inside the wheel (ui_dist) and runs in the browser.
+      - name: npm audit (shipped UI dependencies)
+        working-directory: ui
+        run: npm audit --omit=dev --audit-level=low
+      - name: npm audit (build toolchain — advisory)
+        working-directory: ui
+        run: npm audit --audit-level=high || true

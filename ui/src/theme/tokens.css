@@ -1,0 +1,324 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+ * DUCTA — UNIFIED DESIGN TOKENS
+ *
+ * Single source of truth for scale tokens (spacing, type, radii, elevation,
+ * motion), the extended palette, and SEMANTIC STATUS tokens. Layered ON TOP of
+ * theme/ducta-theme.css (the canonical Blueprint base + dark-mode neutrals), so
+ * the brand colors there stay authoritative. This file only ADDS the scales and
+ * the derived tokens that the rest of the app already references but were never
+ * defined — e.g. semantic.ts (--blue-a12, --purple-a15…) and states.css
+ * (--text-base, --accent-a40, --glow-xs, --radius-pill…). Import AFTER
+ * ducta-theme.css.
+ *
+ * Alpha variants use color-mix() so they track the theme automatically and never
+ * drift from their base hue. Status tokens always expose fg + bg + border so a
+ * status is conveyed by icon + text + color (WCAG 1.4.1 — never color alone).
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Spacing scale (4-pt grid) ───────────────────────────────────────────── */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ── Type scale ──────────────────────────────────────────────────────────── */
+  /* Canvas-only: port labels, chip meta, attribution. Nothing smaller exists. */
+  --text-2xs:  11px;
+  --text-xs:   12px;
+  --text-sm:   13px;
+  --text-base: 14px;
+  --text-lg:   16px;
+  --text-xl:   20px;
+  --text-2xl:  24px;
+  --text-3xl:  32px;
+
+  --leading-tight:  1.25;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.65;
+
+  --weight-regular:  400;
+  --weight-medium:   500;
+  --weight-semibold: 600;
+  --weight-bold:     700;
+
+  --tracking-tight: -0.01em;
+  --tracking-normal: 0;
+  --tracking-wide:  0.01em;
+  --tracking-wider: 0.02em;
+
+  /* ── Layers: every global overlay uses one of these. Small literal values
+     (1–30) stay for stacking inside one panel, like the canvas chrome. ── */
+  --z-raised:   1;    /* above its siblings (a selected row, a sticky header cell) */
+  --z-sticky:   10;   /* sticky bars inside a page or panel */
+  --z-chrome:   40;   /* floating canvas toolbars, the env frame */
+  --z-popover:  100;  /* menus, dropdowns, flyouts */
+  --z-drawer:   500;  /* slide-over panels */
+  --z-modal:    1000; /* dialogs and their backdrop */
+  --z-toast:    2000; /* notifications, above everything */
+
+  /* Display font: fall back to the sans stack (no external dependency). */
+  --font-display: var(--font-sans);
+
+  /* ── Radii (extends --radius / --radius-sm from ducta-theme.css) ─────────── */
+  --radius-md:   8px;
+  --radius-lg:   14px;
+  --radius-pill: 999px;
+  --radius-full: 9999px;
+
+  /* ── Elevation (extends --shadow / --shadow-lg from ducta-theme.css) ─────── */
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.12);
+
+  /* ── Breakpoints ─────────────────────────────────────────────────────────────
+   * Custom properties do NOT work inside @media, so these cannot be real
+   * tokens — this block is the shared reference, and rules are expected to use
+   * these exact numbers rather than inventing their own. The app had drifted to
+   * 560 / 767 / 768 / 900 / 1199 with 767 and 768 both in use, and nothing
+   * above 1199 at all, so a 1440–2560px monitor got wider columns instead of
+   * more information.
+   *
+   *   sm   640   phone → small tablet
+   *   md   900   tablet → laptop        (the existing 900 breakpoint)
+   *   lg  1280   laptop → desktop
+   *   xl  1600   wide desktop: raise density rather than stretch
+   * ──────────────────────────────────────────────────────────────────────────── */
+
+  /* ── Motion ──────────────────────────────────────────────────────────────── */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --ease-out:      cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring:   cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-futurist: cubic-bezier(0.7, 0, 0.3, 1);
+
+  /* ── Extended palette, harmonized with Blueprint ──────────────────────────
+     No longer the node-type palette (those are neutral now — see --node-*).
+     Kept for the few consumers that name a hue (tokens.ts, states.css). The
+     dependency lens has its own tokens below and no longer borrows from here. */
+  --blue:   #2E6F99;
+  /* green / amber / red are the state colours under older names: aliases, so
+     there is exactly one success, one warning and one error colour. */
+  --green:  var(--success);
+  --amber:  var(--warning);
+  --red:    var(--danger);
+  --purple: #6B6AA8;
+  --teal:   #0E7C8A;
+
+  --teal-a15:   color-mix(in srgb, var(--teal) 15%, transparent);
+  --blue-a12:   color-mix(in srgb, var(--blue) 12%, transparent);
+  --blue-a30:   color-mix(in srgb, var(--blue) 30%, transparent);
+  --green-a10:  color-mix(in srgb, var(--green) 10%, transparent);
+  --green-a30:  color-mix(in srgb, var(--green) 30%, transparent);
+  --amber-a15:  color-mix(in srgb, var(--amber) 15%, transparent);
+  --amber-a30:  color-mix(in srgb, var(--amber) 30%, transparent);
+  --purple-a15: color-mix(in srgb, var(--purple) 15%, transparent);
+  --purple-a30: color-mix(in srgb, var(--purple) 30%, transparent);
+  --red-a12:    color-mix(in srgb, var(--red) 12%, transparent);
+  --red-a30:    color-mix(in srgb, var(--red) 30%, transparent);
+
+  /* ── Accent (primary) alpha steps used by states.css / glass.css ─────────── */
+  --accent-a08: color-mix(in oklab, var(--primary) 8%, transparent);
+  --accent-a12: color-mix(in oklab, var(--primary) 12%, transparent);
+  --accent-a20: color-mix(in oklab, var(--primary) 20%, transparent);
+  /* The 30% step was referenced by pages.css and the JS token map but never
+     declared here, so those borders resolved to nothing. */
+  --accent-a30: color-mix(in oklab, var(--primary) 30%, transparent);
+  --accent-a40: color-mix(in oklab, var(--primary) 40%, transparent);
+  --accent-dim: color-mix(in oklab, var(--primary) 8%, transparent);
+  --accent-dark: color-mix(in oklab, var(--primary) 80%, black);
+  /* Previously used but never defined (states.css / glass.css) — now resolve to
+     the petrol brand so accented hovers, chips and glass surfaces render. */
+  --accent-hover: color-mix(in oklab, var(--primary) 86%, black);
+  --accent-a15: color-mix(in srgb, var(--primary) 15%, transparent);
+  --accent-bg: var(--primary-light);
+
+  /* ── Dependency lens (upstream = where data comes from; downstream = blast
+   *    radius of a change). Directional colours with hues of their own: orchid
+   *    and indigo. They used to borrow amber (identical to --warning, so a
+   *    warned node looked lens-highlighted) and a blue ΔE 16 from the petrol
+   *    selection. Now ΔE ≥ 44 from every state, brand and selection colour, and
+   *    ΔE 31–35 from each other. Borders/edges: 5.6–7.2:1 on the surface. ── */
+  --lens-up: #9C3FB0;
+  --lens-down: #3E5BC2;
+  --lens-up-soft: color-mix(in srgb, var(--lens-up) 10%, transparent);
+  --lens-down-soft: color-mix(in srgb, var(--lens-down) 10%, transparent);
+
+  /* ── Pipeline canvas: node types + edges ─────────────────────────────────
+   *    Semantic per node type, so a card's accent, its port dots and its
+   *    minimap dot always agree. These alias the extended palette above — the
+   *    canvas gets its own names so it can be retuned on its own. ─────────── */
+  /* All five resolve to the same muted ink on purpose. Giving each node *type*
+     its own hue put six competing colours on the canvas and left nothing for
+     the eye to land on: a failing pipeline looked exactly as busy as a healthy
+     one. Type is carried by the node's icon, which is unambiguous and needs no
+     legend; colour is reserved for the two things worth interrupting someone
+     over — brand (the edges carrying data) and state (ok / warning / error).
+     The tokens stay so every consumer keeps resolving; retuning one of them is
+     a one-line change if a type ever earns its own hue. */
+  --node-source:    var(--text-dim);
+  --node-transform: var(--text-dim);
+  --node-ml:        var(--text-dim);
+  --node-sink:      var(--text-dim);
+  --node-custom:    var(--text-dim);
+
+  /* ── Medallion layers ─────────────────────────────────────────────────────
+   *  The fourth and last colour role on the canvas, and the only one added by
+   *  the dataset redesign. A dataset's layer is the head of its namespace
+   *  (`bronze.etl.raw` → bronze), a convention ducta's own templates follow, so
+   *  it is real information — and unlike node *type* it is worth a hue, because
+   *  it says where in the pipeline a thing sits.
+   *
+   *  Spent only on a node card's top rule + eyebrow and a dataset chip's left
+   *  rule + pill. Never on an edge, never on a status: the four roles are
+   *  accent (selection), semantic (run state), medallion (layer) and the lens
+   *  (direction), and they must not be confusable. Each also carries a
+   *  non-colour encoding, so greyscale and colour blindness lose nothing. */
+  --layer-bronze: #8C5A2B;
+  /* Silver is a blue-grey metal, not the text grey (ΔE 15 from --text-dim;
+     the old #6B7B85 was ΔE 4.8). 3.3:1 on --surface, a graphic. */
+  --layer-silver: #7A8FA8;
+  --layer-gold:   #A8801F;
+
+  /* Pipes are graphite so that only state and selection carry colour on the
+     canvas; #7A939B clears 3:1 on --bg, the floor for a meaningful graphic
+     (WCAG 1.4.11). */
+  --edge:          #7A939B;
+  --edge-strong:   #45606A;
+  --edge-hot:      var(--primary);
+  --edge-dim-op:   0.15;
+
+  --node-radius: 6px;
+  --tag-radius:  3px;
+
+  /* ── Aliases for names the app already used ──────────────────────────────
+   *  `--bg-surface` and `--bg-subtle` were referenced by SchedulesPage but
+   *  never defined: the schedule cards rendered with no surface at all (just a
+   *  border), and the cron chip fell back to a hardcoded `rgba(0,0,0,.15)`
+   *  that reads as a grey slab in light mode. Defined here rather than
+   *  rewritten at each call site so any other consumer is fixed too. */
+  --bg-surface: var(--surface);
+  --bg-subtle: var(--overlay-subtle);
+  /* Also referenced without a definition (DatasetPage badge, Breadcrumbs
+     hover, pipeline-focus, the error row in index.css). */
+  --surface-muted: color-mix(in srgb, var(--text) 5%, var(--surface));
+  --bg-muted: var(--surface-muted);
+  --errorBg: color-mix(in srgb, var(--danger) 10%, transparent);
+
+  /* ── Canvas dot grid ─────────────────────────────────────────────────────── */
+  --canvas-dot: color-mix(in srgb, var(--text) 7%, transparent);
+
+  /* ── Glows / focus emphasis ──────────────────────────────────────────────── */
+  --glow-xs: 0 0 0 3px color-mix(in oklab, var(--primary) 12%, transparent);
+  --glow-sm: 0 0 0 4px color-mix(in oklab, var(--primary) 16%, transparent);
+  --glow-lg: 0 0 24px color-mix(in oklab, var(--primary) 28%, transparent);
+  --glow-red-sm: 0 0 0 4px color-mix(in oklab, var(--danger) 16%, transparent);
+  --glow-red-md: 0 0 16px color-mix(in oklab, var(--danger) 28%, transparent);
+  --glow-md: 0 0 16px color-mix(in oklab, var(--primary) 24%, transparent);
+
+  /* ── Surfaces / overlays / contrast ──────────────────────────────────────── */
+  --surface-solid: var(--surface-elevated);
+  --minimap-bg: var(--surface-elevated);
+  /* Previously used but never defined (states.css / glass.css). Petrol-tinted
+     so hovers and glass panels stay on the Blueprint identity in both themes. */
+  --surface-hover: color-mix(in srgb, var(--primary) 5%, var(--surface));
+  --surface-glass: color-mix(in srgb, var(--surface) 82%, transparent);
+  --glass-border: color-mix(in srgb, var(--border-hover) 60%, transparent);
+  --overlay-subtle: rgba(0, 0, 0, 0.03);
+  --overlay-light: rgba(255, 255, 255, 0.6);
+  --overlay-light-strong: rgba(255, 255, 255, 0.85);
+  --overlay-dark: rgba(0, 0, 0, 0.45);
+  --glass-border-3: color-mix(in srgb, var(--primary) 18%, transparent);
+  --danger-hover: color-mix(in oklab, var(--danger) 12%, transparent);
+
+  /* Text color to place on a filled accent / danger surface. Aliases of the
+     one token per fill in ducta-theme.css, so they invert with the theme
+     (they were hardcoded, and white on the dark-mode cyan was 2.1:1). */
+  --bg-contrast: var(--primary-foreground);
+  --bg-contrast-danger: var(--danger-foreground);
+  --on-accent: var(--primary-foreground);
+
+  /* ── Focus ring ──────────────────────────────────────────────────────────── */
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--primary);
+
+  /* --warning-strong lives in ducta-theme.css, per theme. It must NOT be set
+     here: this :root block loads later with the same specificity as
+     [data-theme="dark"], so a value here would override dark mode. */
+
+  /* ── Semantic STATUS tokens (fg / bg / border) ───────────────────────────── */
+  --status-idle-fg:     var(--text-dim);
+  --status-idle-bg:     color-mix(in oklab, var(--text-dim) 10%, transparent);
+  --status-idle-border: color-mix(in oklab, var(--text-dim) 24%, transparent);
+
+  --status-pending-fg:     var(--text-muted);
+  --status-pending-bg:     color-mix(in oklab, var(--text-muted) 12%, transparent);
+  --status-pending-border: color-mix(in oklab, var(--text-muted) 26%, transparent);
+
+  --status-running-fg:     var(--primary);
+  --status-running-bg:     color-mix(in oklab, var(--primary) 12%, transparent);
+  --status-running-border: color-mix(in oklab, var(--primary) 32%, transparent);
+
+  --status-success-fg:     var(--success);
+  --status-success-bg:     color-mix(in oklab, var(--success) 12%, transparent);
+  --status-success-border: color-mix(in oklab, var(--success) 32%, transparent);
+
+  --status-warning-fg:     var(--warning);
+  --status-warning-bg:     color-mix(in oklab, var(--warning) 14%, transparent);
+  --status-warning-border: color-mix(in oklab, var(--warning) 34%, transparent);
+
+  --status-failed-fg:     var(--danger);
+  --status-failed-bg:     color-mix(in oklab, var(--danger) 12%, transparent);
+  --status-failed-border: color-mix(in oklab, var(--danger) 32%, transparent);
+
+  --status-cancelled-fg:     var(--text-dim);
+  --status-cancelled-bg:     color-mix(in oklab, var(--text-dim) 10%, transparent);
+  --status-cancelled-border: color-mix(in oklab, var(--text-dim) 24%, transparent);
+
+  --status-skipped-fg:     var(--text-dim);
+  --status-skipped-bg:     color-mix(in oklab, var(--text-dim) 10%, transparent);
+  --status-skipped-border: color-mix(in oklab, var(--text-dim) 24%, transparent);
+}
+
+/* ── Dark-mode parity: only neutrals/overlays/contrast change; the vivid
+ *    palette + status hues read well on dark as-is. ──────────────────────────── */
+[data-theme="dark"] {
+  --canvas-dot: color-mix(in srgb, var(--text) 8%, transparent);
+  --edge: #4F6E79;
+  --edge-strong: #9AB4BD;
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.6);
+
+  /* Cool white, the same family as the deep petrol ground (these were a warm
+     cream left over from an earlier terracotta palette). */
+  --overlay-subtle: rgba(227, 237, 241, 0.04);
+  --overlay-light: rgba(227, 237, 241, 0.06);
+  --overlay-light-strong: rgba(227, 237, 241, 0.12);
+  --overlay-dark: rgba(0, 0, 0, 0.65);
+  --glass-border-3: color-mix(in srgb, var(--primary) 22%, transparent);
+
+  /* Lifted so the lens stays legible on the deep petrol surface. */
+  --blue:   #7FB4DB;
+  --purple: #9E9DDB;
+
+  /* Dependency lens, lifted for the deep ground (7.2:1 / 6.9:1). */
+  --lens-up: #D98EE8;
+  --lens-down: #8DA2F5;
+  --teal:   #45C5D6;
+
+  /* Medallion layers, lifted for the same reason: the light-mode values are
+     dark metals and read as near-black against the deep petrol ground. */
+  --layer-bronze: #C08552;
+  --layer-silver: #B4C4D6;
+  --layer-gold:   #D9B44A;
+}

@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Ducta runtime state and logs
+.ducta/
+logs/
+
+# Node / UI
+node_modules/
+# The web app's build, inside the server package (ui → npm run build)
+src/ducta_ai/server/ui_dist/
+ui/dist/
+ui/.storybook-static/
+ui/.design-sync/
+ui/ds-bundle/
+# Local visual-check harness (fake session, machine-specific workspace path)
+ui/.tmp-harness/
+ui/harness.html
+*.tsbuildinfo
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+.claude/

@@ -1,0 +1,150 @@
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+# ==============================================================================
+# Project metadata
+# ==============================================================================
+[tool.poetry]
+name = "ducta-ai"
+version = "0.1.0"
+description = "Asistente de inteligencia empresarial: AI-assisted business intelligence on top of the Ducta pipeline engine."
+authors = ["Faustino Lopez Ramos <faustinolopezramos@gmail.com>"]
+maintainers = ["Faustino Lopez Ramos <faustinolopezramos@gmail.com>"]
+readme = "README.md"
+license = "Apache-2.0"
+keywords = ["business-intelligence", "analytics", "ai", "data-pipeline", "ducta"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+packages = [
+    { include = "ducta_ai", from = "src" },
+]
+# The web app, built by `npm run build` in ui/ (gitignored, built in CI and Docker).
+include = [
+    { path = "src/ducta_ai/server/ui_dist", format = ["sdist", "wheel"] },
+]
+exclude = [
+    "src/ducta_ai/**/__pycache__",
+    "**/.DS_Store",
+]
+
+[tool.poetry.dependencies]
+python = ">=3.11,<3.15"
+# The pipeline engine, pinned to one release (ADR 0001, point 5): ducta_ai imports
+# some of its internals (tests/ducta_internal_imports.txt). While both are developed
+# side by side, install Ducta first in editable mode (pip install -e ../ducta): it
+# satisfies this pin, and pip leaves it as it is.
+ducta = "0.4.0"
+
+# --- AI layer (was the `ducta[ai]` extra) ---
+httpx = ">=0.24"
+anthropic = ">=1.13.0,<3.0.0"
+keyring = ">=25.0.0"
+"ruamel.yaml" = ">=0.18,<0.20"
+
+# --- Server (was the `ducta-server` distribution) ---
+fastapi = ">=0.104.0,<1.0.0"
+msgpack = "^1.0.0"
+uvicorn = { version = ">=0.23.0,<1.0.0", extras = ["standard"] }
+PyJWT = "^2.8.0"
+bcrypt = ">=4.0.0,<6.0.0"
+sqlalchemy = { version = "^2.0.0", extras = ["asyncio"] }
+alembic = "^1.14.0"
+aiosqlite = ">=0.20.0,<1.0.0"
+asyncpg = ">=0.30.0,<1.0.0"
+psycopg2-binary = "^2.9.0"
+GitPython = "^3.1.0"
+redis = ">=5.0.0,<9.0.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.0.3"
+pytest-cov = "^7.0.0"
+mypy = "^1.8.0"
+types-PyYAML = "^6.0"
+types-toml = "^0.10"
+ruff = "^0.4.0"
+
+# ==============================================================================
+# Console entry point
+# ==============================================================================
+[tool.poetry.scripts]
+ducta-ai = "ducta_ai.cli:main"
+
+# ==============================================================================
+# Tooling (same settings as Ducta)
+# ==============================================================================
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --import-mode=importlib --strict-markers"
+pythonpath = ["src", "."]
+filterwarnings = [
+    "error::DeprecationWarning:ducta_ai",
+    "error::PendingDeprecationWarning:ducta_ai",
+    "error::FutureWarning:ducta_ai",
+]
+markers = [
+    "spark: tests that require a real PySpark session (skipped when pyspark is absent)",
+    "network: tests that intentionally perform real network I/O (e.g. JDBC driver downloads)",
+]
+
+[tool.coverage.run]
+source = ["ducta_ai"]
+branch = true
+patch = ["subprocess"]
+parallel = true
+omit = ["*/__pycache__/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = ["numpy", "numpy.*"]
+follow_imports = "skip"
+follow_imports_for_stubs = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "BLE", "B"]
+ignore = [
+    "E501",
+    "B008",  # FastAPI's `Depends(...)` in parameter defaults is the framework's idiom
+    "B009",  # getattr/setattr with a constant name: used on purpose for attributes
+    "B010",  # that objects carry at run time and their declared types do not
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["F401", "F811"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ducta_ai"]
+known-third-party = ["ducta"]
+
+[tool.ruff.format]
+quote-style = "double"

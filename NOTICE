@@ -1,0 +1,6 @@
+ducta_ai
+Copyright 2026 Faustino Lopez Ramos
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It uses Ducta (https://github.com/faustinolopezramos/ducta), also licensed under
+the Apache License, Version 2.0, as its pipeline execution engine.
