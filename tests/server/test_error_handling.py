@@ -14,11 +14,11 @@ from __future__ import annotations
 
 import pytest
 from ducta.mlrun.exceptions import ModelNotFoundError, StorageBackendError
-from ducta.project_store.errors import PipelineNotFoundError
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, field_validator
 
+from ducta_ai.projects.store.errors import PipelineNotFoundError
 from ducta_ai.server.core.git_sync import GitSyncError
 from ducta_ai.server.exceptions import http_error_on
 from ducta_ai.server.middleware import register_middleware

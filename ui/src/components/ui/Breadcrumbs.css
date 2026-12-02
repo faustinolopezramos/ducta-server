@@ -1,25 +1,24 @@
+/* The trail sits inside the header, after the workspace: / project / page. */
 .ducta-breadcrumbs {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 10px 20px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
-  font-size: var(--text-xs);
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
   font-family: var(--font-sans);
 }
 
 .ducta-breadcrumbs__item {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .ducta-breadcrumbs__sep {
   color: var(--text-dim);
   flex-shrink: 0;
+  user-select: none;
 }
 
 .ducta-breadcrumbs__link {
@@ -29,19 +28,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 220px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 2px 4px;
   margin: -2px -4px;
 }
 
 .ducta-breadcrumbs__link:hover {
   color: var(--text);
-  background: var(--overlay-subtle);
+  background: var(--surface-hover);
 }
 
 .ducta-breadcrumbs__current {
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -49,18 +48,23 @@
 }
 
 @media (max-width: 768px) {
-  .ducta-breadcrumbs {
-    padding: 8px 12px;
-  }
-
-  .ducta-breadcrumbs__link {
-    max-width: 120px;
-  }
-
-  .ducta-breadcrumbs__current {
-    max-width: 160px;
-  }
+  .ducta-breadcrumbs__link { max-width: 120px; }
+  .ducta-breadcrumbs__current { max-width: 160px; }
 }
 
-.ducta-breadcrumbs__switch { display: inline-flex; align-items: center; margin-left: 2px; padding: 2px; border: 0; border-radius: 4px; background: none; color: var(--text-dim); cursor: pointer; }
-.ducta-breadcrumbs__switch:hover, .ducta-breadcrumbs__switch:focus-visible { background: var(--surface-hover, var(--bg-muted)); color: var(--text); }
+.ducta-breadcrumbs__switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.ducta-breadcrumbs__switch:hover,
+.ducta-breadcrumbs__switch:focus-visible { background: var(--surface-hover); color: var(--text); }

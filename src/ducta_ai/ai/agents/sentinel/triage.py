@@ -142,8 +142,9 @@ def event_from_execution(
 def diagnosis_of(root: Path, event: RunEvent) -> Dict[str, Any]:
     """Ducta's diagnosis of a failed run (no model), with its text masked."""
     from ducta.redaction import redact_config
-    from ducta.runs.certificates import latest_successful
-    from ducta.runs.diagnosis import diagnose
+
+    from ducta_ai.engine.audit import latest_successful
+    from ducta_ai.runs.diagnosis import diagnose
 
     last_ok: Optional[Dict[str, Any]] = None
     try:

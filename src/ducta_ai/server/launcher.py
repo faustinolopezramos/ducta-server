@@ -31,9 +31,10 @@ from pathlib import Path
 from typing import Optional
 
 from ducta import state
-from ducta.console.core import ExitCode
-from ducta.setting.workspace import detect_workspace
 from loguru import logger
+
+from ducta_ai.engine.edit import detect_workspace
+from ducta_ai.engine.run import ExitCode
 
 _DEFAULT_DB_PATH = state.user_dir("executions.db")
 

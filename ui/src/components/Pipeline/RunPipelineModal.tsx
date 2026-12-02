@@ -11,6 +11,7 @@ import { useExecutePipeline, apiErrorMessage } from "../../api/mutations";
 import { fetchStreamPlan, type StreamPlan } from "../../api/queries/streamPlan";
 import { StreamPlanList } from "../Execution/StreamPlanCard";
 import "../ui/Input.css";
+import "./RunPipelineModal.styles.css";
 
 /**
  * Centered "Run pipeline" modal for the List view — the canvas already has a
@@ -70,7 +71,7 @@ export function RunPipelineModal({
 
   return (
     <Modal title={`${streaming ? "Start stream" : "Run"} ${pipelineName}`} onClose={onClose} width={streaming ? 480 : 420}>
-      <div style={{ display: "grid", gap: 14 }}>
+      <div className="run-pipeline-modal__s1">
         <Field label="Environment">
           <select
             className="input-field"
@@ -92,7 +93,7 @@ export function RunPipelineModal({
           </>
         )}
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+        <div className="run-pipeline-modal__s2">
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>

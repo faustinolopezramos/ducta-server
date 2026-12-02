@@ -48,15 +48,3 @@ export const useUpdateNode = () => {
 };
 
 
-/**
- * DELETE /nodes/{name}
- * Removes a node from its pipeline file (not committed — see the Changes panel).
- */
-export const useDeleteNode = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (name: string) => client.delete(`/nodes/${name}`).then(() => {}),
-    onSuccess: () => invalidateNodeConsumers(queryClient),
-    onError: defaultOnError,
-  });
-};

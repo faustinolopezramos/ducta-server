@@ -26,8 +26,7 @@ SPDX-License-Identifier: Apache-2.0
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from ducta.stream.node_state import derive_node_state, finite_number, node_names
-
+from ducta_ai.engine.audit import derive_node_state, finite_number, node_names
 from ducta_ai.server.models.execution import (
     StreamingNodeStatus,
     StreamingPipelineStatus,
@@ -94,7 +93,7 @@ _UNFINISHED_JOURNAL_STATES = frozenset({"running", "pending", "starting", "activ
 
 def journal_pipeline_status(run: Dict[str, Any]) -> StreamingPipelineStatus:
     """A stream no engine holds any more, as its journal left it (ducta.stream.journal)."""
-    from ducta.stream.journal import summarize
+    from ducta_ai.engine.audit import summarize_stream_run as summarize
 
     outcome = run.get("outcome") or {}
     journaled = summarize(Path(run["journal_dir"])) if run.get("journal_dir") else {}
@@ -131,9 +130,8 @@ def journal_lookup(
     source_path: Any, project_id: Optional[str], env: str, pipeline: str, execution_id: str
 ) -> List[StreamingPipelineStatus]:
     """The journaled stream of API execution *execution_id*, if it left one."""
-    from ducta.runs.certificates import env_stream_journal_dir
-    from ducta.stream.journal import find_run
-
+    from ducta_ai.engine.audit import env_stream_journal_dir
+    from ducta_ai.engine.audit import find_stream_run as find_run
     from ducta_ai.server.workspace.manager import WorkspaceManager
 
     try:

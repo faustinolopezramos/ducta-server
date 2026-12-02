@@ -1,0 +1,14 @@
+/* ScheduleFormModal: the styles that were inline objects, on design tokens. */
+
+.schedule-form-modal__s1.schedule-form-modal__s1 {
+  margin-top: 12px;
+}
+
+.schedule-form-modal__s2.schedule-form-modal__s2 {
+  margin-top: 12px;
+  display: block;
+}
+
+.schedule-form-modal__s3.schedule-form-modal__s3 {
+  margin-top: 20px;
+}

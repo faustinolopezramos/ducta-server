@@ -10,8 +10,8 @@ that reaches `project_dir()` (confirmed against a real uvicorn server) — e.g.
 from __future__ import annotations
 
 import pytest
-from ducta.project_store.errors import ValidationError
 
+from ducta_ai.projects.store.errors import ValidationError
 from ducta_ai.server.repositories.project_repository import ProjectRepository
 
 

@@ -11,6 +11,7 @@ import client from "../../api/client";
 import { Button } from "../ui/Button";
 import { Skeleton } from "../ui/Skeleton";
 import { qk } from "../../api/queryKeys";
+import "./FolderPicker.styles.css";
 
 interface BrowseEntry {
   name: string;
@@ -92,7 +93,7 @@ export function FolderPicker({
 
       <ul className="folder-picker__list">
         {isPending && (
-          <li className="folder-picker__empty" style={{ display: "flex", flexDirection: "column", gap: 6, padding: "8px 12px" }}>
+          <li className="folder-picker__empty folder-picker__s1" >
             <Skeleton width="90%" height="18px" />
             <Skeleton width="65%" height="18px" />
           </li>

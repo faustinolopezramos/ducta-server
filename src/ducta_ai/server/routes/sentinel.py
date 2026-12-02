@@ -265,7 +265,7 @@ def _retry(root: Path, incident_id: str, who: str, user_id: str, project_id: str
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Incident {incident_id} is {found.status}",
             )
-        from ducta.project_store.governance import is_protected
+        from ducta_ai.engine.edit import is_protected
 
         if is_protected(found.env, protected=settings.protected):
             raise HTTPException(

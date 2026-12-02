@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { colors, styles } from "../../theme/tokens";
+import { colors } from "../../theme/tokens";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
 import { Select } from "../../components/ui/Select";
@@ -43,6 +43,7 @@ import { DataTable, type DataTableColumn } from "../../components/ui/DataTable";
 import { Badge } from "../../components/ui/Badge";
 import { Panel } from "../../components/ui/Panel";
 import { Skeleton } from "../../components/ui/Skeleton";
+import "./ModelRegistryTab.styles.css";
 
 /** The main metric of a set: the policy's, else the first one recorded. */
 function mainMetric(metrics: Record<string, number> | null | undefined, preferred?: string) {
@@ -116,10 +117,10 @@ function PromoteModal({
 
   return (
     <Modal title={`Promote ${modelName} v${version}`} onClose={onClose} width={460}>
-      <label htmlFor="promote-stage-select" style={{ display: "block", marginBottom: 6, fontSize: "var(--text-sm)", color: colors.textMuted }}>
+      <label htmlFor="promote-stage-select" className="model-registry-tab__s1">
         Target stage
       </label>
-      <div style={{ marginBottom: 12 }}>
+      <div className="model-registry-tab__s2">
         <Select
           id="promote-stage-select"
           size="sm"
@@ -157,7 +158,7 @@ function PromoteModal({
               )}
             </>
           )}
-          <span style={{ color: colors.textMuted }}>
+          <span className="model-registry-tab__s3">
             {servers.length > 0
               ? `${servers.join(", ")} will score with v${version} from ${servers.length === 1 ? "its" : "their"} next run`
               : "No node of this project serves this model's Production version"}
@@ -168,33 +169,25 @@ function PromoteModal({
 
       {toProduction && (
         <label
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            fontSize: "var(--text-sm)",
-            color: colors.textMuted,
-            cursor: "pointer",
-            margin: "12px 0 8px",
-          }}
-        >
+          className="model-registry-tab__s4"
+          >
           <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />
           Force (bypass the promotion policy)
         </label>
       )}
-      <label htmlFor="promote-reason" style={{ display: "block", marginBottom: 6, fontSize: "var(--text-sm)", color: colors.textMuted }}>
+      <label htmlFor="promote-reason" className="model-registry-tab__s1">
         Reason {force ? "(required: it goes in the audit log)" : "(optional, kept in the audit log)"}
       </label>
       <input
         id="promote-reason"
-        className="input-field"
-        style={{ width: "100%", marginBottom: 20 }}
+        className="input-field model-registry-tab__s5"
+
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         aria-required={force}
       />
 
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+      <div className="model-registry-tab__s6">
         <Button variant="ghost" size="sm" onClick={onClose}>
           Cancel
         </Button>
@@ -241,45 +234,28 @@ function GcModal({
 
   return (
     <Modal title="Model Garbage Collection" onClose={onClose} width={420}>
-      <p style={{ margin: "0 0 16px", fontSize: "var(--text-sm)", color: colors.textMuted }}>
+      <p className="model-registry-tab__s7">
         Remove old model versions that are no longer needed.
       </p>
 
       <label
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          fontSize: "var(--text-sm)",
-          color: colors.textMuted,
-          cursor: "pointer",
-          marginBottom: 16,
-        }}
-      >
+        className="model-registry-tab__s8"
+        >
         <input type="checkbox" checked={dryRun} onChange={(e) => setDryRun(e.target.checked)} />
         Dry run (preview only, no deletion)
       </label>
 
       {result && (
         <div
-          style={{
-            background: colors.bg,
-            border: `1px solid ${colors.border}`,
-            borderRadius: 6,
-            padding: 12,
-            fontSize: "var(--text-xs)",
-            fontFamily: "var(--font-mono)",
-            marginBottom: 16,
-            color: colors.text,
-          }}
-        >
+          className="model-registry-tab__s25"
+          >
           <div>Models processed: {result.models_processed}</div>
           <div>Versions removed: {result.versions_removed}</div>
           <div>
             Bytes freed: {result.bytes_freed > 0 ? `${(result.bytes_freed / 1024).toFixed(1)} KB` : "0"}
           </div>
           {(result.versions ?? []).length > 0 && (
-            <ul aria-label="Versions removed" style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+            <ul aria-label="Versions removed" className="model-registry-tab__s9">
               {(result.versions ?? []).map((v) => (
                 <li key={`${v.name}/${v.version}`}>
                   {v.name} v{v.version}
@@ -290,11 +266,11 @@ function GcModal({
           )}
         </div>
       )}
-      <p style={{ margin: "0 0 16px", fontSize: "var(--text-xs)", color: colors.textMuted }}>
+      <p className="model-registry-tab__s10">
         A run that used a removed version can no longer be reproduced.
       </p>
 
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+      <div className="model-registry-tab__s6">
         <Button variant="ghost" size="sm" onClick={onClose}>
           Close
         </Button>
@@ -362,31 +338,24 @@ function DeleteVersionButton({
 export function ServedBy({ servedBy }: { servedBy: ModelServedBy[] }) {
   if (servedBy.length === 0) {
     return (
-      <div className="mlops-served-by" style={{ marginTop: 6, fontSize: "var(--text-xs)", color: colors.textMuted }}>
+      <div className="mlops-served-by model-registry-tab__s11" >
         Not served by any node of this project.
       </div>
     );
   }
   return (
     <div
-      className="mlops-served-by"
+      className="mlops-served-by model-registry-tab__s12"
       aria-label="Served by"
-      style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", fontSize: "var(--text-xs)" }}
-    >
-      <span style={{ color: colors.textMuted }}>Served by</span>
+
+      >
+      <span className="model-registry-tab__s3">Served by</span>
       {servedBy.map((s) => (
         // Not a <Badge>: it upper-cases, and these are identifiers.
         <span
           key={`${s.pipeline}/${s.node}`}
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "var(--text-2xs)",
-            padding: "1px 6px",
-            borderRadius: 4,
-            border: `1px solid ${colors.border}`,
-            color: colors.text,
-          }}
-        >
+          className="model-registry-tab__s26"
+          >
           {s.pipeline ? `${s.pipeline} › ` : ""}
           {s.node}
           {s.version != null ? ` v${s.version}` : ` @ ${s.stage ?? "?"}`}
@@ -406,7 +375,7 @@ function TrainedBy({ runId, row, project }: { runId?: string | null; row?: RunTa
     return <span title={`Run ${runId}${row ? "" : " (not a run of the pipeline picked above)"}`}>{short}</span>;
   }
   return (
-    <span className="mlops-nowrap" style={{ display: "inline-flex", gap: 6, alignItems: "baseline" }}>
+    <span className="mlops-nowrap model-registry-tab__s13" >
       <span title={`Run ${runId}`}>{short}</span>
       <Link to={routes.certificate(project || ".", row.certificate_id)}>
         <CertificateState id={row.certificate_id} ok={row.certificate_ok} />
@@ -615,13 +584,13 @@ function ModelCard({
   return (
     <>
       <Panel>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+        <div className="model-registry-tab__s14">
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
             aria-label={expanded ? "Collapse versions" : "Expand versions"}
-            style={{ ...styles.resetButton, width: "auto", display: "flex", alignItems: "center" }}
+            className="model-registry-tab__s15"
           >
             {expanded ? (
               <IconChevronDown size={16} color={colors.textMuted} />
@@ -629,8 +598,8 @@ function ModelCard({
               <IconChevronRight size={16} color={colors.textMuted} />
             )}
           </button>
-          <span style={{ fontWeight: 600, color: colors.text, flex: 1 }}>{model.name}</span>
-          <span style={{ fontSize: "var(--text-xs)", color: colors.textMuted }}>{model.framework ?? "—"}</span>
+          <span className="model-registry-tab__s16">{model.name}</span>
+          <span className="model-registry-tab__s17">{model.framework ?? "—"}</span>
           {!latestIsProduction && (
             <PermittedButton
               permission="model.promote"
@@ -658,7 +627,7 @@ function ModelCard({
             <div>
               Latest: <span className="mlops-mono">v{model.latest_version}</span>{" "}
               <Badge color={STAGE_COLOR[model.stage ?? "Staging"] ?? "var(--text-muted)"}>{model.stage ?? "Staging"}</Badge>{" "}
-              <span style={{ color: colors.textMuted }}>· {formatDate(model.created_at, { includeYear: true })}</span>
+              <span className="model-registry-tab__s3">· {formatDate(model.created_at, { includeYear: true })}</span>
               {model.latest_refusal?.reason && (
                 <span className="mlops-refusal"> — refused by the promotion policy: {model.latest_refusal.reason}</span>
               )}
@@ -669,7 +638,7 @@ function ModelCard({
         <ServedBy servedBy={model.served_by ?? []} />
 
         {expanded && (
-          <div style={{ marginTop: "var(--space-3)" }}>
+          <div className="model-registry-tab__s18">
             <DataTable<ModelVersion>
               density="compact"
               columns={versionColumns({
@@ -747,20 +716,15 @@ export function ModelRegistryTab({
   return (
     <div>
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
+        className="model-registry-tab__s19"
+        >
         {/* The registry belongs to the project: every ML pipeline registers into
             the same one, and a model does not record which pipeline trained it,
             so the pipeline picked above does not narrow this list. */}
-        <span style={{ fontSize: "var(--text-sm)", color: colors.textMuted }}>
+        <span className="model-registry-tab__s20">
           {models.length} model{models.length !== 1 ? "s" : ""} in this project's registry
         </span>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="model-registry-tab__s21">
           <Button variant="ghost" size="sm" onClick={() => refetch()} leftIcon={<IconRefresh size={14} />}>
             Refresh
           </Button>
@@ -778,14 +742,14 @@ export function ModelRegistryTab({
       </div>
 
       {isLoading && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="model-registry-tab__s22">
           <Skeleton variant="block" height="80px" />
           <Skeleton variant="block" height="80px" />
           <Skeleton variant="block" height="80px" />
         </div>
       )}
       {isError && (
-        <div style={{ color: "var(--danger)", fontSize: "var(--text-sm)" }}>
+        <div className="model-registry-tab__s23">
           Failed to load model registry. Check that MLOps is configured in the workspace.
         </div>
       )}
@@ -795,17 +759,10 @@ export function ModelRegistryTab({
 
       {(["Production", "Staging", "Archived"] as const).map((stage) =>
         byStage[stage]?.length > 0 ? (
-          <div key={stage} style={{ marginBottom: 20 }}>
+          <div key={stage} className="model-registry-tab__s24">
             <h3
-              style={{
-                fontSize: "var(--text-xs)",
-                fontWeight: 600,
-                color: STAGE_COLOR[stage] ?? colors.textMuted,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                margin: "0 0 8px",
-              }}
-            >
+              className="model-registry-tab__s27" style={{ color: STAGE_COLOR[stage] ?? colors.textMuted }}
+              >
               {stage} ({byStage[stage].length})
             </h3>
             {byStage[stage].map((m) => (

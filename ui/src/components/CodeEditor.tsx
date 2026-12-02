@@ -31,6 +31,7 @@ import {
 } from "@tabler/icons-react";
 import { colors } from "../theme/tokens";
 import { Button } from "./ui";
+import "./CodeEditor.styles.css";
 
 interface CodeEditorProps {
   value: string;
@@ -338,75 +339,38 @@ export function CodeEditor({
 
   return (
     <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height,
-        minHeight: 0,
-        border: `1px solid ${colors.border}`,
-        borderRadius: 8,
-        overflow: "hidden",
-        background: colors.surfaceElevated,
-      }}
-    >
-      <div
-        style={{
-          height: 40,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          padding: "0 10px 0 12px",
-          borderBottom: `1px solid ${colors.border}`,
-          background: colors.surface,
-          flexShrink: 0,
-        }}
+      className="code-editor__s11" style={{ height }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
+      <div
+        className="code-editor__s9"
+        >
+        <div className="code-editor__s1">
           <IconFileCode size={16} stroke={1.8} color={colors.textMuted} />
-          <div style={{ minWidth: 0 }}>
+          <div className="code-editor__s2">
             <div
               title={filePath ?? fileName}
-              style={{
-                color: colors.text,
-                fontFamily: "var(--font-mono)",
-                fontSize: "var(--text-xs)",
-                lineHeight: "16px",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                maxWidth: 460,
-              }}
-            >
+              className="code-editor__s3"
+              >
               {fileName}
             </div>
             {filePath && (
               <div
                 title={filePath}
-                style={{
-                  color: colors.textDim,
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "var(--text-2xs)",
-                  lineHeight: "12px",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  maxWidth: 460,
-                }}
-              >
+                className="code-editor__s4"
+                >
                 {filePath}
               </div>
             )}
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+        <div className="code-editor__s5">
           {headerActions}
           {isPython && !readOnly && (
             <span
               className={`code-editor__lsp${lsp.available ? " is-on" : ""}`}
               title={lsp.available ? `Types, hover and go-to-definition by ${lsp.command}` : lsp.hint ?? "No Python language server"}
-            >
+              >
               {lsp.available ? lsp.command?.replace(/-langserver$/, "") : "no types"}
             </span>
           )}
@@ -439,7 +403,7 @@ export function CodeEditor({
         </div>
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+      <div className="code-editor__s6">
         <Editor
           height="100%"
           language={language}
@@ -473,22 +437,9 @@ export function CodeEditor({
       </div>
 
       <div
-        style={{
-          minHeight: 34,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          padding: "5px 10px 5px 12px",
-          borderTop: `1px solid ${colors.border}`,
-          background: colors.surface,
-          color: colors.textMuted,
-          fontSize: "var(--text-2xs)",
-          fontFamily: "var(--font-mono)",
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+        className="code-editor__s10"
+        >
+        <div className="code-editor__s7">
           <span>{language}</span>
           <span>{lineCount} lines</span>
           <span>
@@ -497,7 +448,7 @@ export function CodeEditor({
         </div>
 
         {!readOnly && onSave && (
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div className="code-editor__s8">
             {onCancel && (
               <Button
                 variant="ghost"
@@ -541,20 +492,8 @@ function EditorPill({ children, tone }: { children: string; tone: "success" | "w
 
   return (
     <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        height: 22,
-        padding: "0 8px",
-        borderRadius: 999,
-        border: `1px solid ${tone === "success" ? colors.greenA20 : colors.amberA20}`,
-        background,
-        color,
-        fontSize: "var(--text-2xs)",
-        fontWeight: 600,
-        fontFamily: "var(--font-sans)",
-      }}
-    >
+      className="code-editor__s12" style={{ border: `1px solid ${tone === "success" ? colors.greenA20 : colors.amberA20}`, background, color }}
+      >
       {children}
     </span>
   );
@@ -577,18 +516,7 @@ function IconButton({
       title={title}
       aria-pressed={active}
       onClick={onClick}
-      style={{
-        width: 28,
-        height: 28,
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: 6,
-        border: `1px solid ${active ? colors.accentA30 : colors.border}`,
-        background: active ? colors.accentBg : "transparent",
-        color: active ? colors.accent : colors.textMuted,
-        cursor: "pointer",
-      }}
+      className="code-editor__s13" style={{ border: `1px solid ${active ? colors.accentA30 : colors.border}`, background: active ? colors.accentBg : "transparent", color: active ? colors.accent : colors.textMuted }}
     >
       {children}
     </button>

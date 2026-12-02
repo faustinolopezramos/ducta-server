@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Modal } from "../ui/Modal";
 import { colors } from "../../theme/tokens";
 import { lastMetricValues, type ExperimentRun } from "../../api/mlopsApi";
+import "./RunCompareModal.styles.css";
 
 /** Metric keys where a smaller value wins (loss-like); everything else is higher-better. */
 const LOWER_IS_BETTER = /loss|error|rmse|mae|mse|rps|brier|deviance/i;
@@ -45,39 +46,23 @@ export function RunCompareModal({
     ).i;
   };
 
-  const th: React.CSSProperties = {
-    textAlign: "left",
-    padding: "6px 10px",
-    fontWeight: 600,
-    fontSize: "var(--text-2xs)",
-    color: colors.textMuted,
-    textTransform: "uppercase",
-    letterSpacing: "0.04em",
-  };
-  const td: React.CSSProperties = {
-    padding: "6px 10px",
-    fontFamily: "var(--font-mono)",
-    fontSize: "var(--text-xs)",
-    color: colors.text,
-  };
-
   const table = (title: string, keys: string[], value: (key: string, runIdx: number) => React.ReactNode) => (
-    <div style={{ marginBottom: 20 }}>
-      <h3 style={{ margin: "0 0 8px", fontSize: "var(--text-xs)", fontWeight: 600, color: colors.textMuted, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+    <div className="run-compare-modal__s1">
+      <h3 className="run-compare-modal__s2">
         {title}
       </h3>
       {keys.length === 0 ? (
-        <p style={{ margin: 0, fontSize: "var(--text-xs)", color: colors.textMuted }}>
+        <p className="run-compare-modal__s3">
           {title === "Metrics" ? "No metrics recorded on these runs." : "No differing parameters."}
         </p>
       ) : (
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <div className="run-compare-modal__s4">
+          <table className="run-compare-modal__s5">
             <thead>
               <tr>
-                <th style={th}>{title === "Metrics" ? "Metric" : "Parameter"}</th>
+                <th className="run-compare__th">{title === "Metrics" ? "Metric" : "Parameter"}</th>
                 {runs.map((r) => (
-                  <th key={r.run_id} style={{ ...th, fontFamily: "var(--font-mono)", textTransform: "none" }}>
+                  <th key={r.run_id} className="run-compare__th run-compare__th--run">
                     {r.name ?? r.run_id.slice(0, 8)}
                   </th>
                 ))}
@@ -85,10 +70,10 @@ export function RunCompareModal({
             </thead>
             <tbody>
               {keys.map((key) => (
-                <tr key={key} style={{ borderTop: `1px solid ${colors.border}` }}>
-                  <td style={{ ...td, color: colors.textMuted }}>{key}</td>
+                <tr key={key} className="run-compare-modal__s8">
+                  <td className="run-compare__td run-compare__td--key">{key}</td>
                   {runs.map((_, i) => (
-                    <td key={i} style={td}>
+                    <td key={i} className="run-compare__td">
                       {value(key, i)}
                     </td>
                   ))}
@@ -105,12 +90,12 @@ export function RunCompareModal({
     <Modal title={`Compare ${runs.length} runs`} onClose={onClose} width={720}>
       {table("Metrics", metricKeys, (key, i) => {
         const v = metricsPerRun[i][key];
-        if (typeof v !== "number") return <span style={{ color: colors.textDim }}>—</span>;
+        if (typeof v !== "number") return <span className="run-compare-modal__s6">—</span>;
         const best = bestIndex(key) === i;
         return (
           <span
             style={{
-              fontWeight: best ? 700 : 400,
+            fontWeight: best ? 700 : 400,
               color: best ? "var(--success)" : colors.text,
             }}
             title={best ? `Best ${key} of the selection` : undefined}
@@ -123,10 +108,10 @@ export function RunCompareModal({
 
       {table("Differing parameters", paramKeys, (key, i) => {
         const v = runs[i].parameters?.[key];
-        return v === undefined ? <span style={{ color: colors.textDim }}>—</span> : String(v);
+        return v === undefined ? <span className="run-compare-modal__s6">—</span> : String(v);
       })}
 
-      <p style={{ margin: 0, fontSize: "var(--text-2xs)", color: colors.textDim }}>
+      <p className="run-compare-modal__s7">
         Best value per metric is highlighted (metrics matching loss/error/rmse/… count lower as better).
       </p>
     </Modal>

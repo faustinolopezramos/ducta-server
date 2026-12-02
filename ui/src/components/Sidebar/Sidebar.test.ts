@@ -1,49 +1,87 @@
 import { describe, expect, it } from "vitest";
-import { isRailItemActive, railItems } from "./Sidebar";
+import { isRailItemActive, navSections, railItems } from "./Sidebar";
 
 const labels = (items: { label: string }[]) => items.map((i) => i.label);
 
 describe("railItems", () => {
-  it("offers one item per concept inside a project with Projects first", () => {
-    expect(labels(railItems("batch"))).toEqual([
-      "Projects",
-      "Code",
-      "Intents",
-      "Runs",
-      "Quality",
-      "Certificates",
-      "Git",
-      "Settings",
-    ]);
-    expect(labels(railItems("batch", { hasModels: true }))).toContain("Models");
+  it("Builder mode offers no code tools; Engineering mode keeps them (ADR 0007)", () => {
+    expect(labels(railItems("batch", { mode: "builder" }))).not.toContain("Code");
+    expect(labels(railItems("batch", { mode: "builder" }))).not.toContain("Git");
+    expect(labels(railItems("batch", { mode: "builder" }))[1]).toBe("Build");
+    expect(labels(railItems("batch", { mode: "engineering" }))).toContain("Code");
   });
 
-  it("outside an active project, provides complete stable navigation without disappearing modules", () => {
-    expect(labels(railItems(null))).toEqual([
+  it("offers the six project sections, then tools, then settings", () => {
+    expect(labels(railItems("batch"))).toEqual([
       "Projects",
-      "Code",
+      "Build",
+      "Pipelines",
+      "Data",
+      "Analysis",
       "Runs",
       "Quality",
-      "Certificates",
+      "AI",
+      "Code",
       "Git",
       "Settings",
     ]);
-    expect(labels(railItems(null, { hasModels: true }))).toContain("Models");
+    expect(labels(railItems("batch", { hasModels: true }))).toEqual([
+      "Projects",
+      "Build",
+      "Pipelines",
+      "Data",
+      "Analysis",
+      "Runs",
+      "Quality",
+      "Models",
+      "AI",
+      "Code",
+      "Git",
+      "Settings",
+    ]);
+  });
+
+  it("outside a project keeps every item in place, disabling the ones that need a project", () => {
+    const items = railItems(null);
+    expect(labels(items)).toEqual(labels(railItems("x")));
+    const disabled = items.filter((i) => i.disabled).map((i) => i.label);
+    expect(disabled).toEqual(["Build", "Pipelines", "Data", "Analysis", "Code", "Settings"]);
+    // Without a project, AI still starts one.
+    expect(items.find((i) => i.label === "AI")?.path).toBe("/ai/new");
+    expect(items.find((i) => i.label === "Runs")?.path).toBe("/workspace/executions");
   });
 
   it("marks the section a page belongs to", () => {
-    const items = railItems("batch");
+    const items = railItems("batch", { hasModels: true });
     const active = (path: string) => items.filter((i) => isRailItemActive(i, path)).map((i) => i.label);
-    expect(active("/p/batch")).toEqual(["Projects"]);
-    expect(active("/p/batch/pipelines/silver.clean")).toEqual(["Projects"]);
-    expect(active("/p/batch/datasets/raw.x")).toEqual(["Projects"]);
-    expect(active("/p/batch/schedules")).toEqual(["Runs"]);
-    expect(active("/p/batch/settings/connections")).toEqual(["Settings"]);
-    expect(active("/workspace/executions")).toEqual(["Runs"]);
-    expect(active("/workspace/quality")).toEqual(["Quality"]);
-    expect(active("/workspace/certificates")).toEqual(["Certificates"]);
-    expect(active("/verify-certificate")).toEqual(["Certificates"]);
-    expect(active("/workspace/git")).toEqual(["Git"]);
     expect(active("/projects")).toEqual(["Projects"]);
+    expect(active("/p/batch")).toEqual(["Pipelines"]);
+    expect(active("/p/batch/pipelines/silver.clean")).toEqual(["Pipelines"]);
+    expect(active("/p/batch/datasets/raw.x")).toEqual(["Pipelines"]);
+    expect(active("/p/batch/data/catalog")).toEqual(["Data"]);
+    expect(active("/p/batch/data/connections")).toEqual(["Data"]);
+    expect(active("/p/batch/schedules")).toEqual(["Runs"]);
+    expect(active("/p/batch/runs/certificates")).toEqual(["Runs"]);
+    expect(active("/p/batch/quality/intents")).toEqual(["Quality"]);
+    expect(active("/p/batch/models")).toEqual(["Models"]);
+    expect(active("/p/batch/settings/about")).toEqual(["Settings"]);
+    expect(active("/workspace/executions")).toEqual(["Runs"]);
+    expect(active("/workspace/certificates")).toEqual(["Runs"]);
+    expect(active("/verify-certificate")).toEqual(["Runs"]);
+    expect(active("/workspace/quality")).toEqual(["Quality"]);
+    expect(active("/workspace/git")).toEqual(["Git"]);
+    expect(active("/p/batch/ai/build")).toEqual(["AI"]);
+    expect(active("/ai/new")).toEqual(["AI"]);
+  });
+});
+
+describe("navSections", () => {
+  it("gives the command menu the rail's sections and their tabs, with working paths", () => {
+    const sections = navSections("batch");
+    const byLabel = Object.fromEntries(sections.map((s) => [s.label, s.path]));
+    expect(byLabel["Data › Connections"]).toBe("/p/batch/data/connections");
+    expect(byLabel["Runs › Certificates"]).toBe("/p/batch/runs/certificates");
+    expect(byLabel["Quality › Intents"]).toBe("/p/batch/quality/intents");
+    expect(byLabel.Models).toBe("/p/batch/models");
   });
 });

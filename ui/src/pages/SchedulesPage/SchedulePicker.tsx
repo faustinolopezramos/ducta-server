@@ -10,6 +10,7 @@ import {
   type CronFrequency,
 } from "../../utils/cron";
 import { formatUtc } from "../../utils/timeLabels";
+import "./SchedulePicker.styles.css";
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DAYS_OF_MONTH = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -97,7 +98,7 @@ export function SchedulePicker({
 
       {advanced ? (
         <>
-          <label className="projects-modal__label" htmlFor="schedule-cron" style={{ marginTop: 10 }}>
+          <label className="projects-modal__label schedule-picker__s1" htmlFor="schedule-cron" >
             Cron expression (5 fields, UTC)
           </label>
           <input
@@ -160,7 +161,7 @@ export function SchedulePicker({
             </div>
           )}
 
-          <label className="projects-modal__label schedule-clock-label" htmlFor="schedule-time" style={{ marginTop: 12 }}>
+          <label className="projects-modal__label schedule-clock-label schedule-picker__s2" htmlFor="schedule-time" >
             <IconClock size={13} /> Time (UTC)
           </label>
           <input
@@ -181,12 +182,12 @@ export function SchedulePicker({
       {cronError ? (
         <p className="projects-modal__hint schedule-form__error">{cronError}</p>
       ) : (
-        <div className="schedule-preview-box" style={{ marginTop: 12, padding: "8px 12px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-sm)" }}>
-          <p className="projects-modal__hint" style={{ margin: 0 }}>
+        <div className="schedule-preview-box schedule-picker__s3" >
+          <p className="projects-modal__hint schedule-picker__s4" >
             <code>{cron}</code> — <strong>{describeCron(cron)}</strong>
           </p>
           {nextRun && (
-            <p className="projects-modal__hint" style={{ margin: "4px 0 0 0", fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
+            <p className="projects-modal__hint schedule-picker__s5" >
               Next run: <strong>{formatUtc(nextRun.toISOString())}</strong> ({nextRun.toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })} local)
             </p>
           )}

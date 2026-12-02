@@ -105,6 +105,40 @@ export const qk = {
   },
 
   /** Intents (ADR-0002): each project's list, and one intent with its lock. */
+  sources: {
+    all: () => ["sources", sourceKey()] as const,
+    list: (projectId: string) => ["sources", sourceKey(), projectId] as const,
+    detail: (projectId: string, id: string) => ["sources", sourceKey(), projectId, id] as const,
+    upload: (projectId: string, uploadId: string, options: unknown) =>
+      ["sources", sourceKey(), projectId, "upload", uploadId, options] as const,
+    schemas: (projectId: string, id: string) => ["sources", sourceKey(), projectId, id, "schemas"] as const,
+    tables: (projectId: string, id: string, schema: string | null) =>
+      ["sources", sourceKey(), projectId, id, "tables", schema] as const,
+    tablePreview: (projectId: string, id: string, schema: string | null, table: string) =>
+      ["sources", sourceKey(), projectId, id, "preview", schema, table] as const,
+    tableDescribe: (projectId: string, id: string, schema: string | null, table: string) =>
+      ["sources", sourceKey(), projectId, id, "describe", schema, table] as const,
+    engine: (projectId: string) => ["sources", sourceKey(), projectId, "engine"] as const,
+  },
+  /** UNDERSTAND (ADR 0003): profiles, relationships, the dictionary, the semantic model. */
+  understand: {
+    all: (projectId: string) => ["understand", sourceKey(), projectId] as const,
+    datasets: (projectId: string, env: string) => ["understand", sourceKey(), projectId, "datasets", env] as const,
+    profile: (projectId: string, dataset: string, env: string) =>
+      ["understand", sourceKey(), projectId, "profile", dataset, env] as const,
+    relationships: (projectId: string) => ["understand", sourceKey(), projectId, "relationships"] as const,
+    dictionary: (projectId: string, env: string) => ["understand", sourceKey(), projectId, "dictionary", env] as const,
+    semantic: (projectId: string) => ["understand", sourceKey(), projectId, "semantic"] as const,
+    definition: (projectId: string, id: string) => ["understand", sourceKey(), projectId, "semantic", id] as const,
+    review: (projectId: string) => ["understand", sourceKey(), projectId, "review"] as const,
+  },
+  /** AI ANALYST (ADR 0002, 0006): what it knows, and one person's conversations. */
+  analyst: {
+    all: (projectId: string) => ["analyst", sourceKey(), projectId] as const,
+    vocabulary: (projectId: string, env: string) => ["analyst", sourceKey(), projectId, "vocabulary", env] as const,
+    conversations: (projectId: string) => ["analyst", sourceKey(), projectId, "conversations"] as const,
+    conversation: (projectId: string, id: string) => ["analyst", sourceKey(), projectId, "conversations", id] as const,
+  },
   intents: {
     list: (projectId: string) => ["intents", sourceKey(), projectId] as const,
     detail: (projectId: string, name: string) => ["intents", sourceKey(), projectId, name] as const,

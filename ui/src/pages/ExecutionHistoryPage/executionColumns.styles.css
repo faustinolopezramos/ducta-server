@@ -1,0 +1,30 @@
+/* executionColumns: the styles that were inline objects, on design tokens. */
+
+.execution-columns__s1 {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.execution-columns__s2 {
+  color: var(--text-muted);
+}
+
+.execution-columns__s3 {
+  color: var(--success);
+}
+
+.execution-columns__s4 {
+  color: var(--danger);
+}
+
+.execution-columns__s5 {
+  color: var(--primary);
+}
+
+.execution-columns__s6 {
+  color: var(--danger);
+  white-space: pre-wrap;
+}

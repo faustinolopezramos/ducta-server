@@ -14,10 +14,10 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
-from ducta.project_store.errors import NodeNotFoundError, PipelineNotFoundError
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from ducta_ai.projects.store.errors import NodeNotFoundError, PipelineNotFoundError
 from ducta_ai.server.services.node_schema_service import NodeSchemaService
 
 PIPELINES = {
@@ -268,7 +268,7 @@ class TestNodeDurationIsTheNodes:
         )
 
     def test_reads_the_nodes_own_time_from_the_runs_certificate(self, tmp_path, monkeypatch):
-        import ducta.runs.certificates as rc
+        import ducta_ai.trust.certificates as rc
 
         monkeypatch.setattr(
             rc,
@@ -299,7 +299,7 @@ class TestLastRunIncludesPipelineRuns:
     canvas showed that run's state."""
 
     def _service(self, tmp_path, monkeypatch, runs, certs):
-        import ducta.runs.certificates as rc
+        import ducta_ai.trust.certificates as rc
 
         monkeypatch.setattr(
             rc, "load_run_certificate", lambda project_dir, run_id, env=None: certs.get(run_id)
@@ -386,7 +386,7 @@ class TestLastRunIncludesPipelineRuns:
         assert nodes["silver.clean_education"].last_execution_status is None
 
     def test_a_cli_run_counts_through_the_environments_certificates(self, tmp_path, monkeypatch):
-        import ducta.runs.certificates as rc
+        import ducta_ai.trust.certificates as rc
 
         cli_cert = {
             "pipeline": "silver.clean",

@@ -121,13 +121,13 @@ def _docs_scope(root: Path, draft: "Draft") -> "Scope":
 
 
 def _intent_scope(root: Path, draft: "Draft") -> "Scope":
-    from ducta_ai.ai.intent.compile import intent_scope_for
+    from ducta_ai.intent.compile import intent_scope_for
 
     return intent_scope_for(root, draft.target or "")
 
 
 def _spec_scope(root: Path, draft: "Draft") -> "Scope":
-    from ducta_ai.ai.intent.draft import spec_scope
+    from ducta_ai.intent.draft import spec_scope
 
     return spec_scope(root, draft)
 
@@ -163,19 +163,19 @@ def _blueprint_setup(root: Path, draft: "Draft") -> "Setup":
 
 
 def _intent_setup(root: Path, draft: "Draft") -> "Setup":
-    from ducta_ai.ai.intent.compile import intent_setup
+    from ducta_ai.intent.compile import intent_setup
 
     return intent_setup(root, draft)
 
 
 def _spec_setup(root: Path, draft: "Draft") -> "Setup":
-    from ducta_ai.ai.intent.draft import spec_setup
+    from ducta_ai.intent.draft import spec_setup
 
     return spec_setup(root, draft)
 
 
 def _spec_after_revise(root: Path, revised: "Draft", assembler: Any) -> "Draft":
-    from ducta_ai.ai.intent.draft import finish_revision
+    from ducta_ai.intent.draft import finish_revision
 
     return finish_revision(root, revised, assembler)
 
@@ -188,7 +188,7 @@ def _quality_after_revise(root: Path, revised: "Draft", assembler: Any) -> "Draf
 
 
 def _intent_after_revise(root: Path, revised: "Draft", assembler: Any) -> "Draft":
-    from ducta_ai.ai.intent.compile import finish_revision
+    from ducta_ai.intent.compile import finish_revision
 
     return finish_revision(revised, assembler)
 
@@ -204,16 +204,16 @@ def _extend_unwritable(root: Path, draft: "Draft") -> List[str]:
 
 
 def _intent_before_apply(root: Path, draft: "Draft") -> None:
-    from ducta_ai.ai.intent.compile import check_before_apply
+    from ducta_ai.intent.compile import check_before_apply
 
     check_before_apply(root, draft)
 
 
 def _intent_after_apply(root: Path, draft: "Draft") -> None:
     # Only proved code gets a lock: forced code stays "not compiled" (or "code
-    # edited") until `ducta compile --verify` proves it.
+    # edited") until `ducta-ai compile --verify` proves it.
     if (draft.verification or {}).get("ok"):
-        from ducta_ai.ai.intent.compile import write_lock_for
+        from ducta_ai.intent.compile import write_lock_for
 
         write_lock_for(root, draft)
 
@@ -234,17 +234,6 @@ def _intent_outside(rel: str, scope: "Scope") -> str:
 
 
 KINDS: Dict[str, DraftKind] = {
-    # ``ducta-ai new`` drafts an intent since 0.4; a ``new`` draft from before
-    # (pipeline files) can still be applied, not revised: its prompt is gone.
-    "new": DraftKind(
-        "new",
-        _new_scope,
-        None,
-        not_revisable=lambda d: (
-            f"Draft {d.id} is a `new` draft from before Ducta 0.4: `ducta-ai new` now "
-            "drafts an intent. Run `ducta-ai new` again, or apply this draft as it is"
-        ),
-    ),
     "fix": DraftKind("fix", _fix_scope, _fix_setup, recheck_scope=_fix_recheck, resends_files=True),
     "extend": DraftKind(
         "extend",

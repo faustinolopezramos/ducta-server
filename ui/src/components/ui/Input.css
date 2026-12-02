@@ -28,7 +28,8 @@
 
 .input-field {
   width: 100%;
-  padding: 10px 12px;
+  min-height: var(--control-h-md);
+  padding: 7px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
@@ -74,4 +75,10 @@
 
 .input-helper-error {
   color: var(--danger);
+}
+
+.input-field--sm {
+  min-height: var(--control-h-sm);
+  padding: 4px 8px;
+  font-size: var(--text-xs);
 }

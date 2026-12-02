@@ -34,7 +34,7 @@ def _boom():
     raise ValueError("boom")
 
 
-def _make_log(tmp_path, exec_id="exec-1", errors: int = 1, warnings: int = 1) -> ExecutionErrorLog:
+def _make_log(tmp_path, exec_id="exec-1", errors: int = 1) -> ExecutionErrorLog:
     log = ExecutionErrorLog(exec_id, base_dir=str(tmp_path))
     for _ in range(errors):
         try:
@@ -43,20 +43,17 @@ def _make_log(tmp_path, exec_id="exec-1", errors: int = 1, warnings: int = 1) ->
             log.log_error(
                 exc, ErrorContext(execution_id=exec_id, node_id="n1", node_type="task", attempt=1)
             )
-    for _ in range(warnings):
-        log.log_warning("disk full")
     return log
 
 
 class TestSaveLoadRoundTrip:
     def test_save_writes_errors_json_atomically(self, tmp_path):
-        log = _make_log(tmp_path, errors=2, warnings=1)
+        log = _make_log(tmp_path, errors=2)
         log.save()
 
         payload = json.loads((tmp_path / "exec-1" / "errors.json").read_text(encoding="utf-8"))
         assert payload["execution_id"] == "exec-1"
         assert payload["error_count"] == 2
-        assert payload["warning_count"] == 1
         assert payload["has_critical_errors"] is True  # ValueError → permanent
         assert not (tmp_path / "exec-1" / "errors.json.tmp").exists()
 
@@ -111,7 +108,12 @@ class TestLoadErrorLogSummary:
         log = _make_log(tmp_path, exec_id="exec-1")
         log.save()
         error_recovery._error_logs["exec-1"] = log
-        log.log_warning("live update")
+        try:
+            _boom()
+        except Exception as exc:  # noqa: BLE001 — records the test's own raised error
+            log.log_error(
+                exc, ErrorContext(execution_id="exec-1", node_id="n1", node_type="task", attempt=1)
+            )
 
         summary = load_error_log_summary("exec-1")
-        assert summary["warning_count"] == 2  # disk has 1, memory has 2
+        assert summary["error_count"] == 2  # disk has 1, memory has 2

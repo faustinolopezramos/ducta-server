@@ -22,7 +22,7 @@ Runs in their own process (``RUN_ISOLATION=process``), seen from the server.
 A run's code then cannot read this process's memory — its settings, the JWT
 signing key — and its environment does not carry the server's own secrets
 (:data:`SERVER_SECRETS`), the Run Certificate signing key or the AI model's keys
-(:func:`ducta.server_secrets.withheld_from_runs`). The run writes its certificate
+(:func:`ducta_ai.server_secrets.withheld_from_runs`). The run writes its certificate
 unsigned and the server signs it when the process ends (:func:`sign_child_certificates`),
 so a pipeline's code cannot sign a certificate for a run that never happened. Cancelling or timing out a run stops its process
 (and the Spark JVM it started), which a thread could not do, and runs no
@@ -51,13 +51,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from ducta.server_secrets import SERVER_SECRETS as _SERVER_SECRETS
-from ducta.server_secrets import withheld_from_runs
 from loguru import logger
 
 from ducta_ai.server.execution.child import CONTROL_FD_ENV
+from ducta_ai.server_secrets import SERVER_SECRETS as _SERVER_SECRETS
+from ducta_ai.server_secrets import withheld_from_runs
 
-#: The server's own secrets (one list, in :mod:`ducta.server_secrets`), never handed to
+#: The server's own secrets (one list, in :mod:`ducta_ai.server_secrets`), never handed to
 #: a run's process. A pipeline's credentials (``WAREHOUSE_PASSWORD`` …) are the
 #: pipeline's, and stay.
 SERVER_SECRETS = sorted(_SERVER_SECRETS)
@@ -421,6 +421,10 @@ def _run_in_child(
         spec_file.write_text(json.dumps(payload, default=str), encoding="utf-8")
         read_fd, write_fd = os.pipe()
         env = child_environment()
+        # Live sources: their credentials, in this process's environment only (ADR 0003 §4).
+        from ducta_ai.server.services.live_credentials import env_for_root
+
+        env.update(env_for_root(source_path, getattr(spec, "started_by", None)))
         env[CONTROL_FD_ENV] = str(write_fd)
         signing_key = server_signing_key(source_path)
         if signing_key is not None:

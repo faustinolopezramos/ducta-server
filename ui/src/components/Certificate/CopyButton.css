@@ -1,0 +1,16 @@
+/* A quiet icon button beside the value it copies. */
+.cert-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.cert-copy-btn:hover { background: var(--surface-hover); color: var(--text); }
+.cert-copy-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }

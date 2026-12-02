@@ -10,6 +10,7 @@ import {
 } from "../../api/schedulesApi";
 import { validateCron } from "../../utils/cron";
 import { SchedulePicker } from "./SchedulePicker";
+import "./ScheduleFormModal.styles.css";
 
 /** Shared by "New Schedule" and "Edit Schedule" — a schedule's project is
  *  fixed at creation (the backend has no way to move one to a different
@@ -121,7 +122,7 @@ export function ScheduleFormModal({
           </>
         )}
 
-        <label className="projects-modal__label" htmlFor="schedule-pipeline" style={{ marginTop: 12 }}>Pipeline</label>
+        <label className="projects-modal__label schedule-form-modal__s1" htmlFor="schedule-pipeline" >Pipeline</label>
         <select
           id="schedule-pipeline"
           className="projects-modal__select"
@@ -141,10 +142,10 @@ export function ScheduleFormModal({
           )}
         </select>
 
-        <span className="projects-modal__label" style={{ marginTop: 12, display: "block" }}>Schedule</span>
+        <span className="projects-modal__label schedule-form-modal__s2" >Schedule</span>
         <SchedulePicker cron={cron} onChange={setCron} />
 
-        <label className="projects-modal__label" htmlFor="schedule-environment" style={{ marginTop: 12 }}>Environment</label>
+        <label className="projects-modal__label schedule-form-modal__s1" htmlFor="schedule-environment" >Environment</label>
         <select id="schedule-environment" className="projects-modal__select" value={env} onChange={(e) => setEnv(e.target.value)}>
           {environments.map((environment) => (
             <option key={environment} value={environment}>{environment}</option>
@@ -172,7 +173,7 @@ export function ScheduleFormModal({
               placeholder="Run the whole pipeline if empty"
             />
 
-            <label className="projects-modal__label" htmlFor="schedule-hyperparams" style={{ marginTop: 12 }}>Hyperparameters (optional JSON)</label>
+            <label className="projects-modal__label schedule-form-modal__s1" htmlFor="schedule-hyperparams" >Hyperparameters (optional JSON)</label>
             <textarea
               id="schedule-hyperparams"
               className="projects-modal__input schedule-form__textarea"
@@ -186,7 +187,7 @@ export function ScheduleFormModal({
           </>
         )}
 
-        <div className="projects-modal__actions" style={{ marginTop: 20 }}>
+        <div className="projects-modal__actions schedule-form-modal__s3" >
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={handleSubmit} loading={mutation.isPending} disabled={!canSubmit}>
             {mutation.isPending ? (isEdit ? "Saving…" : "Creating…") : isEdit ? "Save changes" : "Schedule Pipeline"}

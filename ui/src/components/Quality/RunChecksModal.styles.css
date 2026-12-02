@@ -1,0 +1,199 @@
+/* RunChecksModal: the styles that were inline objects, on design tokens. */
+
+.run-checks-modal__s1 {
+  display: grid;
+  gap: 14px;
+}
+
+.run-checks-modal__s2 {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.run-checks-modal__s3 {
+  width: 140px;
+}
+
+.run-checks-modal__s4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--text);
+  padding-bottom: 7px;
+}
+
+.run-checks-modal__s5 {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.run-checks-modal__s6 {
+  display: grid;
+  gap: 8px;
+}
+
+.run-checks-modal__s7 {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.run-checks-modal__s8 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.run-checks-modal__s9 {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 4px;
+}
+
+.run-checks-modal__s10 {
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+}
+
+.run-checks-modal__s11 {
+  display: flex;
+  gap: 6px;
+}
+
+.run-checks-modal__s12 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.run-checks-modal__s13 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: var(--text-2xs);
+  color: var(--primary);
+  padding: 0;
+}
+
+.run-checks-modal__s14 {
+  font-size: var(--text-2xs);
+  color: var(--text-dim);
+}
+
+.run-checks-modal__s15 {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.run-checks-modal__s16 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.run-checks-modal__s17 {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.run-checks-modal__s18 {
+  flex: 1;
+}
+
+/* RunChecksModal: the styles that were inline objects, on design tokens. */
+
+.run-checks-modal__s19 {
+  border: 1px solid none;
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  background: var(--bg);
+  display: grid;
+  gap: 6px;
+}
+
+.run-checks-modal__s20 {
+  border-top: 1px solid none;
+  padding-top: 12px;
+}
+
+/* RunChecksModal: the styles that were inline objects, on design tokens. */
+
+.run-checks-modal__s21 {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: var(--text-2xs);
+}
+
+/* RunChecksModal: the styles that were inline objects, on design tokens. */
+
+.run-checks-modal__s22 {
+  display: block;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.run-checks-modal__s23 {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid none;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  outline: none;
+  flex: 1;
+}
+
+.run-checks-modal__s24 {
+  width: 110px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid none;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  outline: none;
+}
+
+.run-checks-modal__s25 {
+  width: 160px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid none;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  outline: none;
+}
+
+.run-checks-modal__s26 {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid none;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  outline: none;
+  min-height: 100px;
+  resize: vertical;
+}

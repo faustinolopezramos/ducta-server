@@ -1,0 +1,54 @@
+{
+  "plugins": [
+    "stylelint-declaration-strict-value"
+  ],
+  "ignoreFiles": [
+    "src/theme/tokens.css",
+    "src/theme/ducta-theme.css",
+    "src/theme/fonts.css",
+    "dist/**",
+    "ds-bundle/**",
+    "storybook-static/**"
+  ],
+  "rules": {
+    "scale-unlimited/declaration-strict-value": [
+      [
+        "font-size",
+        "z-index",
+        "border-radius",
+        "/^(background-)?color$/"
+      ],
+      {
+        "ignoreValues": {
+          "font-size": [
+            "inherit",
+            "100%",
+            "0",
+            "/em$/"
+          ],
+          "z-index": [
+            "auto",
+            "/^-?([0-9]|[12][0-9]|30)$/"
+          ],
+          "border-radius": [
+            "0",
+            "50%",
+            "inherit",
+            "/\\s/"
+          ],
+          "/^(background-)?color$/": [
+            "inherit",
+            "transparent",
+            "currentColor",
+            "currentcolor",
+            "none",
+            "initial",
+            "unset"
+          ]
+        },
+        "ignoreFunctions": true,
+        "message": "Use a design token (var(--\u2026)) for ${property}, not the literal ${value}."
+      }
+    ]
+  }
+}

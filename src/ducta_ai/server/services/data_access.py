@@ -36,7 +36,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set
 
-from ducta.project_store.governance import is_protected, protected_environments
+from ducta_ai.engine.edit import is_protected, protected_environments
 
 READ_PROTECTED = "data.read.protected"
 READ_PII = "data.read.pii"
@@ -175,7 +175,7 @@ WRITE_PROTECTED = "data.write.protected"
 
 def _project_of(workspace_root: Path, target: Path) -> Optional[Path]:
     """The nearest folder from *target* up to *workspace_root* holding a ``ducta.yaml``."""
-    from ducta.setting.project.reader import PROJECT_FILE
+    from ducta_ai.engine.edit import PROJECT_FILE
 
     root = workspace_root.resolve()
     for folder in [target, *target.parents]:
@@ -188,7 +188,7 @@ def _project_of(workspace_root: Path, target: Path) -> Optional[Path]:
 
 def _env_locations(project_root: Path, env: str) -> tuple[Optional[Path], List[tuple[str, Path]]]:
     """``(<output>/<env>, [(dataset, local path), ...])`` for a run of *project_root* in *env*."""
-    from ducta.runs.context import (
+    from ducta_ai.engine.run import (
         load_project_context,
         normalize_execution_context_paths,
         select_execution_cwd,

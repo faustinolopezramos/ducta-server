@@ -43,12 +43,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import yaml  # type: ignore[import-untyped]
-from ducta import state
 from ducta.redaction import redact_config
 
 from ducta_ai.ai.builder import find_pipeline_file
 from ducta_ai.ai.errors import AIConfigError
 from ducta_ai.ai.loop import ask, message_budget, prompt_version, validate_files
+from ducta_ai.ai.paths import ai_dir
 from ducta_ai.ai.policy import require_allowed
 from ducta_ai.ai.providers import LLMProvider
 from ducta_ai.ai.review import (
@@ -358,7 +358,7 @@ def review_pipeline(
 
 
 def _path(root: Path, pipeline: str) -> Path:
-    return state.ai_dir(root, "reviews", "pipelines", f"{safe_name(pipeline)}.json")
+    return ai_dir(root, "reviews", "pipelines", f"{safe_name(pipeline)}.json")
 
 
 def save_pipeline_review(root: Path, review: PipelineReview) -> Path:

@@ -32,6 +32,6 @@ tagging to be visible across the boundary.
 
 from __future__ import annotations
 
-from ducta.core.execution_context import execution_id_var, node_id_var
+from ducta_ai.engine.run import execution_id_var, node_id_var
 
 __all__ = ["execution_id_var", "node_id_var"]

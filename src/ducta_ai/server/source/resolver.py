@@ -158,8 +158,9 @@ class SourceResolver:
         config_files: List[str] = []
         root = find_project_root(resolved.path)
         if root is not None:
-            from ducta.setting.project import files as pf
             from ducta.setting.project.loader import project_file
+
+            from ducta_ai.engine.edit import project_files as pf
 
             try:
                 data = pf.load(project_file(root)) or {}
@@ -293,7 +294,7 @@ class SourceResolver:
         # project folder" convenience in exchange for closing that gap.
         base = SourceResolver._confinement_base()
         try:
-            from ducta.console.core import SecurityValidator
+            from ducta_ai.engine.edit import SecurityValidator
 
             SecurityValidator.validate_path(base, resolved)
         except Exception as exc:

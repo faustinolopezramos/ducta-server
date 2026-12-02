@@ -1,0 +1,148 @@
+/* GitPage: the styles that were inline objects, on design tokens. */
+
+.git-page__s1 {
+  margin-bottom: 10px;
+}
+
+.git-page__s2 {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--text);
+  padding: 2px 0;
+}
+
+.git-page__s3 {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.git-page__s4 {
+  margin-top: 12px;
+}
+
+.git-page__s5 {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.git-page__s6 {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 400;
+  color: var(--primary);
+  text-transform: none;
+  letter-spacing: 0;
+  margin-left: 8px;
+}
+
+.git-page__s7 {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.git-page__s8 {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--primary);
+}
+
+.git-page__s9 {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.git-page__s10 {
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.git-page__s11 {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.git-page__s12 {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.git-page__s13 {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin: 8px 2px 0;
+  line-height: 1.5;
+}
+
+.git-page__s14 {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.git-page__s15 {
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+  margin: 6px 2px 0;
+}
+
+/* GitPage: the styles that were inline objects, on design tokens. */
+
+.git-page__s16 {
+  background: var(--bg);
+  border: 1px solid none;
+  border-radius: var(--radius-md);
+  padding: 6px 10px;
+}
+
+/* GitPage: the styles that were inline objects, on design tokens. */
+
+.git-page__s17 {
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.git-page__s18 {
+  font-family: var(--font-sans);
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid none;
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  font-size: var(--text-sm);
+  outline: none;
+  margin-bottom: 10px;
+}
+
+.git-page__s19 {
+  display: grid;
+  grid-template-columns: 72px 1fr 100px 70px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+}

@@ -4,6 +4,7 @@ import { edgePath } from "../../utils/edgePath";
 import type { LayoutPoint } from "../../utils/dagLayout";
 import { DatasetChip } from "./DatasetChip";
 import type { CanvasDataset } from "./types";
+import "./RoutedEdge.styles.css";
 
 export interface RoutedEdgeData extends Record<string, unknown> {
   /** Waypoints from `layoutDag`: start port, one per crossed layer, end port. */
@@ -86,14 +87,8 @@ export const RoutedEdge = memo(function RoutedEdge({
       {at && (
         <EdgeLabelRenderer>
           <div
-            className="dag-edge-slot"
-            style={{
-              position: "absolute",
-              transform: `translate(${anchorStart ? "0" : "-50%"}, -50%) translate(${at.x}px, ${at.y}px)`,
-              // The wrapper must not swallow pointer events over the pane, but
-              // the chip inside it has to stay clickable.
-              pointerEvents: dataset ? "all" : "none",
-            }}
+            className="dag-edge-slot routed-edge__s1"
+            style={{ transform: `translate(${anchorStart ? "0" : "-50%"}, -50%) translate(${at.x}px, ${at.y}px)`, pointerEvents: dataset ? "all" : "none" }}
           >
             {dataset ? (
               <DatasetChip

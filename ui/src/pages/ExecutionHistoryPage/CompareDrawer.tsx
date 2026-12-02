@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { colors, styles } from "../../theme/tokens";
 import { SlidePanel } from "../../components/ui/SlidePanel";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import type { Execution } from "../../types";
 import { formatDuration } from "./helpers";
 import { formatDate } from "../../utils/formatDate";
+import "./CompareDrawer.styles.css";
 
 type ComparableExecution = Execution & {
   project_id?: string;
@@ -31,7 +31,7 @@ const FIELDS: FieldRow[] = [
     label: "Error",
     render: (ex) =>
       ex.error_message ? (
-        <span style={{ color: colors.danger, whiteSpace: "pre-wrap" }}>{ex.error_message}</span>
+        <span className="compare-drawer__s1">{ex.error_message}</span>
       ) : (
         "—"
       ),
@@ -52,20 +52,20 @@ export function CompareDrawer({
       onClose={onClose}
       width={width}
       title={
-        <span style={{ ...styles.fontMono, fontSize: "var(--text-xs)", fontWeight: 600, color: colors.text }}>
+        <span className="compare-drawer__s2">
           Compare {executions.length} executions
         </span>
       }
     >
-      <div style={{ overflow: "auto", flex: 1 }}>
-        <table className="tui-table tui-table--comfortable" style={{ minWidth: "100%" }}>
+      <div className="compare-drawer__s3">
+        <table className="tui-table tui-table--comfortable compare-drawer__s4" >
           <thead>
             <tr>
-              <th className="tui-table__th" style={{ width: 140 }}>
+              <th className="tui-table__th compare-drawer__s5" >
                 <span className="sr-only">Field</span>
               </th>
               {executions.map((ex) => (
-                <th key={ex.id} className="tui-table__th" style={{ fontFamily: "var(--font-mono)" }}>
+                <th key={ex.id} className="tui-table__th compare-drawer__s6" >
                   {ex.id.slice(0, 8)}
                 </th>
               ))}
@@ -74,7 +74,7 @@ export function CompareDrawer({
           <tbody>
             {FIELDS.map((field) => (
               <tr key={field.label} className="tui-table__row">
-                <td className="tui-table__td" style={{ fontWeight: 600, color: colors.text }}>
+                <td className="tui-table__td compare-drawer__s7" >
                   {field.label}
                 </td>
                 {executions.map((ex) => (

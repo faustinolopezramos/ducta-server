@@ -1,0 +1,23 @@
+/* Toggle: the styles that were inline objects, on design tokens. */
+
+.toggle__s1 {
+  accent-color: var(--primary);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+/* Toggle: the styles that were inline objects, on design tokens. */
+
+.toggle__s2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid none;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--text);
+}

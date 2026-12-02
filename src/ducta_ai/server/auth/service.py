@@ -87,7 +87,10 @@ class AuthService:
         return _bcrypt.hashpw(self._bcrypt_bytes(plain), _bcrypt.gensalt()).decode("utf-8")
 
     def verify_password(self, plain: str, hashed: str) -> bool:
-        """Return True if *plain* matches the bcrypt *hashed* password."""
+        """Return True if *plain* matches the bcrypt *hashed* password. An account that
+        signs in only through SSO (``!sso:…``) has no password that matches."""
+        if hashed.startswith("!"):
+            return False
         return _bcrypt.checkpw(self._bcrypt_bytes(plain), hashed.encode("utf-8"))
 
     def create_access_token(self, user_id: str, username: str, roles: list[str]) -> str:

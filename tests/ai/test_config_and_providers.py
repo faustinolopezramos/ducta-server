@@ -229,6 +229,10 @@ def test_make_provider_picks_the_protocol(no_keychain, monkeypatch):
     assert isinstance(make_provider(build_config("anthropic")), AnthropicProvider)
     assert isinstance(make_provider(build_config("ollama", model="m")), OllamaProvider)
     assert type(make_provider(build_config("lmstudio", model="m"))) is OpenAICompatibleProvider
+    monkeypatch.setenv("GEMINI_API_KEY", "g-key")
+    gemini = make_provider(build_config("gemini", model="gemini-x"))
+    assert type(gemini) is OpenAICompatibleProvider
+    assert gemini.config.base_url == "https://generativelanguage.googleapis.com/v1beta/openai"
 
 
 def _ollama(handler, **config):

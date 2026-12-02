@@ -23,7 +23,7 @@ NODE = {"name": "n", "input": {"format": "rate"}, "output": {"format": "console"
 
 class TestAlertDelivery:
     def _rules(self, when):
-        from ducta.setting.project.schema import AlertRule
+        from ducta_ai.project_sections import AlertRule
 
         return [
             AlertRule.model_validate(
@@ -39,7 +39,7 @@ class TestAlertDelivery:
                 return type("P", (), {"project": type("Q", (), {"alerts": rules})()})()
 
         monkeypatch.setattr(
-            "ducta.project_store.store.V2ProjectStore.detect",
+            "ducta_ai.projects.store.store.V2ProjectStore.detect",
             staticmethod(lambda path: Store()),
         )
 

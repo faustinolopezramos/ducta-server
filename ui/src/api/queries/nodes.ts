@@ -19,18 +19,6 @@ export const useNodes = () =>
   });
 
 /**
- * GET /nodes/{name}
- * Returns { name, spec }.
- */
-export const useNode = (name: string) =>
-  useQuery({
-    queryKey: qk.nodes.detail(name),
-    queryFn: () => client.get(`/nodes/${name}`).then((r) => r.data),
-    staleTime: 60 * 1000,
-    enabled: !!name,
-  });
-
-/**
  * GET /nodes/{name}/code
  * Returns { name, module_path, code, size_bytes, exists }.
  * Note: This endpoint may not be available in all server versions.

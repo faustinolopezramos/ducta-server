@@ -1,5 +1,5 @@
-import { colors, styles } from "../../theme/tokens";
 import { Button } from "../ui";
+import "./CodeToolbar.styles.css";
 
 interface CodeToolbarProps {
   onFormat: () => void;
@@ -29,83 +29,51 @@ export function CodeToolbar({
 }: CodeToolbarProps) {
   return (
     <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "8px 16px",
-        background: colors.surface,
-        borderBottom: `1px solid ${colors.border}`,
-        gap: 12,
-        flexShrink: 0,
-      }}
-    >
+      className="code-toolbar__s7"
+      >
       {/* Left: module path and status */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div className="code-toolbar__s1">
         {modulePath && (
           <span
-            style={{
-              ...styles.fontMono,
-              fontSize: "var(--text-xs)",
-              color: colors.text,
-              fontWeight: 500,
-            }}
-          >
+            className="code-toolbar__s2"
+            >
             {modulePath}
           </span>
         )}
         {nodeName && !modulePath && (
-          <span style={{ ...styles.fontMono, fontSize: "var(--text-xs)", color: colors.text, fontWeight: 500 }}>
+          <span className="code-toolbar__s2">
             {nodeName}
           </span>
         )}
         <span
-          style={{
-            ...styles.fontMono,
-            fontSize: "var(--text-2xs)",
-            padding: "3px 8px",
-            background: `color-mix(in srgb, ${colors.blue} 10%, transparent)`,
-            border: `1px solid ${colors.blue}20`,
-            color: colors.blue,
-            borderRadius: 5,
-            fontWeight: 600,
-            letterSpacing: "0.02em",
-          }}
-        >
+          className="code-toolbar__s8"
+          >
           Python
         </span>
 
         {/* Dirty / saved status */}
         {dirty ? (
           <span
-            style={{
-              ...styles.fontSans,
-              fontSize: "var(--text-2xs)",
-              color: colors.warningStrong,
-              display: "flex",
-              alignItems: "center",
-              gap: 5,
-              fontWeight: 500,
-            }}
-          >
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: colors.amber, display: "inline-block" }} />
+            className="code-toolbar__s3"
+            >
+            <span className="code-toolbar__s4" />
             Unsaved
           </span>
         ) : lastSaved ? (
-          <span style={{ ...styles.fontSans, fontSize: "var(--text-2xs)", color: colors.green, fontWeight: 500 }}>
+          <span className="code-toolbar__s5">
             ✓ Saved {formatTime(lastSaved)}
           </span>
         ) : null}
       </div>
 
       {/* Right: action buttons */}
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <div className="code-toolbar__s6">
         <Button
           variant="ghost"
           size="sm"
           onClick={onFormat}
           title="Format: normalize indentation and trim whitespace"
-          style={{ transition: "all 0.15s" }}
+          className="u-transition"
         >
           ⌁ Format
         </Button>
@@ -114,7 +82,7 @@ export function CodeToolbar({
           size="sm"
           onClick={onLint}
           title="Run basic static checks on the code"
-          style={{ transition: "all 0.15s" }}
+          className="u-transition"
         >
           ✓ Lint
         </Button>
@@ -124,7 +92,7 @@ export function CodeToolbar({
           loading={saving}
           disabled={!dirty && !saving}
           title="Save (Ctrl+S)"
-          style={{ minWidth: 80, transition: "all 0.15s" }}
+          className="u-transition code-toolbar__save"
         >
           {saving ? "Saving…" : dirty ? "Save *" : "Saved"}
         </Button>

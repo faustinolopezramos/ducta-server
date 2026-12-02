@@ -48,8 +48,8 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
 from ducta.core.certificate import TO_SIGN_ATTR
-from ducta.core.context_utils import get_context_value
-from ducta.core.ledger import RETRAIN_ATTR, RUN_ID_ATTR
+
+from ducta_ai.engine.run import RETRAIN_ATTR, RUN_ID_ATTR, get_context_value
 
 #: The environment variable naming the control pipe's file descriptor.
 CONTROL_FD_ENV = "DUCTA_CHILD_CONTROL_FD"
@@ -103,7 +103,7 @@ class Control:
                 pass  # the server is gone; the run is about to be stopped
 
     def log_sink(self, message: Any) -> None:
-        from ducta.core.execution_context import node_id_var
+        from ducta_ai.engine.run import node_id_var
 
         record = message.record
         self.send(
@@ -173,8 +173,7 @@ def prepare(raw: Dict[str, Any]) -> Tuple[Any, Any]:
 
     Also used by :mod:`ducta_ai.server.execution.debug_child`.
     """
-    from ducta.runs.context import normalize_execution_context_paths, select_execution_cwd
-
+    from ducta_ai.engine.run import normalize_execution_context_paths, select_execution_cwd
     from ducta_ai.server.execution.runner import (
         RunSpec,
         _resolve_execution_context,
@@ -240,19 +239,20 @@ def main(argv: list) -> int:
     ctx: Any = None
     pipeline_name = str(raw.get("pipeline_name") or "")
     try:
-        from ducta.reporting import set_reporter
+        from ducta_ai.engine.run import set_reporter
 
         try:
             spec, ctx = prepare(raw)
         except Exception as exc:
             raise RuntimeError(run_failure_message(pipeline_name, exc)) from exc
         print_run_header(spec)
-        from ducta.console.ux.reporter import ConsoleReporter
+        from ducta_ai.engine.run import ConsoleReporter
 
         set_reporter(ConsoleReporter())
 
         from ducta.core.executors import PipelineExecutor
-        from ducta.stream.constants import PipelineType
+
+        from ducta_ai.engine.run import PipelineType
 
         if spec.pause_after:
             ctx.pause_after = set(spec.pause_after)

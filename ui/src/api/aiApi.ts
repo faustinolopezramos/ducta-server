@@ -209,9 +209,9 @@ export interface AIDraftSummary {
   /**
    * quality: a node's checks; docs: missing descriptions; blueprint: Ducta Architect's
    * design (built, never applied); architect: the pipelines built from a blueprint;
-   * intent: an intent's compiled code; intent_spec: an intent drafted by `ai new` (no code).
+   * intent: an intent's compiled code; intent_spec: an intent drafted by `ducta-ai new` (no code).
    */
-  kind: "new" | "fix" | "extend" | "quality" | "docs" | "blueprint" | "architect" | "intent" | "intent_spec";
+  kind: "fix" | "extend" | "quality" | "docs" | "blueprint" | "architect" | "intent" | "intent_spec";
   request: string;
   pipeline: string | null;
   /** quality: the node. */

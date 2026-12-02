@@ -16,6 +16,7 @@ import {
   RawCertificateJson,
 } from "../../components/Certificate/CertificateSections";
 import "./VerifyCertificatePage.css";
+import "./index.styles.css";
 
 /**
  * Verify a Run Certificate someone handed you directly — no account on this
@@ -109,7 +110,7 @@ export function VerifyCertificatePage() {
           rows={10}
           spellCheck={false}
         />
-        {parseError && <p style={{ color: "var(--danger)", fontSize: "var(--text-xs)" }}>Not valid JSON: {parseError}</p>}
+        {parseError && <p className="verify-certificate-page__s1">Not valid JSON: {parseError}</p>}
 
         {/* A disclosure that looks like one: a chevron that turns, and it says
             the key is optional. It read as plain text before. */}

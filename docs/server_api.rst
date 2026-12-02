@@ -72,6 +72,18 @@ Key API resources:
        node, ``model_resolution``: the registered version its stage names right now.
        The editor, inspector, alerts and governance endpoints under
        ``/api/projects/{id}`` are described in `Editing and inspecting a project`_.
+   * - ``/api/projects/{id}/sources``
+     - CONNECT: upload files, connect databases, import them as datasets
+       (``connect.md``).
+   * - ``/api/projects/{id}/understand``, ``/api/projects/{id}/semantic``
+     - UNDERSTAND: dataset profiles, discovered keys and relationships, the data
+       dictionary, the semantic model with its revisions and approvals, AI
+       suggestions, and writing approved definitions to the project
+       (``understand.md``).
+   * - ``/api/projects/{id}/analyst``
+     - AI ANALYST: questions in plain language answered from the approved metrics
+       (the model writes a plan, never SQL), conversations, a plan without a model
+       (``/analyst/query``), and the audit of every question (``analyst.md``).
    * - ``/api/nodes``
      - Nodes of the workspace, their Python code, and their execution history.
    * - ``/api/configs``, ``/api/environments``
@@ -455,8 +467,11 @@ the permissions regardless.
      - Read and write on workspace, configs, pipelines, nodes, datasets, Git,
        repositories, executions, projects, quality, ingestion and templates;
        ``pipeline.execute``, ``quality.run``, ``git.revert``, ``model.promote``,
-       ``model.delete``, ``ai.use``, ``sentinel.read`` and ``data.read.pii``
-       (the values of ``metadata.pii`` columns). Not: promoting to Production
+       ``model.delete``, ``ai.use``, ``sentinel.read``, ``data.read.pii``
+       (the values of ``metadata.pii`` columns), ``source.read``/``source.write``
+       (CONNECT), and ``understand.read``, ``understand.run`` and ``semantic.write``
+       (profiles, discovery, proposing definitions; see ``understand.md``), and
+       ``analyst.ask``, ``analyst.query`` (the AI analyst; see ``analyst.md``). Not: promoting to Production
        (``model.promote.production``) or changing a protected environment's data
        files (``data.write.protected``) — those are the admin's.
    * - ``operator``
@@ -464,13 +479,18 @@ the permissions regardless.
        (``pipeline.execute``, ``pipeline.execute.protected``), runs quality checks
        (``quality.run``), cancels or resumes runs (``execution.write``), reads the
        rows of protected environments (``data.read.protected``) and handles
-       Ducta Sentinel's incidents (``sentinel.read``, ``sentinel.manage``); reads
-       everything a viewer reads. Edits nothing.
+       Ducta Sentinel's incidents (``sentinel.read``, ``sentinel.manage``); profiles
+       data and approves definitions and relationships of the semantic model
+       (``understand.run``, ``semantic.approve``: never a revision of its own); asks
+       the analyst (``analyst.ask``, ``analyst.query``); reads everything a viewer
+       reads. Edits nothing else.
    * - ``viewer``
      - Read only: ``workspace.read``, ``project.read``, ``config.read``,
        ``pipeline.read``, ``node.read``, ``dataset.read``, ``git.read``,
        ``repository.read``, ``execution.read``, ``quality.read``,
-       ``ingestion.read``, ``template.read``, ``sentinel.read``.
+       ``ingestion.read``, ``template.read``, ``sentinel.read``, ``source.read``,
+       ``understand.read``; and asks the analyst (``analyst.ask``,
+       ``analyst.query``): its answers use only approved definitions.
 
 .. warning::
 

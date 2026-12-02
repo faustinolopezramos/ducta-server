@@ -5,18 +5,7 @@ import { Button } from "../../components/ui/Button";
 import { Field } from "../../components/ui/Field";
 import { aliasFor, nodeNameError, runError } from "./canvasEdits";
 import type { NodeTemplate } from "../../api/queries";
-
-const addInputStyle: React.CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  background: "var(--bg)",
-  color: "var(--text)",
-  border: "1px solid var(--border)",
-  borderRadius: "var(--radius-md)",
-  padding: "7px 10px",
-  fontSize: "var(--text-sm)",
-  outline: "none",
-  width: "100%",
-};
+import "./AddNodeForm.styles.css";
 
 export interface InputItem {
   dataset: string;
@@ -173,14 +162,14 @@ export function AddNodeForm({
         <div className="add-node-fields">
           <Field label="Name" required error={nameError ?? undefined} help="Unique in the project, e.g. silver.clean_orders">
             {/* eslint-disable-next-line jsx-a11y/no-autofocus -- focus belongs in the popover the user just opened. */}
-            <input value={node.name} onChange={set("name")} placeholder="silver.clean_orders" autoFocus onKeyDown={keys} style={addInputStyle} />
+            <input value={node.name} onChange={set("name")} placeholder="silver.clean_orders" autoFocus onKeyDown={keys} className="add-node-form__s6" />
           </Field>
           {templates.length > 0 && (
             <Field label="From template" help={template?.description ?? "A reusable node from templates/nodes/ — or none, and write the function"}>
               <select
                 value={node.template ?? ""}
                 onChange={(e) => setNode({ ...node, template: e.target.value || undefined, with: {} })}
-                style={addInputStyle}
+                className="add-node-form__s6"
               >
                 <option value="">None — runs a function</option>
                 <optgroup label="Node templates">
@@ -210,13 +199,13 @@ export function AddNodeForm({
                   value={values[p.name] ?? ""}
                   onChange={(e) => setNode({ ...node, with: { ...values, [p.name]: e.target.value } })}
                   onKeyDown={keys}
-                  style={addInputStyle}
+                  className="add-node-form__s6"
                 />
               </Field>
             ))
           ) : (
             <Field label="Runs" error={fnError ?? undefined} help="module.path:function — leave empty for an ingest node">
-              <input value={node.run} onChange={set("run")} placeholder="src.silver:clean_orders" list="add-node-functions" onKeyDown={keys} style={addInputStyle} />
+              <input value={node.run} onChange={set("run")} placeholder="src.silver:clean_orders" list="add-node-functions" onKeyDown={keys} className="add-node-form__s6" />
             </Field>
           )}
           {!isSubpipeline && (
@@ -225,19 +214,19 @@ export function AddNodeForm({
                 label={`Inputs (${inputsList.filter((i) => i.dataset.trim()).length || inputsList.length})`}
                 help="Datasets read by this node. Specify parameter alias if it differs from dataset name."
               >
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "100%" }}>
+                <div className="add-node-form__s1">
                   {inputsList.map((inp, idx) => {
                     const elsewhere = writtenElsewhere?.(inp.dataset.trim());
                     return (
-                      <div key={idx} style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                      <div key={idx} className="add-node-form__s2">
+                        <div className="add-node-form__s3">
                           <input
                             value={inp.dataset}
                             onChange={(e) => updateInput(idx, "dataset", e.target.value)}
                             placeholder="Dataset (e.g. bronze.orders)"
                             list="add-node-datasets"
                             onKeyDown={keys}
-                            style={{ ...addInputStyle, flex: 2 }}
+                            className="add-node-form__s7"
                             aria-label={`Input dataset ${idx + 1}`}
                           />
                           <input
@@ -245,7 +234,7 @@ export function AddNodeForm({
                             onChange={(e) => updateInput(idx, "alias", e.target.value)}
                             placeholder="param alias"
                             onKeyDown={keys}
-                            style={{ ...addInputStyle, flex: 1 }}
+                            className="add-node-form__s8"
                             title="Parameter alias for this input"
                             aria-label={`Input parameter alias ${idx + 1}`}
                           />
@@ -262,7 +251,7 @@ export function AddNodeForm({
                           )}
                         </div>
                         {elsewhere && (
-                          <span style={{ fontSize: "11px", color: "var(--text-dim)" }}>
+                          <span className="add-node-form__s4">
                             Written by {elsewhere} (pipeline dependency)
                           </span>
                         )}
@@ -275,7 +264,7 @@ export function AddNodeForm({
                     size="sm"
                     onClick={addInputRow}
                     leftIcon={<IconPlus size={12} />}
-                    style={{ alignSelf: "flex-start", marginTop: "2px" }}
+                    className="u-self-start"
                   >
                     Add another input
                   </Button>
@@ -286,19 +275,19 @@ export function AddNodeForm({
                 label={`Outputs (${outputsList.filter((o) => o.trim()).length || outputsList.length})`}
                 help="Datasets produced by this node. Uncatalogued datasets are automatically registered."
               >
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "100%" }}>
+                <div className="add-node-form__s1">
                   {outputsList.map((out, idx) => {
                     const isNew = out.trim() && !datasets.includes(out.trim());
                     return (
-                      <div key={idx} style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                      <div key={idx} className="add-node-form__s2">
+                        <div className="add-node-form__s3">
                           <input
                             value={out}
                             onChange={(e) => updateOutput(idx, e.target.value)}
                             placeholder="Dataset (e.g. silver.clean_data)"
                             list="add-node-datasets"
                             onKeyDown={keys}
-                            style={{ ...addInputStyle, flex: 1 }}
+                            className="add-node-form__s8"
                             aria-label={`Output dataset ${idx + 1}`}
                           />
                           {outputsList.length > 1 && (
@@ -314,7 +303,7 @@ export function AddNodeForm({
                           )}
                         </div>
                         {isNew && (
-                          <span style={{ fontSize: "11px", color: "var(--primary)" }}>
+                          <span className="add-node-form__s5">
                             New dataset — will be added to the catalog
                           </span>
                         )}
@@ -327,7 +316,7 @@ export function AddNodeForm({
                     size="sm"
                     onClick={addOutputRow}
                     leftIcon={<IconPlus size={12} />}
-                    style={{ alignSelf: "flex-start", marginTop: "2px" }}
+                    className="u-self-start"
                   >
                     Add another output
                   </Button>

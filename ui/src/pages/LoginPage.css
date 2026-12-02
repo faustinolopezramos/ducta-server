@@ -23,7 +23,7 @@
 .auth-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -47,7 +47,7 @@
 
 .auth-brand-mark {
   font-family: var(--font-display);
-  font-size: 1.55rem;
+  font-size: var(--text-2xl);
   font-weight: 900;
   letter-spacing: 0.15em;
   color: var(--accent);
@@ -84,10 +84,10 @@
   background: transparent;
   color: var(--text-muted);
   padding: 0.62rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   font-family: var(--font-sans);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   font-weight: 600;
   transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 }
@@ -106,7 +106,7 @@
 
 .auth-flash {
   min-height: 1.2rem;
-  font-size: 0.86rem;
+  font-size: var(--text-base);
   margin-bottom: 1rem;
   animation: fadeIn 180ms ease;
 }
@@ -123,7 +123,7 @@
 .auth-form label {
   display: block;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-base);
   letter-spacing: 0.01em;
   margin-bottom: 0.26rem;
 }
@@ -133,9 +133,9 @@
   background: var(--overlay-subtle);
   color: var(--text);
   padding: 0.74rem 0.86rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-family: var(--font-sans);
-  font-size: 0.95rem;
+  font-size: var(--text-lg);
   outline: 2px solid transparent;
   width: 100%;
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
@@ -165,7 +165,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: var(--text);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-family: var(--font-sans);
   font-weight: 600;
   padding: 0.74rem 1rem;
@@ -200,7 +200,7 @@
   margin-top: 1rem;
   color: var(--accent);
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   transition: color 150ms ease;
 }
 
@@ -211,7 +211,7 @@
 .auth-help {
   margin: 1rem 0 0;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
 }
 
 @keyframes fadeIn {

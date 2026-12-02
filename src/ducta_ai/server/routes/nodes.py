@@ -24,15 +24,11 @@ import ast
 import re
 from typing import Any, Dict, List, Optional
 
-from ducta.project_store.errors import (
-    ConfigFileNotFoundError,
-    ConfigValidationError,
-    NodeNotFoundError,
-)
 from fastapi import APIRouter, Depends, HTTPException, Query
 from loguru import logger
 from pydantic import BaseModel, Field
 
+from ducta_ai.engine.edit import ConfigFileNotFoundError, ConfigValidationError, NodeNotFoundError
 from ducta_ai.server.dependencies import (
     ExecutionManagerDep,
     NodeServiceDep,

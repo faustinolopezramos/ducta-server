@@ -240,7 +240,7 @@ class _DispatchMixin(_Base):
         plus the sweep metadata inside their hyperparameters, mirroring the CLI
         (``ducta start --sweep``).
         """
-        from ducta.core.sweep import SweepError, expand_sweep, new_sweep_id
+        from ducta_ai.engine.run import SweepError, expand_sweep, new_sweep_id
 
         # max_runs must be passed into the expansion itself, not checked against
         # len(combos) afterwards: expand_sweep_grid truncates internally at its

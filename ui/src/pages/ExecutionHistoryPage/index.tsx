@@ -24,6 +24,7 @@ import {
   ExecutionRowDetail,
   type ExecutionListItem,
 } from "./executionColumns";
+import "./index.styles.css";
 
 // ─────────────────────────────────────────────
 // EXECUTION HISTORY PAGE — /workspace/executions
@@ -199,16 +200,7 @@ export function ExecutionHistoryPage({ projectId, header }: { projectId?: string
 
       {!isLoading && executions.length > 0 && (
         <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 10,
-            padding: "10px 0",
-            fontSize: "var(--text-2xs)",
-            fontFamily: "var(--font-mono)",
-            color: "var(--text-dim)",
-          }}
+          className="execution-history-page__s1"
         >
           <span>
             Showing {executions.length} of {total}

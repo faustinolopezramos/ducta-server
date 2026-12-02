@@ -4,12 +4,6 @@ import { toastStore } from "../../hooks/useModalStack";
 import { defaultOnError } from "./errors";
 import { qk } from "../queryKeys";
 
-interface GitRevertPayload {
-  path: string;
-  commit: string;
-  message?: string;
-}
-
 // ── Git Mutations ─────────────────────────────────────────────────────────────
 
 /**
@@ -49,22 +43,6 @@ export const useGitCommitChanges = () => {
       }
       const sha = data?.commit_hash ? ` · ${String(data.commit_hash).slice(0, 7)}` : "";
       toastStore.getState().show(`Changes committed${sha}`, "success");
-    },
-    onError: defaultOnError,
-  });
-};
-
-/**
- * POST /git/revert
- * Restores a file to its state at a given commit.
- */
-export const useGitRevert = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ path, commit, message }: GitRevertPayload) =>
-      client.post("/git/revert", { path, commit, ...(message ? { message } : {}) }).then((r) => r.data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: qk.git.all() });
     },
     onError: defaultOnError,
   });

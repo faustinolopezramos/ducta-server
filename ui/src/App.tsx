@@ -5,10 +5,10 @@ import {
   Outlet,
   Navigate,
   useParams,
+  useLocation,
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const ReactQueryDevtools = lazy(() => import("@tanstack/react-query-devtools").then(m => ({ default: m.ReactQueryDevtools })));
-import { colors } from "./theme/tokens";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ToastContainer } from "./components/Toast";
 import { PerfMonitor } from "./components/ui/PerfMonitor";
@@ -20,15 +20,14 @@ import { ProtectedRoute } from "./components/Auth/ProtectedRoute";
 import { RequireWorkspace } from "./components/Auth/RequireWorkspace";
 import { ProjectsList } from "./components/ProjectsList";
 import { ProjectPage } from "./pages/ProjectPage";
-import { RunsTabs } from "./components/App/SectionTabs";
+import { QualityTabs, RunsTabs } from "./components/App/SectionTabs";
 import { PipelinePage } from "./pages/PipelinePage";
 import { useExecutionNotifications } from "./hooks/useExecutionNotifications";
 import { useProjectList } from "./hooks/useProjects";
 
 // ── Extracted sub-components ──────────────────────────────────────────────────
 import { UnauthorizedRedirect } from "./components/App/UnauthorizedRedirect";
-import { GitSetupGate } from "./components/App/GitSetupGate";
-import { PageLoader, RootRedirect } from "./components/App/PageRedirects";
+import { PageLoader, RootRedirect, ShellLoader } from "./components/App/PageRedirects";
 import { ConnectWorkspaceForm } from "./components/Workspace/ConnectWorkspaceForm";
 
 // ── Lazy-loaded pages ────────────────────────────────────────────────────────
@@ -43,7 +42,13 @@ const CertificateDetailPage  = lazy(() => import("./pages/CertificatesPage/Certi
 const VerifyCertificatePage  = lazy(() => import("./pages/VerifyCertificatePage")                     .then(m => ({ default: m.VerifyCertificatePage })));
 const SentinelPage           = lazy(() => import("./pages/SentinelPage")                              .then(m => ({ default: m.SentinelPage })));
 const IntentsPage            = lazy(() => import("./pages/IntentsPage")                               .then(m => ({ default: m.IntentsPage })));
+const DataPage               = lazy(() => import("./pages/DataPage")                                  .then(m => ({ default: m.DataPage })));
+const UnderstandRedirect     = lazy(() => import("./pages/DataPage")                                  .then(m => ({ default: m.UnderstandRedirect })));
+const AIPage                 = lazy(() => import("./pages/AIPage")                                    .then(m => ({ default: m.AIPage })));
+const NewAIProject           = lazy(() => import("./pages/AIPage/NewAIProject")                       .then(m => ({ default: m.NewAIProject })));
 
+const BuilderPage            = lazy(() => import("./pages/BuilderPage")                                .then(m => ({ default: m.BuilderPage })));
+const AnalysisPage           = lazy(() => import("./pages/AnalysisPage")                               .then(m => ({ default: m.AnalysisPage })));
 const DatasetPage            = lazy(() => import("./pages/DatasetPage")                                .then(m => ({ default: m.DatasetPage })));
 const CodePage               = lazy(() => import("./pages/CodePage")                                   .then(m => ({ default: m.CodePage })));
 const StreamPage             = lazy(() => import("./pages/StreamPage")                                 .then(m => ({ default: m.StreamPage })));
@@ -52,7 +57,8 @@ const ProjectSettingsPage    = lazy(() => import("./pages/ProjectSettingsPage") 
 
 import { useUIStore } from "./store/uiStore";
 import { routes } from "./utils/routes";
-import { LegacyRedirect, ProjectScope, ToLastProject, WithProjectParam } from "./components/App/ProjectScope";
+import { ProjectScope, ToLastProject, WithProjectParam } from "./components/App/ProjectScope";
+import "./App.styles.css";
 
 // ── Route helpers ─────────────────────────────────────────────────────────────
 
@@ -89,8 +95,6 @@ function ProjectRunsRoute() {
       projectId={projectId}
       header={{
         title: "Runs",
-        // Every Runs tab has a line here, so switching tabs never moves the tabs.
-        description: "Every run of this project. Click a row for its logs; a CLI run opens its certificate.",
         tabs: <RunsTabs projectId={projectId} current="history" />,
       }}
     />
@@ -104,7 +108,6 @@ function ProjectSchedulesRoute() {
       projectId={projectId}
       header={{
         title: "Runs",
-        description: "Pipelines that run on their own. Times are UTC.",
         tabs: <RunsTabs projectId={projectId} current="schedules" />,
       }}
     />
@@ -118,7 +121,6 @@ function ProjectReliabilityRoute() {
       projectId={projectId}
       header={{
         title: "Runs",
-        description: "Ducta Sentinel watches every run of this project.",
         tabs: <RunsTabs projectId={projectId} current="reliability" />,
       }}
     />
@@ -127,7 +129,35 @@ function ProjectReliabilityRoute() {
 
 function ProjectCertificatesRoute() {
   const { projectId = "" } = useParams<{ projectId: string }>();
-  return <CertificatesPage projectId={projectId} />;
+  return (
+    <CertificatesPage
+      projectId={projectId}
+      header={{ title: "Runs", tabs: <RunsTabs projectId={projectId} current="certificates" /> }}
+    />
+  );
+}
+
+function ProjectQualityRoute() {
+  const { projectId = "" } = useParams<{ projectId: string }>();
+  return (
+    <WithProjectParam>
+      <QualityPage header={{ title: "Quality", tabs: <QualityTabs projectId={projectId} current="overview" /> }} />
+    </WithProjectParam>
+  );
+}
+
+function ProjectIntentsRoute() {
+  const { projectId = "" } = useParams<{ projectId: string }>();
+  return <IntentsPage header={{ title: "Quality", tabs: <QualityTabs projectId={projectId} current="intents" /> }} />;
+}
+
+/** An old address inside a project, sent to where that page lives now (query kept). */
+function MovedTo({ to }: { to: (projectId: string) => string }) {
+  const { projectId = "" } = useParams<{ projectId: string }>();
+  const { search } = useLocation();
+  const target = to(projectId);
+  const joiner = target.includes("?") ? "&" : "?";
+  return <Navigate to={search ? `${target}${joiner}${search.slice(1)}` : target} replace />;
 }
 
 // ── Main content shell ────────────────────────────────────────────────────────
@@ -147,25 +177,15 @@ export function AppContent() {
   useEffect(() => { initializeErrorHandling(); }, []);
 
 
-  if (workspaceLoading) {
-    return (
-      <div style={{ backgroundColor: colors.bg, height: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ color: colors.textMuted, fontSize: "var(--text-base)", fontFamily: "var(--font-sans)" }}>
-          Initializing…
-        </div>
-      </div>
-    );
-  }
+  if (workspaceLoading) return <ShellLoader />;
 
   return (
     <>
       <div className="ducta-app-root">
         <UnauthorizedRedirect />
-        <GitSetupGate>
-          <Suspense fallback={<PageLoader />}>
-            <Outlet />
-          </Suspense>
-        </GitSetupGate>
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </div>
       <ToastContainer toasts={toasts} onDismiss={dismiss} />
     </>
@@ -175,11 +195,11 @@ export function AppContent() {
 // ── Error fallback for React Router ──────────────────────────────────────────
 function ErrorFallback() {
   return (
-    <div style={{ padding: 40, fontFamily: "var(--font-sans)", background: "var(--bg)", minHeight: "100vh", display: "grid", placeItems: "center" }}>
-      <div style={{ maxWidth: 600, textAlign: "center" }}>
-        <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, color: "var(--text)", marginBottom: 8 }}>Unexpected Application Error</h1>
-        <p style={{ fontSize: "var(--text-base)", color: "var(--text-muted)", marginBottom: 16 }}>Check the browser console for detailed error information.</p>
-        <button onClick={() => globalThis.location.reload()} style={{ marginTop: 16, padding: "8px 24px", border: "none", borderRadius: 6, background: "var(--primary)", color: "var(--primary-foreground)", cursor: "pointer", fontWeight: 600 }}>Reload</button>
+    <div className="app__s1">
+      <div className="app__s2">
+        <h1 className="app__s3">Unexpected Application Error</h1>
+        <p className="app__s4">Check the browser console for detailed error information.</p>
+        <button onClick={() => globalThis.location.reload()} className="app__s5">Reload</button>
       </div>
     </div>
   );
@@ -215,12 +235,16 @@ export default function App() {
                   handle: { breadcrumb: () => "Projects" },
                   element: <ProjectsListRoute />,
                 },
+                { path: "ai/new", handle: { breadcrumb: () => "New project with AI" }, element: <NewAIProject /> },
                 {
                   path: "p/:projectId",
                   element: <ProjectScope />,
                   children: [
                     // One address per view: the project's home is its pipelines.
                     { index: true, element: <Navigate to="pipelines" replace /> },
+                    { path: "build", handle: { breadcrumb: () => "Build" }, element: <BuilderPage /> },
+                    { path: "build/:goalId", handle: { breadcrumb: () => "Build" }, element: <BuilderPage /> },
+                    { path: "analysis", handle: { breadcrumb: () => "Analysis" }, element: <AnalysisPage /> },
                     { path: "pipelines", handle: { breadcrumb: () => "Pipelines" }, element: <ProjectPage /> },
                     { path: "pipelines/:pipelineId", handle: { breadcrumb: (d: any) => d?.params?.pipelineId ?? "Pipeline", hideTrail: true }, element: <PipelinePage /> },
                     { path: "datasets/:dataset", handle: { breadcrumb: (d: any) => `Dataset: ${d?.params?.dataset}` }, element: <DatasetPage /> },
@@ -228,33 +252,38 @@ export default function App() {
                     { path: "runs", handle: { breadcrumb: () => "Runs" }, element: <ProjectRunsRoute /> },
                     { path: "streams/:runId", handle: { breadcrumb: (d: any) => `Stream ${d?.params?.runId?.slice(0, 8)}`, hideTrail: true }, element: <StreamPage /> },
                     { path: "runs/:runId", handle: { breadcrumb: (d: any) => `Run ${d?.params?.runId?.slice(0, 8)}`, hideTrail: true }, element: <RunPage /> },
-                    { path: "intents", handle: { breadcrumb: () => "Intents" }, element: <IntentsPage /> },
-                    { path: "certificates", handle: { breadcrumb: () => "Certificates" }, element: <ProjectCertificatesRoute /> },
-                    { path: "quality", handle: { breadcrumb: () => "Quality" }, element: <WithProjectParam><QualityPage /></WithProjectParam> },
+                    { path: "data", element: <MovedTo to={(id) => routes.data(id)} /> },
+                    { path: "data/:tab", handle: { breadcrumb: () => "Data" }, element: <DataPage /> },
+                    { path: "ai", element: <MovedTo to={(id) => routes.ai(id)} /> },
+                    { path: "ai/:tab", handle: { breadcrumb: () => "AI" }, element: <AIPage /> },
+                    { path: "ask", element: <MovedTo to={(id) => routes.ai(id, "ask")} /> },
+                    { path: "runs/certificates", handle: { breadcrumb: () => "Runs" }, element: <ProjectCertificatesRoute /> },
+                    { path: "quality", handle: { breadcrumb: () => "Quality" }, element: <ProjectQualityRoute /> },
+                    { path: "quality/intents", handle: { breadcrumb: () => "Quality" }, element: <ProjectIntentsRoute /> },
+                    // Addresses from before DATA, Runs › Certificates and Quality › Intents.
+                    { path: "sources", element: <MovedTo to={(id) => routes.data(id, "sources")} /> },
+                    { path: "understand", element: <UnderstandRedirect /> },
+                    { path: "connections", element: <MovedTo to={(id) => routes.data(id, "connections")} /> },
+                    { path: "intents", element: <MovedTo to={(id) => routes.intents(id)} /> },
+                    { path: "certificates", element: <MovedTo to={(id) => routes.certificates(id)} /> },
                     { path: "models", handle: { breadcrumb: () => "Models" }, element: <WithProjectParam><MLOpsPage /></WithProjectParam> },
-                    { path: "schedules", handle: { breadcrumb: () => "Runs · Schedules" }, element: <ProjectSchedulesRoute /> },
-                    { path: "reliability", handle: { breadcrumb: () => "Runs · Reliability" }, element: <ProjectReliabilityRoute /> },
-                    // Connections moved into Settings.
-                    { path: "connections", element: <LegacyRedirect to={(p) => routes.section(p.projectId!, "settings", "connections")} /> },
+                    { path: "schedules", handle: { breadcrumb: () => "Runs" }, element: <ProjectSchedulesRoute /> },
+                    { path: "reliability", handle: { breadcrumb: () => "Runs" }, element: <ProjectReliabilityRoute /> },
                     { path: "settings", handle: { breadcrumb: () => "Settings" }, element: <ProjectSettingsPage /> },
+                    { path: "settings/ai", element: <MovedTo to={(id) => routes.ai(id, "settings")} /> },
                     { path: "settings/:tab", handle: { breadcrumb: () => "Settings" }, element: <ProjectSettingsPage /> },
                   ],
                 },
-                // Links written before project-scoped URLs keep working.
-                { path: "project/:projectId", element: <LegacyRedirect to={(p) => routes.project(p.projectId!)} /> },
-                { path: "project/:projectId/pipeline/:pipelineId", element: <LegacyRedirect to={(p) => routes.pipeline(p.projectId!, p.pipelineId!)} /> },
                 {
                   path: "workspace",
                   element: <WorkspaceShellWrapper />,
                   children: [
-                    // The node-code page became the project's Code view: land there, not on the overview.
-                    { path: "nodes/:name/code", element: <ToLastProject to={(id) => routes.code(id)} fallback={<Navigate to="/projects" replace />} /> },
                     { path: "executions", element: <ExecutionHistoryPage />, handle: { breadcrumb: () => "All runs" } },
                     { path: "certificates", element: <CertificatesPage />, handle: { breadcrumb: () => "Certificates" } },
                     { path: "certificates/:projectId/:runId", element: <CertificateDetailPage />, handle: { breadcrumb: (d: any) => `Certificate ${d?.params?.runId?.slice(0, 8)}` } },
                     // Workspace-wide copies of project sections: old links land in the last project's.
                     { path: "quality", element: <ToLastProject to={(id) => routes.section(id, "quality")} fallback={<QualityPage />} />, handle: { breadcrumb: () => "Quality" } },
-                    { path: "ingestion", element: <ToLastProject to={(id) => routes.section(id, "settings", "connections")} fallback={<IngestionPage />} />, handle: { breadcrumb: () => "Connections" } },
+                    { path: "ingestion", element: <ToLastProject to={(id) => routes.data(id, "connections")} fallback={<IngestionPage />} />, handle: { breadcrumb: () => "Connections" } },
                     { path: "git", element: <GitPage />, handle: { breadcrumb: () => "Git" } },
                     { path: "mlops", element: <ToLastProject to={(id) => routes.section(id, "models")} fallback={<MLOpsPage />} />, handle: { breadcrumb: () => "Models" } },
                     { path: "schedules", element: <ToLastProject to={(id) => routes.section(id, "schedules")} fallback={<SchedulesPage />} />, handle: { breadcrumb: () => "Schedules" } },

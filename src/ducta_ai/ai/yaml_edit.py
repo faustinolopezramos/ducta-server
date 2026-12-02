@@ -36,8 +36,9 @@ from ducta_ai.ai.errors import AIEnvironmentError
 def edit_yaml(text: str, edit: Callable[[Any], None]) -> str:
     """*text* after *edit* changed its parsed (round-trip) document."""
     try:
-        from ducta.project_store.store import restore_blank_lines, round_trip_yaml, style_of
         from ruamel.yaml.comments import CommentedMap
+
+        from ducta_ai.engine.edit import restore_blank_lines, round_trip_yaml, style_of
     except ImportError as e:  # pragma: no cover — the ai extra brings ruamel
         raise AIEnvironmentError(
             "Applying a proposal needs ruamel.yaml: pip install ducta-ai"

@@ -1,3 +1,5 @@
+import type { SectionHeader } from "../../components/App/SectionTabs";
+import { CopyButton } from "../../components/Certificate/CopyButton";
 import { useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { IconTarget } from "@tabler/icons-react";
@@ -55,7 +57,7 @@ function StateChip({ state }: { state: IntentStateName }) {
  * Compile asks the model (the usual AI draft dialog); Verify proves the code
  * again with no model, after a hand edit.
  */
-export function IntentsPage() {
+export function IntentsPage({ header }: { header?: SectionHeader } = {}) {
   const { projectId = "" } = useParams<{ projectId: string }>();
   const [params, setParams] = useSearchParams();
   const { data: intents = [], isLoading } = useIntents(projectId);
@@ -64,14 +66,26 @@ export function IntentsPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Intents"
+        title={header?.title ?? "Intents"}
         description="What each dataset must be. A model writes the code once; Ducta proves it against the examples, types and rules, with no model."
+        tabs={header?.tabs}
       />
       {!isLoading && intents.length === 0 ? (
         <EmptyState
           icon={IconTarget}
           title="No intents yet"
-          description="Create one with `ducta intent new <name>`, fill in its columns and examples, then compile it."
+          description={
+            <>
+              An intent says what a dataset must be: its columns, examples and rules. Create one
+              from a terminal in the workspace, fill it in, then compile it here.
+              <div>
+                <span className="empty-state__command">
+                  ducta intent new &lt;name&gt;
+                  <CopyButton label="command" value="ducta intent new " />
+                </span>
+              </div>
+            </>
+          }
         />
       ) : (
         <div className="intents">

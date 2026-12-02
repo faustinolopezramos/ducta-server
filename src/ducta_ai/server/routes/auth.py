@@ -105,12 +105,117 @@ def _extract_token(request: Request) -> Optional[str]:
 
 class AuthConfigResponse(BaseModel):
     auth_enabled: bool = Field(description="False when the server runs without authentication")
+    sso: bool = Field(
+        default=False, description="Whether sign-in with the company's provider is set up"
+    )
+    sso_login_url: Optional[str] = Field(
+        default=None, description="Where the SSO button sends the browser"
+    )
 
 
 @router.get("/config")
 async def get_auth_config(settings: SettingsDependency) -> AuthConfigResponse:
-    """Whether this server asks for credentials. Public: the login page needs it."""
-    return AuthConfigResponse(auth_enabled=settings.auth_enabled)
+    """Whether this server asks for credentials, and whether SSO is set up. Public: the
+    login page needs it."""
+    from ducta_ai.server.auth.oidc import OIDCConfig
+
+    sso = settings.auth_enabled and OIDCConfig.from_env() is not None
+    return AuthConfigResponse(
+        auth_enabled=settings.auth_enabled, sso=sso,
+        sso_login_url="/api/auth/oidc/login" if sso else None,
+    )  # fmt: skip
+
+
+@router.get("/quotas", summary="What I used in the last 24 hours, and my limits")
+async def my_quotas(current_user: CurrentUserDep) -> dict:
+    from ducta_ai.server.services import quotas
+
+    return await quotas.report(current_user)
+
+
+@router.get(
+    "/oidc/login", include_in_schema=True, summary="Start signing in with SSO (OpenID Connect)"
+)
+async def oidc_login(
+    request: Request, settings: SettingsDependency, auth_svc: AuthServiceDep
+) -> Response:
+    import asyncio
+
+    from fastapi.responses import RedirectResponse
+
+    from ducta_ai.server.auth.oidc import (
+        STATE_COOKIE,
+        STATE_TTL_SECONDS,
+        OIDCConfig,
+        OIDCError,
+        discovery,
+        start,
+    )
+
+    config = OIDCConfig.from_env()
+    if config is None:
+        raise HTTPException(status_code=404, detail="SSO is not set up on this server")
+    try:
+        meta = await asyncio.to_thread(discovery, config)
+    except (OIDCError, Exception) as e:  # noqa: BLE001 — the provider is unreachable or wrong
+        raise HTTPException(
+            status_code=502, detail=f"The identity provider cannot be reached: {e}"
+        ) from e
+    begun = start(config, auth_svc._secret, meta)  # noqa: SLF001 — the server's own signing key
+    response = RedirectResponse(begun["url"], status_code=302)
+    response.set_cookie(STATE_COOKIE, begun["cookie"], max_age=STATE_TTL_SECONDS, httponly=True,
+                        secure=_is_tls_request(request), samesite="lax", path="/api/auth/oidc")  # fmt: skip
+    return response
+
+
+@router.get("/oidc/callback", summary="Where the identity provider sends the browser back")
+async def oidc_callback(
+    request: Request, auth_svc: AuthServiceDep, settings: SettingsDependency,
+    code: str = "", state: str = "",
+) -> Response:  # fmt: skip
+    import asyncio
+
+    from fastapi.responses import RedirectResponse
+
+    from ducta_ai.server.auth.oidc import (
+        STATE_COOKIE,
+        OIDCConfig,
+        OIDCError,
+        discovery,
+        finish,
+        roles_of,
+        username_of,
+    )
+
+    # fmt: skip
+    from ducta_ai.server.db.stores.user_store import UserAdminError, get_db_user_store
+
+    config = OIDCConfig.from_env()
+    if config is None:
+        raise HTTPException(status_code=404, detail="SSO is not set up on this server")
+    try:
+        meta = await asyncio.to_thread(discovery, config)
+        claims = await asyncio.to_thread(
+            lambda: finish(
+                config,
+                auth_svc._secret,
+                meta,
+                code=code,
+                state=state,  # noqa: SLF001
+                cookie=request.cookies.get(STATE_COOKIE),
+            )  # fmt: skip
+        )
+        user = await get_db_user_store().sign_in_sso(
+            username_of(claims), claims.get("email"), roles_of(config, claims), config.default_role
+        )
+    except OIDCError as e:
+        raise HTTPException(status_code=e.status, detail=e.message) from e
+    except UserAdminError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
+    response = RedirectResponse("/", status_code=302)
+    _set_token_cookie(request, response, _build_token_response(user, auth_svc), settings)
+    response.delete_cookie(STATE_COOKIE, path="/api/auth/oidc")
+    return response
 
 
 @router.post("/login")

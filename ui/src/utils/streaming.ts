@@ -51,15 +51,6 @@ export function endpointParts(summary?: string | null): { kind: string; target: 
   return { kind: words[0], target: words.length > 1 ? words[words.length - 1] : null };
 }
 
-/** `45s`, `3m`, `1h 5m` — coarse on purpose. */
-export function formatIdle(seconds?: number | null): string {
-  if (seconds == null) return "—";
-  const s = Math.floor(seconds);
-  if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
-}
-
 /** What a stream node looks like on the canvas: a dot's state and one fact. */
 export interface StreamNodeBadge {
   state: string;
@@ -290,20 +281,6 @@ export function streamNodeFact(stream: StreamNodeBadge): string {
   if (stream.health === "stalled") return "stalled";
   if (stream.health === "idle") return "idle";
   return formatRate(stream.rate);
-}
-
-export type StreamTone = "muted" | "warn" | "bad";
-
-/** One sentence that says how a node is: the state in words, the colour only backs it up. */
-export function streamNodeSentence(n: StreamingNodeStatus): { text: string; tone: StreamTone } {
-  if (n.state === "failed") return { text: `failed — ${n.error ?? "the query ended with an error"}`, tone: "bad" };
-  if (n.state === "skipped") return { text: `skipped — ${n.error ?? "an upstream node did not run"}`, tone: "muted" };
-  if (n.state !== "active") return { text: "stopped", tone: "muted" };
-  if (n.health === "stalled") return { text: "stalled — no progress report for a long time", tone: "warn" };
-  if (n.health === "idle") return { text: `idle for ${formatIdleLong(n.idle_seconds)} — no new input`, tone: "muted" };
-  const from = endpointKind(n.source);
-  const to = endpointKind(n.sink);
-  return { text: from && to ? `${from} → ${to}` : "", tone: "muted" };
 }
 
 /** `14 min ago`, `2 h ago`: how long since an ISO time. Empty when the time is unknown. */

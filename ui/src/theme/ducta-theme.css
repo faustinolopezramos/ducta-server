@@ -10,11 +10,13 @@
  *
  *   role       token(s)                         means
  *   ─────────  ───────────────────────────────  ────────────────────────────────
- *   action     --primary, --primary-foreground  petrol: buttons, links, focus,
+ *   action     --primary, --primary-foreground  petrol/cyan: the ONE accent —
+ *                                               buttons, links, focus, active
+ *                                               navigation and tabs, selection,
  *                                               the edges that carry data
- *   identity   --brand, --brand-strong,         melon: logo, active navigation,
- *              --brand-ink                      text selection, doc title rule,
- *                                               "new" chips. NEVER a state.
+ *   identity   --brand, --brand-strong,         melon: the logo mark only (and
+ *              --brand-ink                      ANSI log colour). NEVER a state,
+ *                                               never navigation.
  *   state      --success, --warning,            ok / attention / error only
  *              --warning-strong, --danger,
  *              --danger-foreground
@@ -60,8 +62,7 @@
   --primary: #00738A;
   --primary-foreground: #FFFFFF;
   --primary-light: rgba(0, 115, 138, 0.08);
-  /* Bare brand accent — used across states.css / glass.css (was undefined at
-     :root, so accented focus/active states silently lost their color). */
+  /* Bare brand accent, for accented focus/active states. */
   --accent: var(--primary);
 
   /* ── Brand — Melon ────────────────────────────────────
@@ -94,6 +95,8 @@
      (5.9:1 on it) and the mark in signal cyan (6.3:1). */
   --rail-bg: #0A3440;
   --rail-ink: #9CC3CC;
+  --rail-ink-strong: #FFFFFF;
+  --rail-hover: rgba(255, 255, 255, 0.07);
   --rail-border: rgba(255, 255, 255, 0.08);
   --rail-logo: #22C3DD;
   /* The mark's second source (DuctaMark): a paler cyan beside --rail-logo. */
@@ -118,8 +121,8 @@
 
   /* ── Layout ────────────────────────────────────────── */
   --header-height: 64px;
-  --sidebar-width: 240px;
   --rail-width: 56px;
+  --rail-width-expanded: 200px;
 }
 
 /* ── Dark mode "Deep Petrol" ─────────────────────────
@@ -160,6 +163,8 @@
 
   --rail-bg: #06232C;
   --rail-ink: #8FB6C0;
+  --rail-ink-strong: #FFFFFF;
+  --rail-hover: rgba(255, 255, 255, 0.06);
   --rail-border: rgba(255, 255, 255, 0.06);
   --rail-logo: #22C3DD;
   --rail-logo-2: #8BE3F0;
@@ -182,10 +187,12 @@ html, body {
 
 body {
   font-family: var(--font-sans);
+  /* One base size for running text; components step down from it on purpose. */
+  font-size: var(--text-base);
   background: var(--bg);
   color: var(--text);
   transition: background 0.3s, color 0.3s;
-  line-height: 1.6;
+  line-height: 1.5;
   min-height: 100vh;
 }
 
@@ -214,7 +221,7 @@ body {
 
 /* ── Selection ──────────────────────────────────────── */
 ::selection {
-  background: color-mix(in srgb, var(--brand) 45%, transparent);
+  background: var(--accent-a40, color-mix(in srgb, var(--primary) 40%, transparent));
   color: inherit;
 }
 

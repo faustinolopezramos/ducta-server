@@ -1,6 +1,7 @@
 import { Navigate, useLocation, Outlet } from "react-router-dom";
 import { useWorkspaceSelection } from "../../hooks/useWorkspaceSelection";
 import { MainLayout } from "../ui/MainLayout";
+import "./RequireWorkspace.styles.css";
 
 // ─────────────────────────────────────────────
 // REQUIRE WORKSPACE — redirects to /setup
@@ -22,7 +23,7 @@ export function RequireWorkspace() {
 
   return (
     <MainLayout>
-      <div className="page-transition" style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+      <div className="page-transition require-workspace__s1" >
         <Outlet />
       </div>
     </MainLayout>

@@ -1,0 +1,62 @@
+/* ConnectionModal: the styles that were inline objects, on design tokens. */
+
+.ingestion-connection-modal__s1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.ingestion-connection-modal__s2 {
+  color: var(--border);
+}
+
+.ingestion-connection-modal__s3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ingestion-connection-modal__s4 {
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+  margin-top: 12px;
+}
+
+.ingestion-connection-modal__s5 {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  justify-content: flex-end;
+}
+
+/* ConnectionModal: the styles that were inline objects, on design tokens. */
+
+.ingestion-connection-modal__s6 {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  text-align: left;
+  width: auto;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ingestion-connection-modal__s7 {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-2xs);
+}

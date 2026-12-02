@@ -7,6 +7,7 @@ import { routes } from "../../utils/routes";
 import { CertificateState, RunStatusLabel } from "./RunBits";
 import { columnLabel, isMetricColumn, isParamColumn, rowToRun } from "./runTable";
 import "./MLOps.css";
+import "./RunTableView.styles.css";
 
 const metricText = (value: unknown) =>
   typeof value === "number" ? value.toFixed(4) : value == null ? "—" : String(value);
@@ -60,7 +61,7 @@ function columnsFor({
           checked={selection.has(row.run_id)}
           onChange={() => onToggle(row)}
           aria-label={`Select run ${row.run_name ?? row.run_id} for comparison`}
-          style={{ cursor: "pointer" }}
+          className="run-table-view__s1"
         />
       ),
     },

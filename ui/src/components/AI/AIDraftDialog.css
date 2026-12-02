@@ -38,7 +38,7 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -96,7 +96,7 @@
   text-decoration: none;
 }
 .ai-link:hover { text-decoration: underline; }
-.ai-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 2px; }
+.ai-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-sm); }
 
 /* Which model answers, and whether anything leaves the machine. */
 .ai-model {
@@ -233,7 +233,7 @@
   font-family: var(--font-sans);
   font-size: var(--text-2xs);
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 .ai-chip--added { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
 .ai-chip--modified { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning-strong, var(--warning)); }
@@ -689,7 +689,7 @@
 .ai-drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: var(--z-drawer);
   background: rgb(15 27 32 / 0.32);
   display: flex;
   justify-content: flex-end;
@@ -786,7 +786,7 @@
   align-items: center;
   gap: 4px;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -861,8 +861,8 @@
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: var(--radius-sm);
-  background: var(--brand);
-  color: var(--brand-ink);
+  background: var(--accent-a20);
+  color: var(--text);
   font-size: var(--text-xs);
 }
 .intent-draft__example { display: flex; flex-direction: column; gap: 2px; }

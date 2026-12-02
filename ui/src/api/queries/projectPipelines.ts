@@ -49,19 +49,6 @@ export const useProjectDependencies = (projectId: string) =>
     enabled: !!projectId,
   });
 
-/**
- * GET /projects/{projectId}/pipelines/{name}
- * Returns { name, spec, project_id }.
- */
-export const useProjectPipeline = (projectId: string, name: string) =>
-  useQuery({
-    queryKey: qk.projects.pipeline(projectId, name),
-    queryFn: () =>
-      client.get(`/projects/${projectId}/pipelines/${name}`).then((r) => r.data),
-    staleTime: 60 * 1000,
-    enabled: !!projectId && !!name,
-  });
-
 /** What one node of an ML pipeline is given (`ducta config show --ml`). */
 export interface MlPlanNode {
   ml_stage: string;

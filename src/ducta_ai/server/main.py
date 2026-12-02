@@ -187,6 +187,10 @@ def warn_about_in_process_runs(settings: "Settings") -> bool:
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = get_settings()
+    # Ducta refuses source credentials named like this server's secrets.
+    from ducta_ai.server_secrets import reserve_in_engine
+
+    reserve_in_engine()
 
     configure_logging(level=settings.log_level, fmt=settings.log_format)
 

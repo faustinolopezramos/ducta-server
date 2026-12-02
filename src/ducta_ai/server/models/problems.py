@@ -24,8 +24,9 @@ from __future__ import annotations
 
 from typing import Iterable, List, Literal, Optional
 
-from ducta.setting.problems import Problem, parse_problems
 from pydantic import BaseModel, Field
+
+from ducta_ai.engine.edit import Problem, parse_problems
 
 
 class ProblemFixModel(BaseModel):

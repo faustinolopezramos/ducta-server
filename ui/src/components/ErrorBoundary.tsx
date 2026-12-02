@@ -1,7 +1,8 @@
 import { Component } from "react";
-import { colors, styles } from "../theme/tokens";
+import { styles } from "../theme/tokens";
 import Logger from "../utils/logger";
 import { IconAlertCircle } from "@tabler/icons-react";
+import "./ErrorBoundary.styles.css";
 
 // ─────────────────────────────────────────────
 // Enhanced Error Boundary Component
@@ -89,72 +90,34 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
       return (
         <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: "100vh",
-            background: colors.bg,
-            padding: 20,
-            fontFamily: styles.fontSans.fontFamily,
-          }}
-        >
-          <div
-            style={{
-              maxWidth: 600,
-              background: colors.surface,
-              border: `2px solid ${colors.red}`,
-              borderRadius: 12,
-              padding: 40,
-              textAlign: "center",
-            }}
+          className="error-boundary__s11" style={{ fontFamily: styles.fontSans.fontFamily }}
           >
+          <div
+            className="error-boundary__s9"
+            >
             {/* Icon */}
             <div
-              style={{
-                fontSize: 64,
-                marginBottom: 20,
-                color: colors.red,
-              }}
-            >
+              className="error-boundary__s1"
+              >
               <IconAlertCircle size={64} />
             </div>
 
             {/* Title */}
             <h2
-              style={{
-                margin: "0 0 8px 0",
-                fontSize: "var(--text-2xl)",
-                fontWeight: 700,
-                color: colors.text,
-              }}
-            >
+              className="error-boundary__s2"
+              >
               An unexpected error occurred
             </h2>
 
             {/* Message */}
             <p
-              style={{
-                margin: "0 0 20px 0",
-                fontSize: "var(--text-base)",
-                color: colors.textMuted,
-                lineHeight: 1.6,
-              }}
-            >
+              className="error-boundary__s3"
+              >
               We encountered a problem rendering this screen. Use the following ID for support:
               <br />
               <code
-                style={{
-                  display: "inline-block",
-                  margin: "8px 0 0 0",
-                  padding: "8px 12px",
-                  background: colors.bg,
-                  borderRadius: 4,
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "var(--text-xs)",
-                  color: colors.accent,
-                }}
-              >
+                className="error-boundary__s4"
+                >
                 {this.state.errorId}
               </code>
             </p>
@@ -162,36 +125,16 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             {/* Error details (dev only) */}
             {isDev && this.state.error && (
               <details
-                style={{
-                  margin: "20px 0",
-                  padding: "12px",
-                  textAlign: "left",
-                  background: colors.bg,
-                  borderRadius: 6,
-                  border: `1px solid ${colors.border}`,
-                }}
-              >
-                <summary
-                  style={{
-                    cursor: "pointer",
-                    fontWeight: 600,
-                    color: colors.text,
-                    marginBottom: 8,
-                  }}
+                className="error-boundary__s10"
                 >
+                <summary
+                  className="error-boundary__s5"
+                  >
                   Technical details (development only)
                 </summary>
                 <pre
-                  style={{
-                    margin: 0,
-                    overflow: "auto",
-                    maxHeight: 200,
-                    fontSize: "var(--text-2xs)",
-                    color: colors.textMuted,
-                    whiteSpace: "pre-wrap",
-                    wordBreak: "break-word",
-                  }}
-                >
+                  className="error-boundary__s6"
+                  >
                   {this.state.error.toString()}
                   {"\n\n"}
                   {this.state.errorInfo?.componentStack}
@@ -201,28 +144,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
             {/* Actions */}
             <div
-              style={{
-                display: "flex",
-                gap: 12,
-                justifyContent: "center",
-                flexWrap: "wrap",
-                marginTop: 24,
-              }}
-            >
+              className="error-boundary__s7"
+              >
               <button
                 onClick={this.handleReset}
-                style={{
-                  padding: "10px 24px",
-                  background: colors.accent,
-                  border: "none",
-                  borderRadius: 6,
-                  color: colors.bgContrast,
-                  cursor: "pointer",
-                  fontWeight: 600,
-                  fontSize: "var(--text-base)",
-                  fontFamily: styles.fontSans.fontFamily,
-                  transition: "opacity 0.2s",
-                }}
+                className="error-boundary__s12" style={{ fontFamily: styles.fontSans.fontFamily }}
                 onMouseEnter={(e: React.MouseEvent<HTMLButtonElement>) => (e.currentTarget.style.opacity = "0.9")}
                 onMouseLeave={(e: React.MouseEvent<HTMLButtonElement>) => (e.currentTarget.style.opacity = "1")}
               >
@@ -230,18 +156,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               </button>
               <button
                 onClick={this.handleReload}
-                style={{
-                  padding: "10px 24px",
-                  background: colors.surface,
-                  border: `1px solid ${colors.border}`,
-                  borderRadius: 6,
-                  color: colors.text,
-                  cursor: "pointer",
-                  fontWeight: 600,
-                  fontSize: "var(--text-base)",
-                  fontFamily: styles.fontSans.fontFamily,
-                  transition: "opacity 0.2s",
-                }}
+                className="error-boundary__s13" style={{ fontFamily: styles.fontSans.fontFamily }}
                 onMouseEnter={(e: React.MouseEvent<HTMLButtonElement>) => (e.currentTarget.style.opacity = "0.8")}
                 onMouseLeave={(e: React.MouseEvent<HTMLButtonElement>) => (e.currentTarget.style.opacity = "1")}
               >
@@ -249,18 +164,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               </button>
               <button
                 onClick={this.handleGoHome}
-                style={{
-                  padding: "10px 24px",
-                  background: "transparent",
-                  border: `1px dashed ${colors.border}`,
-                  borderRadius: 6,
-                  color: colors.textMuted,
-                  cursor: "pointer",
-                  fontWeight: 600,
-                  fontSize: "var(--text-base)",
-                  fontFamily: styles.fontSans.fontFamily,
-                  transition: "opacity 0.2s",
-                }}
+                className="error-boundary__s14" style={{ fontFamily: styles.fontSans.fontFamily }}
                 onMouseEnter={(e: React.MouseEvent<HTMLButtonElement>) => (e.currentTarget.style.opacity = "0.8")}
                 onMouseLeave={(e: React.MouseEvent<HTMLButtonElement>) => (e.currentTarget.style.opacity = "1")}
               >
@@ -270,12 +174,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
             {/* Help text */}
             <p
-              style={{
-                margin: "24px 0 0 0",
-                fontSize: "var(--text-xs)",
-                color: colors.textMuted,
-              }}
-            >
+              className="error-boundary__s8"
+              >
               If the problem persists, share the ID with the support team.
             </p>
           </div>

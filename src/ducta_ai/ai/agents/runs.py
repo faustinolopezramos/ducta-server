@@ -30,9 +30,9 @@ from __future__ import annotations
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence
 
-from ducta.runs.cli_command import ducta_command
+from ducta_ai.engine.run import ducta_command
 
 #: The most of a run's output kept, from its end.
 _TAIL = 6000
@@ -84,8 +84,18 @@ def run_pipeline(
     end_date: Optional[str] = None,
     reuse_upstream: bool = False,
     timeout: Optional[float] = None,
+    extra_env: Optional[Dict[str, str]] = None,
 ) -> RunOutcome:
-    """``ducta start`` for *pipeline* in *env*, from the project at *root*."""
+    """``ducta start`` for *pipeline* in *env*, from the project at *root*. *extra_env*
+    adds variables to the run's process only (live sources' credentials)."""
+    from ducta.core.errors import ConfigurationError
+
+    from ducta_ai.intent.guard import check_project_run
+
+    try:
+        check_project_run(root, env, pipeline, node_names=list(nodes) or None)
+    except ConfigurationError as e:
+        return RunOutcome(2, str(e)[-_TAIL:])
     command = ducta_command(
         *start_args(
             env,
@@ -97,9 +107,13 @@ def run_pipeline(
         )
     )
     try:
+        import os
+
+        process_env = {**os.environ, **extra_env} if extra_env else None
         done = subprocess.run(
-            command, cwd=str(root), capture_output=True, text=True, timeout=timeout
-        )
+            command, cwd=str(root), capture_output=True, text=True, timeout=timeout,
+            env=process_env,
+        )  # fmt: skip
     except subprocess.TimeoutExpired as e:
         out = (e.stdout or "") if isinstance(e.stdout, str) else ""
         return RunOutcome(124, (out + f"\nTimed out after {timeout:.0f}s")[-_TAIL:])

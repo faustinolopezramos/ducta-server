@@ -22,6 +22,7 @@ import "../../components/AI/AIDraftDialog.css";
 import { Skeleton, SkeletonText } from "../../components/ui/Skeleton";
 import "./AISettings.css";
 import { ModelEval } from "./ModelEval";
+import "./AISettings.styles.css";
 
 const HINT: Record<string, string> = {
   ollama: "Local · no key",
@@ -29,13 +30,14 @@ const HINT: Record<string, string> = {
   openai_compatible: "vLLM, llama.cpp, a gateway",
   openai: "API key",
   anthropic: "API key · Claude",
+  gemini: "API key · Google",
 };
 
 /** Anthropic's reasoning effort; "" keeps the model's default. */
 const EFFORTS = ["", "low", "medium", "high", "xhigh", "max"];
 
 /** Local first, then the endpoint you host, then the APIs. */
-const ORDER = ["ollama", "lmstudio", "openai_compatible", "openai", "anthropic"];
+const ORDER = ["ollama", "lmstudio", "openai_compatible", "openai", "anthropic", "gemini"];
 
 /** "Ollama (local)" → "Ollama": the card's hint already says it is local. */
 const providerName = (p: AIProviderInfo) => p.label.replace(/ \((local|Claude)\)$| endpoint$/, "");
@@ -53,7 +55,7 @@ export function AISettings({ projectId }: { projectId?: string } = {}) {
   const [discarded, setDiscarded] = useState(0);
   if (isLoading || !settings) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: 540, padding: "var(--space-4) 0" }}>
+      <div className="a-i-settings__s1">
         <Skeleton width="180px" height="24px" />
         <SkeletonText lines={3} />
         <Skeleton width="120px" height="36px" />

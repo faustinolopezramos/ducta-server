@@ -1,0 +1,6 @@
+/* Sparkline: the styles that were inline objects, on design tokens. */
+
+.sparkline__s1 {
+  display: block;
+  overflow: visible;
+}

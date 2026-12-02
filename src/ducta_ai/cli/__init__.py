@@ -23,7 +23,7 @@ from __future__ import annotations
 import sys
 from typing import List, Optional
 
-from ducta.console.core import ExitCode, LoggerManager
+from ducta_ai.engine.run import ExitCode, LoggerManager
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -33,6 +33,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         from ducta_ai.server.cli import user_main
 
         return user_main(argv[2:])
+    if argv[:2] == ["server", "rotate-secrets"]:
+        from ducta_ai.server.cli import rotate_main
+
+        return rotate_main(argv[2:])
 
     from ducta_ai.cli.parser import build_parser
 
@@ -58,7 +62,15 @@ def main(argv: Optional[List[str]] = None) -> int:
 def dispatch(args) -> int:
     """The handler of a parsed ``ducta-ai`` command line."""
     command = args.ai_command
+    if command == "intent":
+        from ducta_ai.intent.commands import handle_intent
+
+        return handle_intent(args)
     if command == "compile":
+        if args.verify or args.stub:
+            from ducta_ai.intent.commands import handle_compile as handle_without_model
+
+            return handle_without_model(args)
         from ducta_ai.cli.commands.compile_cmds import handle_compile
 
         return handle_compile(args)

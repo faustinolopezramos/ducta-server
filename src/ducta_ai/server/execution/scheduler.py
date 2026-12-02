@@ -400,7 +400,8 @@ async def _may_run_in_env(sched: "PipelineSchedule") -> bool:
     Schedules made before the create/edit routes checked this — or by a role that has
     since lost the permission — must not keep running in ``prod`` on their own.
     """
-    from ducta.project_store.governance import PROTECTED_PERMISSION, is_protected
+    from ducta_ai.engine.edit import is_protected
+    from ducta_ai.server.models.auth import PROTECTED_PERMISSION
 
     root: Optional[Path] = None
     try:

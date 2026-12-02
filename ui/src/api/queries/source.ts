@@ -1,25 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import client from "../client";
 import axios from "axios";
-import type { WorkspaceInfo } from "../../types/api";
 import { qk } from "../queryKeys";
 
 // ─────────────────────────────────────────────
 // SOURCE QUERIES — TanStack Query hooks for
 // reading source and config data from the API.
 // ─────────────────────────────────────────────
-
-/**
- * GET /workspace
- * Returns current source metadata (name, path, git info, active env).
- */
-export const useSourceInfo = () =>
-  useQuery<WorkspaceInfo>({
-    queryKey: qk.source(),
-    queryFn: () => client.get<WorkspaceInfo>("/workspace").then((r) => r.data),
-    staleTime: 2 * 60 * 1000, // 2 min
-    retry: 1,
-  });
 
 /**
  * GET /environments
@@ -62,28 +49,3 @@ export const useGitConfig = () =>
     retry: 1,
   });
 
-/**
- * GET /configs/{env}
- * Returns all config files for the given environment as a
- * { [name]: ConfigFileResponse } map.
- * Only runs when env is provided.
- */
-export const useWorkspaceConfigs = (env: string) =>
-  useQuery({
-    queryKey: qk.configs.list(env),
-    queryFn: () => client.get(`/configs/${env}`).then((r) => r.data),
-    staleTime: 60 * 1000, // 1 min
-    enabled: !!env,
-  });
-
-/**
- * GET /configs/{env}/{name}
- * Returns a single config file for the given environment and name.
- */
-export const useWorkspaceConfig = (env: string, name: string) =>
-  useQuery({
-    queryKey: qk.configs.file(env, name),
-    queryFn: () => client.get(`/configs/${env}/${name}`).then((r) => r.data),
-    staleTime: 60 * 1000,
-    enabled: !!env && !!name,
-  });

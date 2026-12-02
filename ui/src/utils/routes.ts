@@ -19,7 +19,18 @@ export type ProjectSection =
   | "connections"
   | "code"
   | "intents"
+  | "sources"
+  | "understand"
+  | "ask"
+  | "data"
+  | "ai"
   | "settings";
+
+/** The tabs of AI: what the model builds, its drafts, questions, and its settings. */
+export type AITab = "build" | "drafts" | "ask" | "settings";
+
+/** The tabs of DATA: everything about the project's datasets, in one place. */
+export type DataTab = "catalog" | "sources" | "profile" | "relationships" | "metrics" | "connections";
 
 function withQuery(path: string, query?: Record<string, string | null | undefined>): string {
   if (!query) return path;
@@ -77,8 +88,24 @@ export const routes = {
     run.origin === "cli"
       ? routes.certificate(projectId, run.certificate_run_id ?? run.id)
       : routes.run(projectId, run.id),
-  /** The project's Run Certificates. */
-  certificates: (projectId: string) => `/p/${enc(projectId)}/certificates`,
+  /** The project's Run Certificates: a tab of Runs. */
+  certificates: (projectId: string) => `/p/${enc(projectId)}/runs/certificates`,
+  /** DATA: the catalog, sources, profiles, relationships, metrics and connections. */
+  data: (projectId: string, tab: DataTab = "catalog", query?: Record<string, string | null | undefined>) =>
+    withQuery(`/p/${enc(projectId)}/data/${tab}`, query),
+  /** AI: build with the model, its drafts, Ask and the provider's settings. */
+  ai: (projectId: string, tab: AITab = "build", query?: Record<string, string | null | undefined>) =>
+    withQuery(`/p/${enc(projectId)}/ai/${tab}`, query),
+  /** BUILD: the guided journey (Builder mode); `goalId` opens one goal's timeline. */
+  /** Horizon 2: analysis on certified data products (ADR 0008). */
+  analysis: (projectId: string) => `/p/${enc(projectId)}/analysis`,
+  build: (projectId: string, goalId?: string) =>
+    `/p/${enc(projectId)}/build${goalId ? `/${enc(goalId)}` : ""}`,
+  /** A new project, started by the model from a goal, a model to train, data or an intent. */
+  newAIProject: () => "/ai/new",
+  /** Intents: a tab of Quality; `intent` selects one. */
+  intents: (projectId: string, intent?: string) =>
+    withQuery(`/p/${enc(projectId)}/quality/intents`, { intent: intent ?? null }),
   /** A run's certificate; `projectId` "." when the run belongs to no known project. */
   certificate: (projectId: string, certificateRunId: string) =>
     `/workspace/certificates/${enc(projectId)}/${enc(certificateRunId)}`,

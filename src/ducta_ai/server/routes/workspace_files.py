@@ -20,9 +20,9 @@ SPDX-License-Identifier: Apache-2.0
 
 from __future__ import annotations
 
-from ducta.project_store.errors import ConcurrencyError
 from fastapi import APIRouter, Depends, Query
 
+from ducta_ai.engine.edit import ConcurrencyError
 from ducta_ai.server.dependencies import CurrentUserDep, WorkspaceManagerDep, require_permission
 from ducta_ai.server.exceptions import http_error_on
 from ducta_ai.server.models.workspace import (

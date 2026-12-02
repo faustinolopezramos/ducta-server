@@ -1,0 +1,34 @@
+/* CertificateSections: the styles that were inline objects, on design tokens. */
+
+.certificate-sections__s1 {
+  color: var(--text-muted);
+}
+
+.certificate-sections__s2 {
+  color: var(--status-warning-fg);
+  font-size: var(--text-xs);
+}
+
+.certificate-sections__s3 {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.certificate-sections__s4 {
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+.certificate-sections__s5 {
+  margin-top: var(--space-4);
+}
+
+.certificate-sections__s6.certificate-sections__s6 {
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.certificate-sections__s7 {
+  margin-top: var(--space-2);
+}

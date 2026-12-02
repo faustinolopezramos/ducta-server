@@ -23,7 +23,8 @@ The same server ``ducta-ai ui`` starts when both packages are installed; this
 command needs only this one (which installs Ducta's engine with it).
 
 ``ducta-ai server user …`` manages the accounts that may sign in (the web app has no screen
-for them): ``add``, ``list``, ``set-role``, ``set-password``, ``disable``, ``enable``.
+for them): ``add``, ``list``, ``set-role``, ``set-password``, ``disable``, ``enable``,
+and per-project roles: ``grant``, ``revoke``, ``members``.
 """
 
 from __future__ import annotations
@@ -112,6 +113,15 @@ def build_user_parser() -> argparse.ArgumentParser:
     with_password(passwd)
     for name, text in (("disable", "Refuse a user's logins"), ("enable", "Allow it again")):
         commands.add_parser(name, help=text).add_argument("username")
+    grant = commands.add_parser("grant", help="Give a user a role in one project (ADR 0004 A)")
+    grant.add_argument("username")
+    grant.add_argument("project")
+    grant.add_argument("role")
+    revoke = commands.add_parser("revoke", help="Take a user's role in one project away")
+    revoke.add_argument("username")
+    revoke.add_argument("project")
+    members = commands.add_parser("members", help="List who holds a role in a project")
+    members.add_argument("project")
     return parser
 
 
@@ -130,7 +140,11 @@ def _read_password(args: argparse.Namespace) -> str:
     return first
 
 
-async def _with_store(work: Callable[[Any], Awaitable[int]]) -> int:
+async def _with_store(
+    work: Callable[[Any], Awaitable[int]], store: Optional[Callable[[], Any]] = None
+) -> int:
+    """Run *work* with a store (the user store unless *store* makes another) over the
+    server's database, migrated first; the engine is disposed of afterwards."""
     from ducta_ai.server.db.engine import get_engine
     from ducta_ai.server.db.migrate import run_migrations
     from ducta_ai.server.db.stores.user_store import get_db_user_store
@@ -140,7 +154,7 @@ async def _with_store(work: Callable[[Any], Awaitable[int]]) -> int:
         raise SystemExit("ducta-ai: no database is configured: set DATABASE_URL or pass --db")
     try:
         await run_migrations(engine)
-        return await work(get_db_user_store())
+        return await work((store or get_db_user_store)())
     finally:
         await engine.dispose()
         # One command, one engine: nothing cached for whoever runs the next one in this process.
@@ -153,15 +167,71 @@ async def _with_store(work: Callable[[Any], Awaitable[int]]) -> int:
         migrate_module._migrations_run = False
 
 
-def user_main(argv: List[str]) -> int:
-    """``ducta-ai server user …``. Returns the exit code (2: refused, with the reason)."""
-    args = build_user_parser().parse_args(argv)
+def _use_database(db_path: Optional[str]) -> None:
+    """``DATABASE_URL`` if set, else the SQLite file *db_path* (default: the server's)."""
     if "DATABASE_URL" not in os.environ:
         from ducta_ai.server.launcher import _DEFAULT_DB_PATH
 
-        db = Path(args.db_path) if args.db_path else _DEFAULT_DB_PATH
+        db = Path(db_path) if db_path else _DEFAULT_DB_PATH
         db.parent.mkdir(parents=True, exist_ok=True)
         os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{db}"
+
+
+def build_rotate_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="ducta-ai server rotate-secrets",
+        description=(
+            "Encrypt every stored database credential again with the first key of "
+            "DUCTA_SECRETS_KEY. Rotate a key: set DUCTA_SECRETS_KEY=<new>,<old>, run this, "
+            "then set DUCTA_SECRETS_KEY=<new>."
+        ),
+    )
+    parser.add_argument(
+        "--db",
+        dest="db_path",
+        default=None,
+        help="SQLite database (default: ~/.ducta/executions.db; DATABASE_URL wins if set)",
+    )
+    return parser
+
+
+def rotate_main(argv: List[str]) -> int:
+    """``ducta-ai server rotate-secrets``: 0 when every credential was rotated, 2 when
+    some could not be read by any key (they are listed; the rest are rotated)."""
+    from ducta_ai.connect import secrets
+
+    args = build_rotate_parser().parse_args(argv)
+    if not secrets.configured_keys():
+        print(f"ducta-ai: set {secrets.KEY_ENV}=<new key>,<old key> first", file=sys.stderr)
+        return 2
+    _use_database(args.db_path)
+    from ducta_ai.server.config import get_settings
+    from ducta_ai.server.db.stores.source_store import SourceStore
+
+    get_settings.cache_clear()
+    logger.remove()
+
+    async def work(store: Any) -> int:
+        rotated, unreadable = await store.rotate_secrets(
+            lambda token: secrets.rotate(token, allow_keychain=False)
+        )
+        print(f"{rotated} credential(s) encrypted with the first key of {secrets.KEY_ENV}.")
+        if unreadable:
+            print(
+                f"ducta-ai: no key reads the credentials of {len(unreadable)} source(s): "
+                f"{', '.join(unreadable)}. Enter them again in the app.",
+                file=sys.stderr,
+            )
+            return 2
+        return 0
+
+    return asyncio.run(_with_store(work, SourceStore))
+
+
+def user_main(argv: List[str]) -> int:
+    """``ducta-ai server user …``. Returns the exit code (2: refused, with the reason)."""
+    args = build_user_parser().parse_args(argv)
+    _use_database(args.db_path)
     from ducta_ai.server.config import get_settings
     from ducta_ai.server.db.stores.user_store import UserAdminError
 
@@ -182,6 +252,24 @@ def user_main(argv: List[str]) -> int:
         elif args.command == "set-role":
             user = await store.set_roles(args.username, args.roles)
             print(f"{user.username} is now {', '.join(user.roles)}.")
+        elif args.command in ("grant", "revoke", "members"):
+            from ducta_ai.server.db.stores.member_store import MemberError, MemberStore
+
+            members = MemberStore()
+            try:
+                if args.command == "grant":
+                    await members.grant(args.project, args.username, args.role, "cli")
+                    print(f"{args.username} is {args.role} in {args.project}.")
+                elif args.command == "revoke":
+                    done = await members.revoke(args.project, args.username)
+                    print(
+                        f"{args.username} {'no longer has a role' if done else 'had no role'} in {args.project}."
+                    )
+                else:
+                    for m in await members.members(args.project):
+                        print(f"{m['username']:<20} {m['role']}")
+            except MemberError as exc:
+                raise UserAdminError(exc.message) from exc
         elif args.command == "set-password":
             user = await store.set_password(args.username, _read_password(args))
             print(f"Changed the password of {user.username}.")
@@ -197,10 +285,54 @@ def user_main(argv: List[str]) -> int:
         return 2
 
 
+def import_env_main(argv: List[str]) -> int:
+    """``ducta-ai server import-env-credentials PROJECT_ID PROJECT_ROOT --owner USER``: move
+    the project's engine connections out of its .env into encrypted connections (ADR 0003 §4)."""
+    parser = argparse.ArgumentParser(prog="ducta-ai server import-env-credentials")
+    parser.add_argument("project_id")
+    parser.add_argument("project_root")
+    parser.add_argument("--owner", required=True, help="The user who will own the connections")
+    parser.add_argument("--db-path", default=None)
+    args = parser.parse_args(argv)
+    _use_database(args.db_path)
+    from ducta_ai.server.config import get_settings
+    from ducta_ai.server.db.stores.user_store import UserAdminError
+    from ducta_ai.server.services.env_migration import import_env_credentials
+
+    get_settings.cache_clear()
+    logger.remove()
+
+    async def work(store: Any) -> int:
+        owner = next((u for u in await store.list_users() if u.username == args.owner), None)
+        if owner is None:
+            raise UserAdminError(f"No user '{args.owner}'.")
+        moved = await import_env_credentials(
+            args.project_id, Path(args.project_root), owner,
+            allow_keychain=not get_settings().requires_strong_credentials(),
+        )  # fmt: skip
+        for m in moved:
+            print(
+                f"{m['name']}: {'moved to an encrypted connection' if m['moved'] else 'kept — ' + m['reason']}"
+            )
+        if not moved:
+            print("No connection keeps its login in .env.")
+        return 0
+
+    try:
+        return asyncio.run(_with_store(work))
+    except UserAdminError as exc:
+        print(f"ducta-ai: {exc}", file=sys.stderr)
+        return 2
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["user"]:
         return user_main(argv[1:])
+    if argv[:1] == ["rotate-secrets"]:
+        return rotate_main(argv[1:])
+    if argv[:1] == ["import-env-credentials"]:
+        return import_env_main(argv[1:])
     args = build_parser().parse_args(argv)
     if args.version:
         from ducta_ai.server import __version__

@@ -61,12 +61,24 @@ export function extractError(error: unknown): ExtractedError {
  */
 export function apiErrorMessage(error: unknown, fallback = "Operation failed"): string {
   const { message } = extractError(error);
-  return message && message !== "Unknown error" ? message : fallback;
+  return message && message !== "Unknown error" ? shortenPaths(message) : fallback;
+}
+
+/**
+ * Absolute filesystem paths in a server message ('/Users/ana/…/detect_fraud')
+ * say nothing a person can act on and push the text out of a toast: keep the
+ * last segment.
+ */
+export function shortenPaths(message: string): string {
+  return message.replace(
+    /(['"]?)(?:\/(?:Users|home|private|var|tmp|opt|mnt|srv|root)|[A-Za-z]:\\)[^\s'"]*?([^/\\\s'"]+)\1(?=[\s'",.;:)]|$)/g,
+    (_m, q: string, last: string) => `${q}…/${last}${q}`,
+  );
 }
 
 /**
  * Map error codes to user-friendly action messages. Keys are the `error`
- * values the API actually sends (ErrorCode in api/models/responses.py).
+ * values the API actually sends.
  */
 export const ERROR_ACTION_MAP: Record<string, string> = {
   CONCURRENCY_ERROR: "Data was modified by another user. Please refresh and try again.",
@@ -105,16 +117,3 @@ export function defaultOnError(error: unknown, _variables: unknown, _context: un
   toastStore.getState().error(toastMsg);
 }
 
-/**
- * Specialized error handler for 403 Forbidden responses.
- */
-export function onForbiddenError(error: unknown, _variables: unknown, _context: unknown) {
-  const extracted = extractError(error);
-  if (extracted.status === 403) {
-    toastStore.getState().error(
-      `Access denied: ${extracted.message}. Contact an administrator to request access.`,
-    );
-  } else {
-    defaultOnError(error, _variables, _context);
-  }
-}

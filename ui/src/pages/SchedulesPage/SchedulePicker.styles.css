@@ -1,0 +1,27 @@
+/* SchedulePicker: the styles that were inline objects, on design tokens. */
+
+.schedule-picker__s1.schedule-picker__s1 {
+  margin-top: 10px;
+}
+
+.schedule-picker__s2.schedule-picker__s2 {
+  margin-top: 12px;
+}
+
+.schedule-picker__s3.schedule-picker__s3 {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.schedule-picker__s4.schedule-picker__s4 {
+  margin: 0;
+}
+
+.schedule-picker__s5.schedule-picker__s5 {
+  margin: 4px 0 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}

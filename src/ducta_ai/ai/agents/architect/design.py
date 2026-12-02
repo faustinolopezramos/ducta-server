@@ -97,6 +97,22 @@ pipelines:                     # only NEW pipelines, named <layer>.<domain>
         kind: ingest
         ingest: {source: <source name>, table: <schema.table>}
         outputs: [<dataset>]
+  ml.<domain>:                 # ONLY when the request asks for a model
+    type: ml
+    model_version: "1.0.0"
+    split: {method: stratified, stratify_col: <label>, test_size: 0.2}   # random | stratified | temporal (time_col) | group (group_col)
+    hyperparams: {<name>: <value>}
+    nodes:
+      <features_node>:
+        ml_stage: feature_engineering
+        inputs: {<param>: <dataset>}
+        outputs: [<layer>.<domain>.features]
+        logic: <the features, and the label column>
+      <train_node>:
+        ml_stage: training     # also: evaluation, serving
+        inputs: {features: <layer>.<domain>.features}
+        outputs: [<layer>.<domain>.model_metrics]
+        logic: <the model, the metric that decides, the baseline it must beat>
 ```
 Rules:
 - Data flows bronze -> silver -> gold: bronze lands raw data, silver cleans and \
@@ -105,6 +121,9 @@ conforms it, gold aggregates it for a use. Never read a higher layer to write a 
 is written by exactly one node.
 - Prefer one pipeline per layer and domain; a node does one clear step.
 - Use only the sources the project declares for ingest nodes.
+- A model is its own pipeline with `type: ml`, after the gold features it reads. \
+Every code node of it has an `ml_stage`; it has a `training` node, and its split \
+and hyperparameters are declared in the pipeline, never in the logic.
 - Follow the project's naming conventions. Write descriptions in the language of \
 the request.
 

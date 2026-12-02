@@ -25,10 +25,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import yaml
-from ducta.check.service import QualityService
-from ducta.project_store.fileops import safe_path
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from ducta_ai.engine.run import QualityService
 from ducta_ai.server.dependencies import CurrentUserDep, WorkspaceManagerDep, require_permission
 from ducta_ai.server.exceptions import http_error_on
 from ducta_ai.server.models.quality import (
@@ -39,6 +38,7 @@ from ducta_ai.server.models.quality import (
     ValidateConfigRequest,
     ValidateConfigResponse,
 )
+from ducta_ai.server.utils.paths import safe_path
 
 router = APIRouter(prefix="/quality", tags=["Quality"])
 
@@ -74,8 +74,7 @@ def _resolve_storage_from_env(manager: WorkspaceManagerDep, env: Optional[str]) 
     if not env:
         return None
 
-    from ducta.check.engine import ValidationPhaseRunner
-    from ducta.runs.context import normalize_execution_context_paths
+    from ducta_ai.engine.run import ValidationPhaseRunner, normalize_execution_context_paths
 
     context = manager.load_context(env)
     normalize_execution_context_paths(context, manager.root)
@@ -86,7 +85,8 @@ def _refuse_deleting_protected(user: Any, root: Path, env: Optional[str]) -> Non
     """403 when *env* is protected and *user* may not operate it (``pipeline.execute.protected``:
     operator, admin). A protected environment's quality reports are evidence of its runs:
     whoever runs there may tidy them (the deletion is audited), a developer may not."""
-    from ducta.project_store.governance import PROTECTED_PERMISSION, is_protected
+    from ducta_ai.engine.edit import is_protected
+    from ducta_ai.server.models.auth import PROTECTED_PERMISSION
 
     if user is None or not env or user.has_permission(PROTECTED_PERMISSION):
         return
@@ -343,7 +343,11 @@ async def get_score(
             run_id=run_id, workspace=str(manager.root), storage=storage, pipeline_name=pipeline_name
         )
     except (OSError, ValueError) as exc:  # includes FileNotFoundError
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        # The service's message names the workspace path; the client only needs
+        # to know there is no score for this run.
+        raise HTTPException(
+            status_code=404, detail=f"No quality reports for run '{run_id}'."
+        ) from exc
 
 
 @router.post(
@@ -355,8 +359,9 @@ async def get_score(
 async def validate_config(
     body: ValidateConfigRequest, manager: WorkspaceManagerDep
 ) -> ValidateConfigResponse:
-    from ducta.project_store.store import workspace_stores
     from ducta.setting.project.loader import ProjectConfigError
+
+    from ducta_ai.engine.edit import workspace_stores
 
     try:
         store = next(

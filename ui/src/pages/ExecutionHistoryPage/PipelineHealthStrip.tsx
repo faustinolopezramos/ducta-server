@@ -1,4 +1,5 @@
 import { colors } from "../../theme/tokens";
+import "./PipelineHealthStrip.styles.css";
 
 /** A quiet "how has this pipeline been doing lately" signal, shown only when
  *  a single pipeline is filtered — one tick per terminal run, oldest to
@@ -18,31 +19,17 @@ export function PipelineHealthStrip({
 
   return (
     <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "0 0 10px",
-        fontSize: "var(--text-2xs)",
-        fontFamily: "var(--font-mono)",
-        color: colors.textDim,
-      }}
-    >
+      className="pipeline-health-strip__s1"
+      >
       <span>
         {pipelineName}: {successCount}/{terminal.length} succeeded (last {terminal.length} runs)
       </span>
-      <div style={{ display: "flex", gap: 2 }} aria-hidden="true">
+      <div className="pipeline-health-strip__s2" aria-hidden="true">
         {ticks.map((e, i) => (
           <span
             key={i}
             title={e.status}
-            style={{
-              width: 6,
-              height: 12,
-              borderRadius: 1,
-              background: e.status === "success" ? colors.success : colors.danger,
-              opacity: e.status === "success" ? 0.7 : 1,
-            }}
+            className="pipeline-health-strip__s3" style={{ background: e.status === "success" ? colors.success : colors.danger, opacity: e.status === "success" ? 0.7 : 1 }}
           />
         ))}
       </div>

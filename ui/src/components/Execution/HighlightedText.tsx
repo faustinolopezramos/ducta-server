@@ -1,4 +1,4 @@
-import { colors } from "../../theme/tokens";
+import "./HighlightedText.styles.css";
 
 export function HighlightedText({
   text,
@@ -20,7 +20,7 @@ export function HighlightedText({
     parts.push(
       <mark
         key={idx}
-        style={{ background: colors.amberA30, color: colors.text, borderRadius: 2, padding: "0 1px" }}
+        className="highlighted-text__s1"
       >
         {renderer(text.slice(idx, idx + query.length))}
       </mark>

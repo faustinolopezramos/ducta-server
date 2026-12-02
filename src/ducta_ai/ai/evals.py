@@ -749,7 +749,7 @@ def templates_sent(cases: Sequence[EvalCase]) -> str:
 
 def make_template(folder: Path, template: str = TEMPLATE) -> Path:
     """The ``shop`` project from *template*, in *folder*."""
-    from ducta.console.template import TemplateCommand
+    from ducta_ai.engine.edit import TemplateCommand
 
     target = folder / ("shop" if template == TEMPLATE else f"shop-{template}")
     command = TemplateCommand()
@@ -817,15 +817,15 @@ def run_case(
 ) -> EvalResult:
     """Run *case* once on the project at *root* (a copy it may change)."""
     from ducta_ai.ai.builder import fix
-    from ducta_ai.ai.intent.draft import draft_intent
     from ducta_ai.ai.revise import revise
+    from ducta_ai.intent.draft import draft_intent
 
     _break(root, case)
     started = time.monotonic()
     result = EvalResult(case=case.id, kind=case.kind, passed=False, seconds=0.0)
     try:
         if case.kind == "new":
-            # `ducta-ai new` drafts an intent (ADR-0002): the model writes no code.
+            # `ducta-ai new` drafts an intent (Ducta's ADR 0002): the model writes no code.
             _take_draft(
                 result, draft_intent(root, case.prompt, provider, should_stop=should_stop), case
             )
@@ -881,7 +881,7 @@ def run_case(
             if blueprint is not None:
                 _take_draft(result, blueprint, case)
         elif case.kind == "intent":
-            from ducta_ai.ai.intent.compile import compile_intent
+            from ducta_ai.intent.compile import compile_intent
 
             draft = compile_intent(root, case.pipeline, provider, should_stop=should_stop)
             _take_draft(result, draft, case)

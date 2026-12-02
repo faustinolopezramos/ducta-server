@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { colors, styles } from "../../theme/tokens";
+import { colors } from "../../theme/tokens";
 import { Button } from "../../components/ui/Button";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { ActionButton } from "../../components/ui/ActionButton";
@@ -41,6 +41,7 @@ import { RunTableView } from "./RunTableView";
 import { downloadText, runTableToCsv } from "./runTable";
 import { formatDate } from "../../utils/formatDate";
 import { routes } from "../../utils/routes";
+import "./ExperimentsTab.styles.css";
 
 function RunActionsCell({
   experimentId,
@@ -75,7 +76,7 @@ function RunActionsCell({
   };
 
   return (
-    <div style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>
+    <div className="experiments-tab__s1">
       <ActionButton
         variant="ghost"
         size="sm"
@@ -185,7 +186,7 @@ function runColumns({
           onChange={() => onToggleCompare(run)}
           aria-label={`Select run ${run.name ?? run.run_id} for comparison`}
           title="Select for comparison"
-          style={{ cursor: "pointer" }}
+          className="experiments-tab__s2"
         />
       ),
     },
@@ -275,30 +276,24 @@ function ExperimentRow({
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        style={{
-          ...styles.resetButton,
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          userSelect: "none",
-        }}
+        className="experiments-tab__s3"
       >
         {expanded ? (
           <IconChevronDown size={16} color={colors.textMuted} />
         ) : (
           <IconChevronRight size={16} color={colors.textMuted} />
         )}
-        <span style={{ fontWeight: 600, color: colors.text, flex: 1 }}>
+        <span className="experiments-tab__s4">
           {exp.name ?? exp.experiment_id}
         </span>
-        <span style={{ fontSize: "var(--text-xs)", color: colors.textMuted }}>{formatDate(exp.created_at, { includeYear: true })}</span>
-        <span style={{ fontSize: "var(--text-2xs)", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
+        <span className="experiments-tab__s5">{formatDate(exp.created_at, { includeYear: true })}</span>
+        <span className="experiments-tab__s6">
           {String(exp.experiment_id ?? "").slice(0, 8)}
         </span>
       </button>
 
       {expanded && (
-        <div style={{ marginTop: "var(--space-3)" }}>
+        <div className="experiments-tab__s7">
           <DataTable<ExperimentRun>
             density="compact"
             columns={runColumns({
@@ -387,14 +382,9 @@ export function ExperimentsTab({
   return (
     <div>
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
+        className="experiments-tab__s8"
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div className="experiments-tab__s9">
           <SegmentedControl
             aria-label="Experiments view"
             value={view}
@@ -404,14 +394,14 @@ export function ExperimentsTab({
               { value: "runs", label: "All runs" },
             ]}
           />
-          <span style={{ fontSize: "var(--text-sm)", color: colors.textMuted }}>
+          <span className="experiments-tab__s10">
             {view === "runs"
               ? `${runTable?.rows.length ?? 0} run${runTable?.rows.length === 1 ? "" : "s"}`
               : `${experiments.length} experiment${experiments.length !== 1 ? "s" : ""}`}
             {compareSelection.size > 0 && ` · ${compareSelection.size} run(s) selected`}
           </span>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="experiments-tab__s11">
           {compareSelection.size >= 2 && (
             <Button variant="primary" size="sm" onClick={() => setShowCompare(true)}>
               <IconArrowsDiff size={14} />
@@ -439,21 +429,21 @@ export function ExperimentsTab({
               CSV
             </Button>
           )}
-          <Button variant="ghost" size="sm" onClick={() => refetch()} leftIcon={<IconRefresh size={14} />}>
-            Refresh
+          <Button variant="ghost" size="sm" iconOnly onClick={() => refetch()} aria-label="Refresh" title="Refresh">
+            <IconRefresh size={14} aria-hidden="true" />
           </Button>
         </div>
       </div>
 
       {isLoading && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="experiments-tab__s12">
           <Skeleton variant="block" height="64px" />
           <Skeleton variant="block" height="64px" />
           <Skeleton variant="block" height="64px" />
         </div>
       )}
       {isError && (
-        <div style={{ color: "var(--danger)", fontSize: "var(--text-sm)" }}>
+        <div className="experiments-tab__s13">
           Failed to load experiments. Check that MLOps is configured in the workspace.
         </div>
       )}

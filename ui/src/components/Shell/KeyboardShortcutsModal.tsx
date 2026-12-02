@@ -1,6 +1,7 @@
 import { Modal } from "../ui/Modal";
 import { KeyHint } from "../ui/KeyHint";
 import { useShortcutsModal } from "./shortcutsStore";
+import "./KeyboardShortcutsModal.styles.css";
 
 interface ShortcutGroup {
   category: string;
@@ -54,49 +55,28 @@ export function KeyboardShortcutsModal() {
 
   return (
     <Modal open={open} onClose={hide} title="Keyboard Shortcuts" width={580}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 20, padding: "8px 0" }}>
+      <div className="keyboard-shortcuts-modal__s1">
         {SHORTCUT_GROUPS.map((group) => (
           <div key={group.category}>
             <div
-              style={{
-                fontSize: "var(--text-xs)",
-                fontWeight: 600,
-                color: "var(--text-muted)",
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-                marginBottom: 8,
-              }}
+              className="keyboard-shortcuts-modal__s2"
             >
               {group.category}
             </div>
             <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 6,
-                background: "var(--surface)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius)",
-                padding: "8px 12px",
-              }}
+              className="keyboard-shortcuts-modal__s3"
             >
               {group.items.map((item) => (
                 <div
                   key={item.label}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "4px 0",
-                    gap: 12,
-                  }}
+                  className="keyboard-shortcuts-modal__s4"
                 >
-                  <div style={{ display: "flex", flexDirection: "column" }}>
-                    <span style={{ fontSize: "var(--text-sm)", color: "var(--text)", fontWeight: 500 }}>
+                  <div className="keyboard-shortcuts-modal__s5">
+                    <span className="keyboard-shortcuts-modal__s6">
                       {item.label}
                     </span>
                     {item.description && (
-                      <span style={{ fontSize: "var(--text-2xs)", color: "var(--text-dim)" }}>
+                      <span className="keyboard-shortcuts-modal__s7">
                         {item.description}
                       </span>
                     )}

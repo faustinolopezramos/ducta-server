@@ -23,7 +23,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from typing import Iterator, Tuple, Type
 
-from ducta.project_store.errors import ErrorCode, NotFoundError, StoreError
+from ducta_ai.engine.edit import ErrorCode, NotFoundError, StoreError
 
 
 @contextmanager

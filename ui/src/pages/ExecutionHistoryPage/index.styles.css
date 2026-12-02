@@ -1,0 +1,12 @@
+/* ExecutionHistoryPage: the styles that were inline objects, on design tokens. */
+
+.execution-history-page__s1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: var(--text-2xs);
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+}

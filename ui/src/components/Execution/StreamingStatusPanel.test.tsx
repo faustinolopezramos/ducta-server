@@ -66,7 +66,6 @@ const rowOf = (name: string): HTMLElement => {
 };
 /** The button that opens a node's row. */
 const row = (name: string) => within(rowOf(name)).getAllByRole("button")[0];
-const rowNames = () => Array.from(document.querySelectorAll(".stream-row__name")).map((n) => n.firstChild?.textContent);
 
 beforeEach(() => {
   store.data = undefined;

@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { IconChevronUp } from "@tabler/icons-react";
 import { StatusBadge } from "../ui";
 import { formatDuration } from "../../utils/formatDuration";
+import "./ExecutionStatus.styles.css";
 
 // ─────────────────────────────────────────────
 // EXECUTION STATUS — compact inline indicator.
@@ -27,12 +28,6 @@ function useElapsed(startedAt: string | null | undefined) {
 
   return origin === null ? 0 : Math.max(0, Math.floor((now - origin) / 1000));
 }
-
-const mutedText: React.CSSProperties = {
-  color: "var(--text-muted)",
-  fontFamily: "var(--font-mono)",
-  fontSize: "var(--text-xs)",
-};
 
 /**
  * ExecutionStatus
@@ -60,30 +55,15 @@ export function ExecutionStatus({
   if (expandedError && error_message) {
     return (
       <div
-        style={{
-          background: "var(--status-failed-bg)",
-          border: "1px solid var(--status-failed-border)",
-          borderRadius: "var(--radius-md)",
-          padding: "var(--space-3)",
-          maxWidth: "100%",
-          marginTop: "var(--space-1)",
-        }}
-      >
-        <div
-          style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}
+        className="execution-status__s1"
         >
+        <div
+          className="execution-status__s2"
+          >
           <StatusBadge status={status} size="sm" />
           <button
             onClick={() => setExpandedError(false)}
-            style={{
-              marginLeft: "auto",
-              background: "none",
-              border: "none",
-              color: "var(--text-muted)",
-              cursor: "pointer",
-              display: "inline-flex",
-              padding: "2px",
-            }}
+            className="execution-status__s3"
             aria-label="Contraer error"
             title="Collapse error"
           >
@@ -91,21 +71,8 @@ export function ExecutionStatus({
           </button>
         </div>
         <pre
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "var(--text-xs)",
-            color: "var(--status-failed-fg)",
-            background: "var(--bg)",
-            border: "1px solid var(--status-failed-border)",
-            borderRadius: "var(--radius-sm)",
-            padding: "var(--space-3)",
-            maxHeight: 200,
-            overflowY: "auto",
-            margin: 0,
-            whiteSpace: "pre-wrap",
-            wordWrap: "break-word",
-          }}
-        >
+          className="execution-status__s4"
+          >
           {error_message}
         </pre>
       </div>
@@ -113,35 +80,22 @@ export function ExecutionStatus({
   }
 
   return (
-    <div style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-2)" }}>
+    <div className="execution-status__s5">
       <StatusBadge status={status} size="sm" variant={compact ? "dot" : "subtle"} />
 
       {/* Timer while running */}
-      {status === "running" && execution.started_at && <span style={mutedText}>{formatDuration(elapsed)}</span>}
+      {status === "running" && execution.started_at && <span className="execution-status__s7">{formatDuration(elapsed)}</span>}
 
       {/* Final duration */}
       {(status === "success" || status === "failed") && duration_seconds != null && (
-        <span style={mutedText}>{formatDuration(Math.round(duration_seconds))}</span>
+        <span className="execution-status__s7">{formatDuration(Math.round(duration_seconds))}</span>
       )}
 
       {/* Error snippet (click to expand) */}
       {status === "failed" && error_message && (
         <button
           onClick={() => setExpandedError(true)}
-          style={{
-            color: "var(--status-failed-fg)",
-            background: "var(--status-failed-bg)",
-            border: "1px solid var(--status-failed-border)",
-            padding: "3px var(--space-2)",
-            borderRadius: "var(--radius-sm)",
-            maxWidth: 280,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            fontSize: "var(--text-xs)",
-            fontFamily: "var(--font-mono)",
-            cursor: "pointer",
-          }}
+          className="execution-status__s6"
           title={`Click to expand full error\n\n${error_message}`}
           aria-label="Expandir mensaje de error completo"
         >

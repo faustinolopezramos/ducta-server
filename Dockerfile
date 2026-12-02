@@ -133,7 +133,7 @@ COPY --from=ducta pyproject.toml poetry.lock README.md LICENSE ./ducta/
 COPY --from=ducta src ./ducta/src
 COPY pyproject.toml README.md LICENSE NOTICE ./ducta_ai/
 COPY src ./ducta_ai/src
-# Ducta first, editable: it satisfies ducta_ai's exact pin.
+# Ducta first, editable: it satisfies ducta_ai's pin.
 RUN pip install --no-cache-dir -e "./ducta[spark,mlops]" \
  && pip install --no-cache-dir -e ./ducta_ai pytest pytest-cov
 

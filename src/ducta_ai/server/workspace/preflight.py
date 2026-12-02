@@ -24,8 +24,9 @@ import ast
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, cast
 
-from ducta.project_store.errors import ValidationError
 from loguru import logger
+
+from ducta_ai.engine.edit import ValidationError
 
 
 class PreflightValidator:

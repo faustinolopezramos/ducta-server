@@ -147,8 +147,6 @@ const storeCreator: StateCreator<LogsState> = (set, get) => ({
 
 export const useLogsStore = create<LogsState>()(withDevtools(storeCreator, "LogsStore") as any);
 
-// Selector hooks for optimal performance
-export const useCurrentLogs = () => useLogsStore((s) => s.currentLogs);
 // Note: there's no useFilteredLogs selector — a filtering selector that derives a new
 // array every render causes an infinite loop. Filtering lives in useInlineLogsState.ts
 // via useMemo with individual state subscriptions instead.

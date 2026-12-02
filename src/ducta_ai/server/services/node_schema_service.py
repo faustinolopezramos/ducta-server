@@ -27,9 +27,9 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, cast
 
-from ducta.project_store.errors import NodeNotFoundError, PipelineNotFoundError
 from loguru import logger  # type: ignore
 
+from ducta_ai.engine.edit import NodeNotFoundError, PipelineNotFoundError
 from ducta_ai.server.models.node_schema import (
     IOItem,
     NodeSchemaResponse,
@@ -579,7 +579,7 @@ class NodeSchemaService:
         if not project_id or not env:
             return []
         try:
-            from ducta.runs.certificates import certificates
+            from ducta_ai.engine.audit import certificates
 
             found = [
                 data
@@ -641,7 +641,7 @@ class NodeSchemaService:
             return None
         if cert_id not in certs:
             try:
-                from ducta.runs.certificates import load_run_certificate
+                from ducta_ai.engine.audit import load_run_certificate
 
                 certs[cert_id] = load_run_certificate(
                     self._project_svc.project_dir(project_id),

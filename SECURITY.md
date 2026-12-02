@@ -104,6 +104,15 @@ refuses to boot otherwise.
 - [ ] **`JWT_SECRET_KEY`** set to a high-entropy random value
       (`python -c 'import secrets; print(secrets.token_urlsafe(64))'`). Never
       the shipped default.
+- [ ] **`DUCTA_SECRETS_KEY`** set to a Fernet key
+      (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`)
+      and passed like `JWT_SECRET_KEY`: it encrypts the passwords of connected
+      databases. Rotate it with `DUCTA_SECRETS_KEY=<new>,<old> ducta-ai server
+      rotate-secrets`, then keep only `<new>`.
+- [ ] **`DUCTA_CONNECT_PRIVATE_NETWORKS=deny`** unless people must connect
+      databases on the server's own network: otherwise a source's connection
+      test can reach (and probe) loopback and private addresses. Cloud metadata
+      addresses are refused either way.
 - [ ] **`DEBUG` unset or false.** Debug mode returns full tracebacks, source
       and local variables on any unhandled exception.
 - [ ] **`CORS_ORIGINS`** listing only the origins that must reach the API.

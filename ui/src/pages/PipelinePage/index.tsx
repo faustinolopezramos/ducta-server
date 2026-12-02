@@ -6,6 +6,7 @@ import {
   DagCanvas,
   DatasetFocus,
   HUDToolbar,
+  LensTabs,
   NodeFocus,
   ConnectionModal,
 } from "../../components/Pipeline";
@@ -70,6 +71,7 @@ import { toastStore } from "../../hooks/useModalStack";
 import { ExtractTemplateDialog } from "./ExtractTemplateDialog";
 import { collapseGroups, GROUP_PREFIX, groupsOf, worstState } from "../../components/Pipeline/canvasGroups";
 import { envKind } from "../../components/Shell/envKind";
+import "./index.styles.css";
 
 /** The API's message, plus the problems a rejected edit would have caused. */
 function errorText(error: unknown): string {
@@ -666,7 +668,7 @@ export function PipelinePage() {
         <div className="pipeline-error-page">
           <div className="error-content">
             <IconCircleDotted size={40} stroke={1.5} color="var(--primary)"
-              className="animate-spin" style={{ marginBottom: "16px" }} />
+              className="animate-spin u-mb-4" />
             <h1>Loading project…</h1>
           </div>
         </div>
@@ -675,7 +677,7 @@ export function PipelinePage() {
     return (
       <div className="pipeline-error-page">
         <div className="error-content">
-          <IconFolderOff size={48} stroke={1} color={colors.textDim} style={{ marginBottom: "16px" }} />
+          <IconFolderOff size={48} stroke={1} color={colors.textDim} className="u-mb-4" />
           <h1>Project not found</h1>
           <p>The project "{projectId}" does not exist.</p>
           <Button variant="primary" onClick={() => navigate("/projects")}>Back to Projects</Button>
@@ -701,7 +703,7 @@ export function PipelinePage() {
         <div className="pipeline-error-page">
           <div className="error-content">
             <IconCircleDotted size={40} stroke={1.5} color="var(--primary)"
-              className="animate-spin" style={{ marginBottom: "16px" }} />
+              className="animate-spin u-mb-4" />
             <h1>Loading pipeline…</h1>
             <p>Fetching “{pipelineId}”.</p>
           </div>
@@ -711,7 +713,7 @@ export function PipelinePage() {
     return (
       <div className="pipeline-error-page">
         <div className="error-content">
-          <IconSitemap size={48} stroke={1} color={colors.textDim} style={{ marginBottom: "16px" }} />
+          <IconSitemap size={48} stroke={1} color={colors.textDim} className="u-mb-4" />
           <h1>Pipeline not found</h1>
           <p>The pipeline "{pipelineId}" does not exist in this project.</p>
           <Button variant="primary" onClick={() => navigate(routes.project(projectId ?? ""))}>Back to Project</Button>
@@ -883,6 +885,7 @@ export function PipelinePage() {
   return (
     <div className="pipeline-page">
       <PipelineTopBar
+        lensTabs={<LensTabs lens={lens} onLensChange={setLens} />}
         projectId={projectId ?? ""}
         projectName={currentProject.name}
         pipelineId={pipelineId ?? ""}
@@ -972,7 +975,7 @@ export function PipelinePage() {
                   onCancel={() => setPendingRun(null)}
                 />
               )}
-              <div style={{ display: "none" }}>
+              <div className="pipeline-page__s1">
                 {projectId && pipelineId && (
                   <ExecutionControls
                     pipelineName={pipelineId}
@@ -984,6 +987,7 @@ export function PipelinePage() {
               </div>
 
               <HUDToolbar
+                showLens={false}
                 lens={lens}
                 onLensChange={setLens}
                 orientation={orientation}

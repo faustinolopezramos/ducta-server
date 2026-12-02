@@ -9,18 +9,7 @@ import { ExecutionErrorPanel } from "./ExecutionErrorPanel";
 import { ExecutionParamsPanel } from "./ExecutionParamsPanel";
 import { PreflightPanel } from "./PreflightPanel";
 import { useExecutionState } from "./useExecutionState";
-
-const envSelectStyle: React.CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: "var(--text-xs)",
-  padding: "4px 8px",
-  background: "var(--surface-elevated)",
-  color: "var(--text)",
-  border: "1px solid var(--border)",
-  borderRadius: "var(--radius-sm)",
-  cursor: "pointer",
-  outline: "none",
-};
+import "./ExecutionControls.styles.css";
 
 const chipStyle = (active: boolean): React.CSSProperties => ({
   display: "inline-flex",
@@ -64,7 +53,7 @@ export function ExecutionControls({
       : "Params";
 
   return (
-    <div ref={paramsRef} style={{ position: "relative" }}>
+    <div ref={paramsRef} className="execution-controls__s1">
       <Toolbar
         aria-label={`Actions for ${pipelineName}`}
         end={
@@ -81,7 +70,7 @@ export function ExecutionControls({
               onChange={(e) => setActiveEnv(e.target.value)}
               disabled={isActive}
               aria-label="Active environment"
-              style={{ ...envSelectStyle, cursor: isActive ? "default" : "pointer", opacity: isActive ? 0.7 : 1 }}>
+              className="execution-controls__s3" style={{ cursor: isActive ? "default" : "pointer", opacity: isActive ? 0.7 : 1 }}>
               {(availableEnvs.length ? availableEnvs : [activeEnv]).map((e) => (
                 <option key={e} value={e}>{e}</option>
               ))}
@@ -121,7 +110,7 @@ export function ExecutionControls({
 
         {(isActive || isDone) && (
           <button type="button" onClick={() => setLogsOpen(true)}
-            style={{ background: "none", border: "none", padding: 0, cursor: "pointer" }}>
+            className="execution-controls__s2">
             <ExecutionStatus execution={execution} />
           </button>
         )}

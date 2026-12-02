@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { colors, styles } from "../theme/tokens";
+import { colors } from "../theme/tokens";
 import { PermittedButton } from "../components/ui/PermittedButton";
+import { Button } from "../components/ui";
+import { CopyButton } from "../components/Certificate/CopyButton";
+import { GitIdentityDialog } from "../components/Git/GitIdentityDialog";
 import { PageHeader } from "../components/ui/PageHeader";
 import { PageContainer } from "../components/ui/PageContainer";
 import { Panel } from "../components/ui/Panel";
@@ -13,6 +15,7 @@ import { useGitStatus, useGitLog, useGitAvailable } from "../api/queries";
 import { useGitStage, useGitCommitChanges, useGitPull, useGitPush } from "../api/mutations";
 import { useSourceStore } from "../store/workspace";
 import type { SectionTitleProps } from "../types/pages";
+import "./GitPage.styles.css";
 
 // ─────────────────────────────────────────────
 // GIT PAGE — /workspace/git
@@ -30,13 +33,13 @@ function SectionTitle({ children }: SectionTitleProps) {
 function FileList({ label, files, color }: { label: string; files: string[]; color: string }) {
   if (files.length === 0) return null;
   return (
-    <div style={{ marginBottom: 10 }}>
-      <div style={{ ...styles.fontSans, fontSize: "var(--text-2xs)", fontWeight: 600, color, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+    <div className="git-page__s1">
+      <div className="git-page__s17" style={{ color }}>
         {label} ({files.length})
       </div>
-      <div style={{ background: colors.bg, border: `1px solid ${colors.border}`, borderRadius: 6, padding: "6px 10px" }}>
+      <div className="git-page__s16">
         {files.map((f) => (
-          <div key={f} style={{ ...styles.fontMono, fontSize: "var(--text-2xs)", color: colors.text, padding: "2px 0" }}>
+          <div key={f} className="git-page__s2">
             {f}
           </div>
         ))}
@@ -60,6 +63,7 @@ export function GitPage() {
   const sourceType = useSourceStore((s) => s.sourceType);
   const [commitMsg, setCommitMsg] = useState("");
   const [browsePath, setBrowsePath] = useState<string>("");
+  const [identityOpen, setIdentityOpen] = useState(false);
 
   const { data: gitStatus, isLoading: statusLoading } = useGitStatus();
   // A folder that is not a repository has nothing to stage or show: saying
@@ -90,9 +94,7 @@ export function GitPage() {
       <PageHeader
         title="Git"
         description="Stage, commit, and push your workspace changes."
-        // The setup wizard was the only place to set the commit author, and
-        // nothing led back to it once skipped.
-        actions={gitAvailable ? <Link to="/setup" className="tui-btn tui-btn--secondary tui-btn--sm">Author name &amp; email</Link> : undefined}
+        actions={gitAvailable ? <Button variant="secondary" size="sm" onClick={() => setIdentityOpen(true)}>Commit author</Button> : undefined}
       />
 
       {gitAvailable === false ? (
@@ -100,14 +102,24 @@ export function GitPage() {
           <EmptyState
             icon={IconGitBranch}
             title="This workspace is not a Git repository"
-            description="Run git init in the workspace folder to stage, commit and see history here."
+            description={
+              <>
+                Initialise one in the workspace folder to stage, commit and see history here.
+                <div>
+                  <span className="empty-state__command">
+                    git init
+                    <CopyButton label="command" value="git init" />
+                  </span>
+                </div>
+              </>
+            }
           />
         </Panel>
       ) : (
       <div className="git-page-grid">
 
         {/* ── Left: working tree + commit + history ── */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        <div className="git-page__s3">
 
           {/* Working tree status */}
           <div>
@@ -128,7 +140,7 @@ export function GitPage() {
                   <FileList label="Unstaged"  files={unstaged}  color={colors.amber} />
                   <FileList label="Untracked" files={untracked} color={colors.textMuted} />
                   {(unstaged.length > 0 || untracked.length > 0) && (
-                    <div style={{ marginTop: 12 }}>
+                    <div className="git-page__s4">
                       <PermittedButton permission="git.write" variant="ghost" size="sm" onClick={handleStageAll} disabled={isStaging}>
                         {isStaging ? "Staging…" : `Stage all (${unstaged.length + untracked.length} files)`}
                       </PermittedButton>
@@ -143,7 +155,7 @@ export function GitPage() {
           <div>
             <SectionTitle>Commit</SectionTitle>
             <Panel className={staged.length > 0 ? "git-commit-panel--armed" : undefined}>
-              <div style={{ ...styles.fontSans, fontSize: "var(--text-xs)", color: colors.textMuted, marginBottom: 8 }}>
+              <div className="git-page__s5">
                 {staged.length > 0
                   ? `${staged.length} file${staged.length !== 1 ? "s" : ""} staged`
                   : totalChanged > 0
@@ -156,21 +168,7 @@ export function GitPage() {
                 placeholder="Commit message…"
                 disabled={staged.length === 0}
                 rows={3}
-                style={{
-                  ...styles.fontSans,
-                  width: "100%",
-                  boxSizing: "border-box",
-                  resize: "vertical",
-                  background: colors.bg,
-                  color: colors.text,
-                  border: `1px solid ${colors.border}`,
-                  borderRadius: 6,
-                  padding: "8px 10px",
-                  fontSize: "var(--text-sm)",
-                  outline: "none",
-                  marginBottom: 10,
-                  opacity: staged.length === 0 ? 0.5 : 1,
-                }}
+                className="git-page__s18" style={{ opacity: staged.length === 0 ? 0.5 : 1 }}
               />
               <PermittedButton permission="git.write"
                 variant="primary"
@@ -189,13 +187,13 @@ export function GitPage() {
             <SectionTitle>
               Commit history
               {browsePath && (
-                <span style={{ ...styles.fontMono, fontSize: "var(--text-2xs)", fontWeight: 400, color: colors.accent, textTransform: "none", letterSpacing: 0, marginLeft: 8 }}>
+                <span className="git-page__s6">
                   {browsePath}{" "}
                   <button
                     onClick={() => setBrowsePath("")}
                     aria-label="Clear file filter"
                     title="Show all commits"
-                    style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer", padding: 0 }}
+                    className="git-page__s7"
                   >
                     ✕
                   </button>
@@ -222,25 +220,18 @@ export function GitPage() {
                 gitLog.commits.map((commit: any, i: number) => (
                   <div
                     key={commit.sha}
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "72px 1fr 100px 70px",
-                      alignItems: "center",
-                      gap: 10,
-                      padding: "10px 16px",
-                      borderBottom: i < gitLog.commits.length - 1 ? `1px solid ${colors.border}` : "none",
-                    }}
+                    className="git-page__s19" style={{ borderBottom: i < gitLog.commits.length - 1 ? `1px solid ${colors.border}` : "none" }}
                   >
-                    <code style={{ ...styles.fontMono, fontSize: "var(--text-2xs)", color: colors.accent }}>
+                    <code className="git-page__s8">
                       {commit.short_sha ?? commit.sha?.slice(0, 7)}
                     </code>
-                    <div style={{ ...styles.fontSans, fontSize: "var(--text-xs)", color: colors.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div className="git-page__s9">
                       {commit.message}
                     </div>
-                    <div style={{ ...styles.fontSans, fontSize: "var(--text-2xs)", color: colors.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div className="git-page__s10">
                       {commit.author}
                     </div>
-                    <div style={{ ...styles.fontMono, fontSize: "var(--text-2xs)", color: colors.textMuted, textAlign: "right" }}>
+                    <div className="git-page__s11">
                       {formatCommitTime(commit.timestamp)}
                     </div>
                   </div>
@@ -251,20 +242,20 @@ export function GitPage() {
         </div>
 
         {/* ── Right sidebar: remote controls ── */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div className="git-page__s12">
           <div>
             <SectionTitle>Remote</SectionTitle>
             {sourceType !== "git" && (
-              <p style={{ ...styles.fontSans, fontSize: "var(--text-xs)", color: colors.textMuted, margin: "8px 2px 0", lineHeight: 1.5 }}>
+              <p className="git-page__s13">
                 This workspace is a local folder, so pull and push from a terminal. Open it from a Git URL to do both here.
               </p>
             )}
             {sourceType === "git" && (
-              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                <PermittedButton permission="git.write" variant="ghost" size="sm" onClick={() => pullLatest(undefined)} disabled={isPulling} style={{ flex: 1 }}>
+              <div className="git-page__s14">
+                <PermittedButton permission="git.write" variant="ghost" size="sm" onClick={() => pullLatest(undefined)} disabled={isPulling} className="u-flex-1">
                   {isPulling ? "Pulling…" : "↓ Pull"}
                 </PermittedButton>
-                <PermittedButton permission="git.write" variant="ghost" size="sm" onClick={() => pushChanges(undefined)} disabled={isPushing} style={{ flex: 1 }}>
+                <PermittedButton permission="git.write" variant="ghost" size="sm" onClick={() => pushChanges(undefined)} disabled={isPushing} className="u-flex-1">
                   {isPushing ? "Pushing…" : "↑ Push"}
                 </PermittedButton>
               </div>
@@ -276,13 +267,14 @@ export function GitPage() {
               {/* Folders a run writes fold away, as in Code. */}
               <FileTree activePath={browsePath} onSelectFile={setBrowsePath} generated={["logs", "data", "models", ".ducta"]} />
             </Panel>
-            <p style={{ ...styles.fontSans, fontSize: "var(--text-2xs)", color: colors.textMuted, margin: "6px 2px 0" }}>
+            <p className="git-page__s15">
               Select a file to filter the commit history.
             </p>
           </div>
         </div>
       </div>
       )}
+      {identityOpen && <GitIdentityDialog onClose={() => setIdentityOpen(false)} />}
     </PageContainer>
   );
 }

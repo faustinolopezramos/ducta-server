@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-A project's intents (ADR-0002): list them with their state, read one, prove its
+A project's intents (Ducta's ADR 0002): list them with their state, read one, prove its
 code again without a model. Compiling one with a model is an AI job
 (``POST …/ai/jobs`` with ``kind: intent_compile``).
 """
@@ -123,8 +123,7 @@ def _summary(state: Any, kind: str = "batch") -> IntentSummary:
 async def list_intents(
     project_id: str, source_path: SourcePathDep, manager: WorkspaceManagerDep
 ) -> List[IntentSummary]:
-    from ducta.intent.lock import project_states
-    from ducta.intent.spec import intent_type_of
+    from ducta_ai.engine.compile import intent_type_of, project_states
 
     root = _project_dir(manager.root, project_id)
 
@@ -143,8 +142,14 @@ async def list_intents(
 async def get_intent(
     project_id: str, name: str, source_path: SourcePathDep, manager: WorkspaceManagerDep
 ) -> IntentDetail:
-    from ducta.intent.lock import intent_state, read_lock
-    from ducta.intent.spec import intent_producers, intent_type_of, load_intent, valid_name
+    from ducta_ai.engine.compile import (
+        intent_producers,
+        intent_state,
+        intent_type_of,
+        load_intent,
+        read_lock,
+        valid_name,
+    )
 
     if not valid_name(name):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No intent '{name}'")
@@ -201,6 +206,71 @@ async def get_intent(
     return await asyncio.to_thread(build)
 
 
+class IntentCreateRequest(BaseModel):
+    name: str = Field(description="Letters, digits and _; the file is intents/<name>.intent.yaml")
+    text: str = Field(max_length=64_000, description="The intent's YAML")
+
+
+@router.post(
+    "/{project_id}/intents",
+    response_model=IntentSummary,
+    status_code=status.HTTP_201_CREATED,
+    summary="Write a new intent file, checked first; never replaces one",
+    description="The intent is parsed as `ducta-ai intent` parses it; a problem in its shape is a "
+    "422 listing every problem. Compiling it is an AI job (`kind: intent_compile`).",
+    dependencies=[Depends(require_permission("pipeline.write"))],
+)
+async def create_intent(
+    project_id: str,
+    body: IntentCreateRequest,
+    source_path: SourcePathDep,
+    manager: WorkspaceManagerDep,
+) -> IntentSummary:
+    import yaml  # type: ignore[import-untyped]
+
+    from ducta_ai.engine.compile import (
+        intent_path,
+        intent_state,
+        intent_type_of,
+        parse_intent,
+        valid_name,
+    )
+
+    if not valid_name(body.name):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Name the intent with letters, digits and _ (not starting with a digit)",
+        )
+    root = _project_dir(manager.root, project_id)
+
+    def write() -> IntentSummary:
+        path = intent_path(root, body.name)
+        if path.exists():
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=f"Intent '{body.name}' already exists"
+            )
+        try:
+            data = yaml.safe_load(body.text)
+        except yaml.YAMLError as e:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={"message": "The intent is not valid YAML", "problems": [str(e)]},
+            ) from e
+        _intent, problems = parse_intent(body.name, data)
+        if problems:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={"message": "The intent has problems", "problems": problems},
+            )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            body.text if body.text.endswith("\n") else body.text + "\n", encoding="utf-8"
+        )
+        return _summary(intent_state(root, body.name), intent_type_of(root, body.name))
+
+    return await asyncio.to_thread(write)
+
+
 @router.post(
     "/{project_id}/intents/{name}/verify",
     summary="Prove the intent's code on disk again, with no model, and update its lock",
@@ -215,9 +285,8 @@ async def verify_intent(
     env: str = Query("dev", description="Environment whose data the sample is read from"),
 ) -> Dict[str, Any]:
     """The code runs in a child process, as a run does, never in the server."""
-    from ducta.intent.spec import load_intent, valid_name
-    from ducta.intent.verify import run_verify
-
+    from ducta_ai.engine.compile import load_intent, valid_name
+    from ducta_ai.intent.verify import run_verify
     from ducta_ai.server.services.data_access import check_can_read_rows
 
     if not valid_name(name):
@@ -227,7 +296,7 @@ async def verify_intent(
     intent, problems, text = await asyncio.to_thread(load_intent, root, name)
     if intent is None or text is None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="; ".join(problems) or f"No intent '{name}'",
         )
     if not _VERIFYING.acquire(blocking=False):
@@ -247,8 +316,7 @@ async def verify_intent(
 
 
 def _write_lock(root: Path, intent: Any, text: str, result: Any) -> None:
-    from ducta.intent.lock import relock_after_verify
-    from ducta.intent.render import refresh_pipeline
+    from ducta_ai.engine.compile import refresh_pipeline, relock_after_verify
 
     # The proof checks the intent's current rules; the pipeline must run them too.
     refresh_pipeline(root, intent)

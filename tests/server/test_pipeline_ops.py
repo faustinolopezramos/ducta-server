@@ -9,8 +9,7 @@ from fastapi.testclient import TestClient
 
 pytest.importorskip("ruamel.yaml")
 
-from ducta.project_store.pipeline_ops import OpError, apply_op, default_alias  # noqa: E402
-
+from ducta_ai.projects.store.pipeline_ops import OpError, apply_op, default_alias  # noqa: E402
 from ducta_ai.server.dependencies import get_current_user  # noqa: E402
 from ducta_ai.server.main import create_app  # noqa: E402
 from ducta_ai.server.models.auth import User  # noqa: E402
@@ -119,7 +118,7 @@ def _post(root, body):
 
 
 def test_add_a_node_with_a_new_dataset_then_undo(root):
-    from ducta.project_store.store import V2ProjectStore
+    from ducta_ai.projects.store.store import V2ProjectStore
 
     etl = root / "pipelines" / "etl.yaml"
     before = etl.read_text()

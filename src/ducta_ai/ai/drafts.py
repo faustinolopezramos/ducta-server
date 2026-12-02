@@ -34,9 +34,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ducta import state
-
 from ducta_ai.ai.errors import AIConfigError, AIConflictError, AINotFoundError
+from ducta_ai.ai.paths import ai_dir
 from ducta_ai.ai.store import read_json, write_json
 
 
@@ -105,8 +104,9 @@ class Draft:
     attempts: List[Attempt] = field(default_factory=list)
     #: The model's last answer as it came, for when the draft is not what was expected.
     raw_answer: str = ""
-    #: ``new``, ``fix``, ``quality`` (a node's checks) or ``docs`` (descriptions).
-    kind: str = "new"
+    #: Its kind (:mod:`ducta_ai.ai.kinds`): ``architect``, ``fix``, ``quality`` (a node's
+    #: checks), ``docs`` (descriptions)…
+    kind: str = "architect"
     #: The pipeline fixed, for a fix; the node's pipeline, for ``quality``.
     pipeline: Optional[str] = None
     #: The node a ``quality`` draft is about.
@@ -128,7 +128,7 @@ class Draft:
     #: Which version of the system prompt made it (:func:`ducta_ai.ai.loop.prompt_version`).
     prompt_version: str = ""
     #: An ``intent`` draft: Ducta's proof of its code against the intent
-    #: (:class:`ducta.intent.verify.VerifyResult` as a dict).
+    #: (:class:`ducta_ai.intent.verify.VerifyResult` as a dict).
     verification: Optional[Dict[str, Any]] = None
 
     @property
@@ -179,7 +179,7 @@ DRAFT_ID = re.compile(r"^[0-9A-Za-z-]{1,64}\Z")
 
 
 def drafts_dir(root: Path) -> Path:
-    return state.ai_dir(root, "drafts")
+    return ai_dir(root, "drafts")
 
 
 def save_draft(root: Path, draft: Draft) -> Path:

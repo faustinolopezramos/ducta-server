@@ -35,14 +35,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ducta import state
 from ducta.fsio import atomic_write_text as _atomic_write_text
+
+from ducta_ai.ai.paths import ai_dir
 
 _ID = re.compile(r"^[0-9A-Za-z-]{1,64}\Z")
 
 
 def agent_dir(root: Path, agent: str) -> Path:
-    return state.ai_dir(root, agent)
+    return ai_dir(root, agent)
 
 
 def now() -> str:

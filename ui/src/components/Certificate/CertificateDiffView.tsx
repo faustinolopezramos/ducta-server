@@ -1,6 +1,7 @@
 import { IconShieldCheck, IconShieldQuestion, IconShieldX } from "@tabler/icons-react";
 import { Panel } from "../ui/Panel";
 import type { CertificateDiffResult } from "../../api/certificatesApi";
+import "./CertificateDiffView.styles.css";
 
 /** Per-output tri-state row: match / mismatch / not comparable — the third
  *  state renders with its own neutral icon and reason, never as a dimmed
@@ -19,10 +20,10 @@ function OutputRow({ row }: { row: CertificateDiffResult["outputs"][number] }) {
     detail = row.in_a && row.in_b ? "Outputs diverge." : `Only present in run ${row.in_a ? "A" : "B"}.`;
   }
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-2) 0", borderBottom: "1px solid var(--border)" }}>
+    <div className="certificate-diff-view__s1">
       {icon}
-      <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-xs)", flex: 1 }}>{row.key}</span>
-      <span style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }} title={detail}>
+      <span className="certificate-diff-view__s2">{row.key}</span>
+      <span className="certificate-diff-view__s3" title={detail}>
         {label}
       </span>
     </div>
@@ -53,7 +54,7 @@ export function CertificateDiffView({ diff, labelA = "This certificate", labelB 
 
   return (
     <Panel title={`Comparison: ${labelA} vs. ${labelB}`} description={summary}>
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
+      <div className="certificate-diff-view__s4">
         <div>Pipeline: {diff.pipeline_match ? "match" : `${diff.pipeline_a} → ${diff.pipeline_b}`}</div>
         <div>Environment: {diff.environment_match ? "match" : "differs"}</div>
         <div>Status: {diff.status_match ? "match" : `${diff.status_a} → ${diff.status_b}`}</div>
@@ -65,7 +66,7 @@ export function CertificateDiffView({ diff, labelA = "This certificate", labelB 
         ))}
       </div>
       {diff.outputs.length > 0 && (
-        <div style={{ marginTop: "var(--space-4)" }}>
+        <div className="certificate-diff-view__s5">
           {diff.outputs.map((row) => (
             <OutputRow key={row.key} row={row} />
           ))}

@@ -25,6 +25,9 @@
 # pipelines run as the container's user and could rewrite that file (roles included),
 # so the server refuses SQLite with accounts in production. In .env:
 #   AUTH_ENABLED=true  JWT_SECRET_KEY=<long random>  DUCTA_ADMIN_PASSWORD=<yours>
+#   DUCTA_SECRETS_KEY=<Fernet key>   # encrypts the passwords of connected databases;
+#     python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+#     rotate: DUCTA_SECRETS_KEY=<new>,<old>, `ducta-ai server rotate-secrets`, then <new>
 #   POSTGRES_PASSWORD=<yours>
 #   DATABASE_URL=postgresql+asyncpg://ducta:<POSTGRES_PASSWORD>@postgres:5432/ducta
 # and start with:  docker compose --profile accounts up --build
@@ -57,6 +60,12 @@ services:
       # set empty to disable.
       - DATABASE_URL=${DATABASE_URL:-sqlite+aiosqlite:////ducta/data/ducta.db}
       - LAKE_BASE_PATH=/ducta/data/lake
+      # Encrypts the credentials of connected databases (Sources). Required with accounts
+      # on: without it, a database with a password cannot be added.
+      - DUCTA_SECRETS_KEY=${DUCTA_SECRETS_KEY:-}
+      # `deny`: Sources never connect to loopback or private addresses (a shared server
+      # then cannot reach, or probe, its own network). Cloud metadata is always refused.
+      - DUCTA_CONNECT_PRIVATE_NETWORKS=${DUCTA_CONNECT_PRIVATE_NETWORKS:-allow}
     volumes:
       - ducta-data:/ducta/data
     restart: unless-stopped

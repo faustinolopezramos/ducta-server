@@ -50,14 +50,17 @@ class Settings:
         """The project's settings, or ``None`` when it does not load."""
         from ducta.setting.project.loader import ProjectConfigError, validate_project
 
+        from ducta_ai.project_sections import sections_of
+
         try:
             project = validate_project(root).project
-        except ProjectConfigError:
+            sentinel = sections_of(project).sentinel
+        except (ProjectConfigError, ValueError):
             return None
-        from ducta.project_store.governance import with_floor
+        from ducta_ai.engine.edit import with_floor
 
         # The floor too: a project file cannot unprotect what the server protects.
-        return cls(project.sentinel, with_floor(list(project.governance.protected_environments)))
+        return cls(sentinel, with_floor(list(project.governance.protected_environments)))
 
 
 def paused_path(root: Path) -> Path:
@@ -89,7 +92,7 @@ def may_act(root: Path, settings: Settings, env: str, pipeline: str) -> Tuple[bo
     policy = settings.policy
     if not policy.enabled:
         return False, "sentinel.enabled is false"
-    from ducta.project_store.governance import is_protected
+    from ducta_ai.engine.edit import is_protected
 
     if is_protected(env, protected=settings.protected):
         return False, f"{env} is a protected environment: Sentinel only observes and proposes there"

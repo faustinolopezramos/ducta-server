@@ -94,9 +94,8 @@ def test_source_info_lists_a_toml_or_json_projects_files(tmp_path, fmt, monkeypa
 
 @pytest.mark.parametrize("fmt", ["toml", "json"])
 def test_the_web_app_refuses_to_edit_a_toml_or_json_project(tmp_path, fmt):
-    from ducta.project_store.errors import ValidationError
-    from ducta.project_store.store import V2ProjectStore
-
+    from ducta_ai.projects.store.errors import ValidationError
+    from ducta_ai.projects.store.store import V2ProjectStore
     from ducta_ai.server.repositories.project_repository import ProjectRepository
 
     root = _project(tmp_path, fmt)

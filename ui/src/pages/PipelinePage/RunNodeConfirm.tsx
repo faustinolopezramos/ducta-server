@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import "./RunNodeConfirm.styles.css";
 
 const escapeId = (id: string) => id.replace(/["\\]/g, "\\$&");
 
@@ -66,10 +67,10 @@ export function RunNodeConfirm({
   return (
     <div
       ref={boxRef}
-      className="run-node-confirm"
+      className="run-node-confirm run-node-confirm__s1"
       role="dialog"
       aria-label={`Run ${nodeName} in ${env}?`}
-      style={{ visibility: "hidden" }}
+
     >
       <p>
         Run <strong>{nodeName}</strong> in <span className="run-node-confirm__env">{env}</span>? It reads its

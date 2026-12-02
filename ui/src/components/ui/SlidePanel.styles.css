@@ -1,0 +1,70 @@
+/* SlidePanel: the styles that were inline objects, on design tokens. */
+
+.slide-panel__s1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.slide-panel__s2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.slide-panel__s3 {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: var(--text-lg);
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  font-family: var(--font-mono);
+}
+
+.slide-panel__s4 {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* SlidePanel: the styles that were inline objects, on design tokens. */
+
+.slide-panel__s5 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid none;
+  gap: 8px;
+}
+
+/* SlidePanel: the styles that were inline objects, on design tokens. */
+
+.slide-panel__s6 {
+  position: fixed;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--bg);
+  border-left: 1px solid none;
+  display: flex;
+  flex-direction: column;
+  z-index: var(--z-drawer);
+  animation: slideInRight 0.2s ease-out;
+  outline: none;
+}
+
+.slide-panel__s7 {
+  position: fixed;
+  inset: 0;
+}
+
+.slide-panel__panel { box-shadow: var(--shadow-lg); }
+.slide-panel__scrim { background: var(--overlay-dark); z-index: calc(var(--z-drawer) - 1); }

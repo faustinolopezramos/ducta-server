@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import List
 
 import pytest
-from ducta.runs import certificates as run_certificates
+
+from ducta_ai.trust import certificates as run_certificates
 
 
 @pytest.fixture

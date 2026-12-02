@@ -70,8 +70,11 @@ def test_the_policy_is_read_even_when_the_project_does_not_validate(tmp_path):
 def test_the_ai_block_is_part_of_the_project_schema(tmp_path):
     from ducta.setting.project.loader import validate_project
 
+    from ducta_ai.project_sections import sections_of
+
+    # Ducta keeps the block (it ignores it); ducta-ai reads it.
     root = _with_ai(_project(tmp_path), "ai: {enabled: true, remote: false}\n")
-    assert validate_project(root).project.ai.remote is False
+    assert sections_of(validate_project(root)).ai.remote is False
 
 
 def test_sentinel_notes_a_project_that_turns_ai_off(tmp_path):

@@ -395,12 +395,10 @@ class ExecutionErrorsResponse(BaseModel):
 
     execution_id: str
     error_count: int
-    warning_count: int
     has_critical_errors: bool = Field(
         default=False, description="True when any error is permanent (needs manual intervention)"
     )
     errors: List[ExecutionErrorDetail] = Field(default_factory=list)
-    warnings: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class StreamingNodeStatus(BaseModel):

@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any, Dict
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from ducta_ai.project_sections import sections_of
 from ducta_ai.server.dependencies import (
     WorkspaceManagerDep,
     require_permission,
@@ -54,7 +55,7 @@ router = APIRouter()
 async def get_alert_rules(project_id: str, svc: ProjectServiceDep) -> Dict[str, Any]:
     import os
 
-    rules = svc.store(project_id).project().project.alerts
+    rules = sections_of(svc.store(project_id).project()).alerts
     out = []
     for rule in rules:
         channels = []
@@ -85,9 +86,9 @@ class AlertTestRequest(BaseModel):
 async def test_alert_rule(
     project_id: str, body: AlertTestRequest, svc: ProjectServiceDep
 ) -> Dict[str, Any]:
-    from ducta.runs.alerts import AlertEvent, deliver
+    from ducta_ai.runs.alerts import AlertEvent, deliver
 
-    rules = svc.store(project_id).project().project.alerts
+    rules = sections_of(svc.store(project_id).project()).alerts
     if body.rule >= len(rules):
         raise HTTPException(status_code=404, detail=f"There is no alert rule #{body.rule}")
     rule = rules[body.rule]

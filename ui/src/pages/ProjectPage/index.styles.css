@@ -1,0 +1,5 @@
+/* ProjectPage: the styles that were inline objects, on design tokens. */
+
+.project-page__s1.project-page__s1 {
+  margin-top: var(--space-6, 24px);
+}

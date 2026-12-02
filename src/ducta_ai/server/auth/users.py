@@ -85,11 +85,6 @@ class UserStore:
             stored = self._by_id.get(user_id)
         return stored.user if stored else None
 
-    async def get_by_username(self, username: str) -> Optional[User]:
-        with self._store_lock:
-            stored = self._by_username.get(username.lower())
-        return stored.user if stored else None
-
     async def authenticate(self, username: str, password: str) -> Optional[User]:
         """Return the User if credentials are valid, otherwise None."""
         with self._store_lock:

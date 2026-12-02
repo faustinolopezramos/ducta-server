@@ -1,0 +1,11 @@
+/* RelationshipsTab: the styles that were inline objects, on design tokens. */
+
+.relationships-tab__s1.relationships-tab__s1 {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+.relationships-tab__s2.relationships-tab__s2 {
+  font-size: var(--text-base);
+  color: var(--text);
+}

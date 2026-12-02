@@ -11,8 +11,8 @@ unknown keys (the YAML editor round-trip must be lossless).
 from __future__ import annotations
 
 import pytest
-from ducta.project_store.errors import ConfigValidationError
 
+from ducta_ai.projects.store.errors import ConfigValidationError
 from ducta_ai.server.models.spec import (
     NodeSpec,
     PipelineSpec,

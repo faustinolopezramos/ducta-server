@@ -1,0 +1,129 @@
+/* ConnectionModal: the styles that were inline objects, on design tokens. */
+
+.pipeline-connection-modal__s1 {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.pipeline-connection-modal__s2 {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.pipeline-connection-modal__s3 {
+  display: flex;
+  flex-direction: column;
+}
+
+.pipeline-connection-modal__s4 {
+  font-size: var(--text-2xs);
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.pipeline-connection-modal__s5 {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pipeline-connection-modal__s6 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+}
+
+.pipeline-connection-modal__s7 {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.pipeline-connection-modal__s8 {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.pipeline-connection-modal__s9 {
+  font-size: var(--text-2xs);
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+}
+
+.pipeline-connection-modal__s10 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pipeline-connection-modal__s11 {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pipeline-connection-modal__s12 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.pipeline-connection-modal__s13 {
+  font-family: var(--font-mono);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: var(--text-xs);
+  outline: none;
+}
+
+.pipeline-connection-modal__s14 {
+  font-size: var(--text-2xs);
+  color: var(--text-dim);
+}
+
+.pipeline-connection-modal__s15 {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* ConnectionModal: the styles that were inline objects, on design tokens. */
+
+.pipeline-connection-modal__s16 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  font-size: var(--text-xs);
+}
+
+.pipeline-connection-modal__s17 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+}
+
+.pipeline-connection-modal__hint { background: var(--surface); }

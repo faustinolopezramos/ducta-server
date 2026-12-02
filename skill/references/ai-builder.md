@@ -73,7 +73,7 @@ is told that pipeline type's format.
 Drafts are kept in `.ducta/ai/drafts/`. `ai new` drafts an intent (kind `intent_spec`):
 the intent file and, for a new output, its catalog entry (description; format from the
 defaults) — never code. Its examples were proposed by the model: have the user check
-every row before `ducta compile`, since the code is proved against them. An older `new`
+every row before `ducta-ai compile`, since the code is proved against them. An older `new`
 draft (pipeline + code) only adds (one pipeline file, new modules, new catalog entries); a `fix` may rewrite that pipeline's file, the modules
 its nodes run (stream transforms' modules included) and the catalog entries of the datasets
 the pipeline writes — never an entry it only reads; an `extend` only adds to them — Ducta refuses (also at `apply`, even

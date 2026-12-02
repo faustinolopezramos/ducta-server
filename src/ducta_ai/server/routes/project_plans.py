@@ -206,8 +206,9 @@ async def ml_plan_project_pipeline(
     svc: ProjectServiceDep,
     env: str = "base",
 ) -> MLPlanResponse:
-    from ducta.setting.project.inspect import ml_plan
     from ducta.setting.project.loader import ProjectConfigError
+
+    from ducta_ai.engine.edit import ml_plan
 
     svc.get_pipeline(project_id, name)  # 404 for an unknown project or pipeline
     with http_error_on(400):

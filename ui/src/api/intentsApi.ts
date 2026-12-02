@@ -138,3 +138,15 @@ export const useVerifyIntent = (projectId: string) => {
     onSettled: () => qc.invalidateQueries({ queryKey: qk.intents.list(projectId) }),
   });
 };
+
+/** Write a new intent file; the server checks its shape first and never replaces one. */
+export const useCreateIntent = (projectId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ name, text }: { name: string; text: string }) => {
+      const { data } = await executionClient.post(`/projects/${projectId}/intents`, { name, text });
+      return data as IntentSummary;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.intents.list(projectId) }),
+  });
+};

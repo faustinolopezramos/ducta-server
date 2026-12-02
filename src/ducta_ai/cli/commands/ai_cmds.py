@@ -29,10 +29,10 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from ducta.console.core import ExitCode
 from loguru import logger  # type: ignore
 
 from ducta_ai.ai.errors import AIConfigError, AIError
+from ducta_ai.engine.run import ExitCode
 
 
 def _console():
@@ -42,7 +42,7 @@ def _console():
 
 
 def _project_root(parsed_args) -> Path:
-    from ducta.setting.project.context import find_nearest_project
+    from ducta_ai.engine.edit import find_nearest_project
 
     # At or above, as every other command finds its project: from a project's
     # subfolder this used to fail with "No Ducta project".
@@ -229,9 +229,9 @@ class AICommands:
 
     @staticmethod
     def new(parsed_args) -> int:
-        # An intent, not code (ADR-0002): a person checks its examples, then
-        # `ducta compile` writes the code against them.
-        from ducta_ai.ai.intent.draft import draft_intent
+        # An intent, not code (Ducta's ADR 0002): a person checks its examples, then
+        # `ducta-ai compile` writes the code against them.
+        from ducta_ai.intent.draft import draft_intent
 
         return AICommands._draft(
             parsed_args,
@@ -345,12 +345,12 @@ class AICommands:
 
     @staticmethod
     def explain(parsed_args) -> int:
-        from ducta.runs.diagnosis import diagnose
         from rich.markdown import Markdown
 
         from ducta_ai.ai.config import load_config
         from ducta_ai.ai.explain import explain_failure
         from ducta_ai.ai.providers import make_provider
+        from ducta_ai.runs.diagnosis import diagnose
 
         source = parsed_args.error_file
         try:
@@ -785,7 +785,7 @@ class AICommands:
         written = apply_draft(root, draft, force=force)
         console.print(f"[green]✓[/] Wrote {', '.join(written)}. Nothing was committed or run.")
         if draft.kind == "intent_spec":
-            from ducta_ai.ai.intent.draft import next_step
+            from ducta_ai.intent.draft import next_step
 
             console.print(f"  Next: {next_step(draft)}", highlight=False)
         else:
@@ -900,7 +900,3 @@ class _null:
 
     def __exit__(self, *exc: Any) -> Optional[bool]:
         return None
-
-
-def handle_ai(parsed_args) -> int:
-    return AICommands.handle(parsed_args)

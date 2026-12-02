@@ -8,15 +8,19 @@ export type CertificateListItem = Execution & { project_id?: string };
 
 export const certificateColumns = (
   projectName: (id: string | null | undefined) => string = (id) => id ?? "—",
+  { showProject = true }: { showProject?: boolean } = {},
 ): DataTableColumn<CertificateListItem>[] => [
   {
     key: "status",
     header: "Status",
     sortable: true,
-    cell: (ex) => <StatusBadge status={ex.status} size="sm" />,
+    cell: (ex) => <StatusBadge status={ex.status} size="sm" variant={ex.status === "success" ? "dot" : "subtle"} />,
   },
-  { key: "pipeline_name", header: "Pipeline", mono: true, sortable: true },
-  { key: "project_id", header: "Project", sortable: true, cell: (ex) => projectName(ex.project_id) },
+  { key: "pipeline_name", header: "Pipeline", sortable: true },
+  // Inside a project every row is that project's: the column only repeats it.
+  ...(showProject
+    ? [{ key: "project_id", header: "Project", sortable: true, cell: (ex: CertificateListItem) => projectName(ex.project_id) }]
+    : []),
   { key: "env", header: "Env", mono: true, sortable: true },
   { key: "started_at", header: "Started", sortable: true, cell: (ex) => formatDate(ex.started_at) },
   {

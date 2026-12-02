@@ -30,6 +30,10 @@ def _tables(path):
         return {row[0] for row in conn.execute("select name from sqlite_master where type='table'")}
 
 
+#: The newest migration (CONNECT's ``sources`` table).
+HEAD = "0011"
+
+
 def _version(path):
     with sqlite3.connect(path) as conn:
         return conn.execute("select version_num from alembic_version").fetchall()
@@ -106,11 +110,21 @@ def test_a_database_left_by_ducta_0_2_0_is_restamped_not_refused(tmp_path, old):
         conn.execute(
             "insert into users (id, username, email, password_hash) values ('admin', 'admin', 'a@b.c', 'x')"
         )
+        # 0.2.0 had 0001's schema only (no 0005 sources, 0006 UNDERSTAND, 0007 analyst,
+        # 0008 agents, 0009 project roles)
+        for table in ("sources", "semantic_revisions", "semantic_objects", "relationships",
+                      "dataset_profiles", "analyst_messages", "analyst_conversations",
+                      "analyst_audit", "agent_tasks", "agent_artifacts", "agent_decisions",
+                      "agent_goals", "project_members", "connection_grants",
+                      "connection_credentials", "connections", "source_access_log",
+                      "tile_snapshots", "dashboards", "data_products"):  # fmt: skip
+            conn.execute(f"drop table {table}")
     _stamp(db, old)
 
     _migrate(db)  # used to raise "migrated by a newer Ducta (migration 0004)"
 
-    assert _version(db) == [("0001",)]
+    assert _version(db) == [(HEAD,)]  # restamped to 0001, then upgraded
+    assert {"sources", "dataset_profiles", "semantic_revisions"} <= set(_tables(db))
     with sqlite3.connect(db) as conn:
         assert conn.execute("select username from users").fetchall() == [("admin",)]
     backup = tmp_path / f"from_0_2_0.db.bak-{old}"
@@ -118,5 +132,53 @@ def test_a_database_left_by_ducta_0_2_0_is_restamped_not_refused(tmp_path, old):
     assert len(list(tmp_path.glob("*.bak-*"))) == 1  # once, not again for the new mark
 
     _migrate(db)  # and the next start is the ordinary no-op
-    assert _version(db) == [("0001",)]
+    assert _version(db) == [(HEAD,)]
     assert len(list(tmp_path.glob("*.bak-*"))) == 1
+
+
+def test_existing_database_sources_become_personal_connections(tmp_path):
+    """0010 (ADR 0003): a project's database source becomes its owner's personal
+    connection; the secret moves to credential version 1; the slug, so the catalog, stays."""
+    from pathlib import Path
+
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine
+
+    import ducta_ai.server.db.migrate as migrate_module
+
+    db = tmp_path / "old.db"
+    cfg = Config()
+    cfg.set_main_option(
+        "script_location", str(Path(migrate_module.__file__).resolve().parent / "migrations")
+    )
+    engine = create_engine(f"sqlite:///{db}")
+    with engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db}")
+        command.upgrade(cfg, "0009")
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "insert into sources (id, project_id, name, slug, kind, owner_id, owner_name, status, config, secret, metadata) "
+            "values ('s1', 'p', 'ERP', 'erp', 'postgresql', 'u1', 'ana', 'ready', '{\"host\": \"db\"}', 'gAAAA-cipher', '{}')"
+        )
+        conn.execute(
+            "insert into sources (id, project_id, name, slug, kind, status, config, metadata) "
+            "values ('s2', 'p', 'Sheet', 'sheet', 'file', 'ready', '{}', '{}')"
+        )
+    with engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "0010")
+    with sqlite3.connect(db) as conn:
+        (cid, secret, scope) = conn.execute(
+            "select connection_id, secret, scope from sources where id = 's1'"
+        ).fetchone()
+        assert cid and secret is None and scope == "{}"
+        assert conn.execute(
+            "select scope, owner_name, kind from connections where id = ?", (cid,)
+        ).fetchone() == ("personal", "ana", "postgresql")
+        assert conn.execute("select version, ciphertext, status from connection_credentials where connection_id = ?",
+                            (cid,)).fetchone() == (1, "gAAAA-cipher", "active")  # fmt: skip
+        assert conn.execute("select connection_id from sources where id = 's2'").fetchone() == (
+            None,
+        )

@@ -36,6 +36,7 @@ import {
 import { GROUP_PREFIX } from "./canvasGroups";
 import { ZoomReporter } from "./canvasZoom";
 import type { CanvasDataset, CanvasSelection, DagCanvasItem, StreamNodeBadge } from "./types";
+import "./DagCanvas.styles.css";
 
 export type { DagCanvasItem } from "./types";
 // Re-exported from its new home in utils/ so existing imports keep resolving.
@@ -150,7 +151,7 @@ function bandGutter(strata: Strata | null | undefined): number {
   const chars = Math.max(...strata.bands.map((b) => (b.layer ? b.layer.length + 1 : 0) + b.pipeline.length));
   return Math.min(300, Math.round(chars * 7 + 44));
 }
-const NODE_WIDTH = 208;
+const NODE_WIDTH = 240; // = .node-card width in pipeline-canvas.css
 /** The card is a single line now; React Flow's measurement replaces this. */
 const NODE_HEIGHT_ESTIMATE = 42;
 const CANVAS_PADDING = 56;
@@ -873,9 +874,9 @@ function DagCanvasInner({
   return (
     <div
       ref={rootRef}
-      className="dag-canvas-root"
+      className="dag-canvas-root dag-canvas__s1"
       data-orientation={orientation}
-      style={{ width: "100%", height: "100%" }}
+
     >
       <ReactFlow
         nodes={rfNodes}

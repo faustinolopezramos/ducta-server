@@ -512,20 +512,21 @@ export function NodeFocus({
               {onRunSample && (
                 <PermittedButton
                   permission="pipeline.execute"
-                  variant="secondary"
+                  variant="ghost"
                   size="sm"
+                  iconOnly
                   onClick={onRunSample}
-                  leftIcon={<IconFlask size={14} />}
-                  title="Run on the first 100 rows of each input; outputs go to .ducta/scratch"
+                  aria-label="Run on a sample"
+                  title="Run on a sample: the first 100 rows of each input; outputs go to .ducta/scratch"
                 >
-                  Sample
+                  <IconFlask size={15} aria-hidden="true" />
                 </PermittedButton>
               )}
             </>
           )}
           {codeData?.code && (
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
               onClick={() => onEditCode(codeData.code)}
               leftIcon={<IconEdit size={14} />}

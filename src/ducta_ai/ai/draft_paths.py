@@ -34,11 +34,11 @@ from pathlib import Path, PurePosixPath
 from typing import FrozenSet, List, Optional, Set
 
 import yaml  # type: ignore[import-untyped]
-from ducta.project_store.code_index import RUN_REFERENCE, code_folder
 from ducta.setting.project.loader import PIPELINES_DIR
 
 from ducta_ai.ai.context import SKIP_DIRS
 from ducta_ai.ai.loop import NEW, REWRITE, ParsedAnswer, Scope
+from ducta_ai.engine.edit import RUN_REFERENCE, code_folder
 
 #: Python runs these on its own (pytest, site, packaging): a draft never adds one.
 _AUTO_RUN = {"conftest.py", "sitecustomize.py", "usercustomize.py", "setup.py", "noxfile.py"}
@@ -147,7 +147,7 @@ def modules_run_by(root: Path, pipeline_text: str) -> Set[str]:
     The modules of its ``run:`` references, and of its streams' transforms
     (``stream.transform.module``), which hold a stream node's code.
     """
-    from ducta.project_store.code_index import module_file
+    from ducta_ai.engine.edit import module_file
 
     modules = set(RUN_REFERENCE.findall(pipeline_text)) | _transform_modules(pipeline_text)
     return {

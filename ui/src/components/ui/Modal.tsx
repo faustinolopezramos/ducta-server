@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { IconX } from "@tabler/icons-react";
 import { useDialogA11y } from "../../hooks/useDialogA11y";
 import "./Modal.css";
+import "./Modal.styles.css";
 
 interface ModalProps {
   open?: boolean;
@@ -66,7 +67,7 @@ export function Modal({
     // own. `role="presentation"` says it is scenery, not a control.
     <div className="modal-overlay" role="presentation" onClick={handleBackdropClick}>
       <div
-        className="modal"
+        className="modal modal__s1"
         ref={modalRef}
         id={dialogId}
         tabIndex={-1}
@@ -74,7 +75,7 @@ export function Modal({
         aria-describedby={ariaDescribedBy}
         aria-modal="true"
         role="dialog"
-        style={{ maxWidth: width, outline: "none" }}
+        style={{ maxWidth: width }}
       >
         <div className="modal-header">
           <h2 id={`${dialogId}-title`} className="modal-title">

@@ -126,7 +126,7 @@ def _check_may_run(user: Any, env: str, source_path: Any, project_id: Optional[s
 async def _owned_schedule(schedule_id: str, source_path: Any, user: Any) -> Any:
     """The schedule, if *user* made it or may run protected environments (operator, admin);
     404 when it does not exist here, 403 when it is someone else's."""
-    from ducta.project_store.governance import PROTECTED_PERMISSION
+    from ducta_ai.server.models.auth import PROTECTED_PERMISSION
 
     sched = await get_cron_scheduler().get_schedule(schedule_id, str(source_path))
     if sched is None:

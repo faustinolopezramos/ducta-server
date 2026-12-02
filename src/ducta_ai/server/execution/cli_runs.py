@@ -81,7 +81,7 @@ def _runs_dirs(project_dir: Path) -> List[Tuple[Optional[str], Path]]:
         cached = _dirs_cache.get(key)
         if cached and now - cached[0] < _DIRS_TTL_SECONDS:
             return cached[1]
-    from ducta.runs.certificates import candidate_runs_dirs
+    from ducta_ai.engine.audit import candidate_runs_dirs
 
     try:
         dirs = candidate_runs_dirs(project_dir, None)

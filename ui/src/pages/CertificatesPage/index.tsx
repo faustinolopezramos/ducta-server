@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { IconFileCertificate, IconSearch, IconX } from "@tabler/icons-react";
 import { PageContainer } from "../../components/ui/PageContainer";
 import { PageHeader } from "../../components/ui/PageHeader";
+import type { SectionHeader } from "../../components/App/SectionTabs";
 import { DataTable } from "../../components/ui/DataTable";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useExecutionList } from "../../api/queries";
@@ -21,7 +22,7 @@ const FETCH_LIMIT = 200;
  * `certificate_run_id` + `project_id`) rather than a separate aggregation —
  * filtered down to runs that actually emitted one.
  */
-export function CertificatesPage({ projectId }: { projectId?: string } = {}) {
+export function CertificatesPage({ projectId, header }: { projectId?: string; header?: SectionHeader } = {}) {
   const navigate = useNavigate();
   const projectName = useProjectName();
   const { data, isLoading, error } = useExecutionList({ limit: FETCH_LIMIT });
@@ -53,12 +54,9 @@ export function CertificatesPage({ projectId }: { projectId?: string } = {}) {
   return (
     <PageContainer>
       <PageHeader
-        title="Certificates"
-        description={
-          projectId
-            ? "This project's runs, each with its proof: what ran, against which data, with what result."
-            : "The proof artifact every terminating run emits — what ran, against which data, with what result."
-        }
+        title={header?.title ?? "Certificates"}
+        description={header ? header.description : "The proof every finished run emits: what ran, against which data, with what result."}
+        tabs={header?.tabs}
       />
 
       <div className="run-filters" role="search" aria-label="Filter certificates">
@@ -104,7 +102,7 @@ export function CertificatesPage({ projectId }: { projectId?: string } = {}) {
       </div>
 
       <DataTable<CertificateListItem>
-        columns={certificateColumns(projectName)}
+        columns={certificateColumns(projectName, { showProject: !projectId })}
         rows={rows}
         rowKey={(ex) => ex.certificate_run_id!}
         minWidth={720}

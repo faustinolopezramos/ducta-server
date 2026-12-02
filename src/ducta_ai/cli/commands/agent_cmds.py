@@ -29,11 +29,11 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List
 
-from ducta.console.core import ExitCode
 from rich.markup import escape
 
 from ducta_ai.ai.errors import AIConfigError
 from ducta_ai.cli.commands.ai_cmds import AICommands, _console, _project_root
+from ducta_ai.engine.run import ExitCode
 
 
 def _json(parsed_args) -> bool:
@@ -333,10 +333,9 @@ class SentinelCommands:
 
     @staticmethod
     def triage(parsed_args) -> int:
-        from ducta.runs.certificates import certificates
-
         from ducta_ai.ai.agents.sentinel import policy as gate
         from ducta_ai.ai.agents.sentinel.triage import decide, diagnosis_of, event_from_certificate
+        from ducta_ai.engine.audit import certificates
 
         root = _project_root(parsed_args)
         found = next(

@@ -15,7 +15,7 @@ UI = Path(__file__).resolve().parents[2] / "ui" / "src" / "api" / "aiApi.ts"
 
 
 def test_every_draft_kind_the_web_app_knows_has_its_rules():
-    union = re.search(r'kind: ("new"[^;]+);', UI.read_text(encoding="utf-8"))
+    union = re.search(r'kind: ("fix"[^;]+);', UI.read_text(encoding="utf-8"))
     assert union, "AIDraftSummary.kind not found in aiApi.ts"
     assert set(re.findall(r'"(\w+)"', union.group(1))) == set(KINDS)
 

@@ -20,7 +20,8 @@ import {
 import { useUIStore } from "../../store/uiStore";
 import { useLogsStore } from "../../store/logsStore";
 import { useChangesPanel } from "../Git/changesStore";
-import { projectIdFromPath, routes, type ProjectSection } from "../../utils/routes";
+import { projectIdFromPath } from "../../utils/routes";
+import { navSections } from "../Sidebar/Sidebar";
 import { KeyHint } from "../ui/KeyHint";
 import { buildCommandIndex, searchCommands, type CommandEntry, type CommandKind } from "./commandIndex";
 import { useCommandMenu } from "./commandStore";
@@ -36,24 +37,10 @@ const ICON: Record<CommandKind, typeof IconBolt> = {
   run: IconPlayerPlay,
 };
 
-// Named as the rail names them: Schedules live under Runs, Connections under Settings.
-const SECTIONS: [ProjectSection, string][] = [
-  ["pipelines", "Pipelines"],
-  ["code", "Code"],
-  ["runs", "Runs"],
-  ["schedules", "Runs › Schedules"],
-  ["reliability", "Runs › Reliability"],
-  ["quality", "Quality"],
-  ["models", "Models"],
-  ["settings", "Settings"],
-  ["connections", "Settings › Connections"],
-];
-
 /** Workspace-wide pages, reachable from any project. */
 const WORKSPACE_PAGES: [string, string][] = [
   ["/projects", "Projects"],
   ["/workspace/executions", "All runs"],
-  ["/workspace/certificates", "Certificates"],
   ["/workspace/git", "Git"],
 ];
 
@@ -88,14 +75,17 @@ function Menu({ initial, kinds, onClose }: { initial: string; kinds: CommandKind
   const entries = useMemo(() => {
     const commands: CommandEntry[] = [
       ...(projectId
-        ? SECTIONS.map(([section, label]): CommandEntry => ({
+        ? navSections(projectId).map(({ label, path }): CommandEntry => ({
             kind: "command",
-            id: `go:${section}`,
+            id: `go:${path}`,
             label: `Go to ${label}`,
-            to: routes.section(projectId, section),
+            to: path,
           }))
         : []),
-      ...WORKSPACE_PAGES.map(([to, label]): CommandEntry => ({ kind: "command", id: `go:${to}`, label: `Go to ${label}`, to })),
+      // Workspace pages the rail does not already list (Projects and Git are in both).
+      ...WORKSPACE_PAGES.filter(([to]) => !projectId || !navSections(projectId).some((n) => n.path === to)).map(
+        ([to, label]): CommandEntry => ({ kind: "command", id: `go:${to}`, label: `Go to ${label}`, to }),
+      ),
       { kind: "command", id: "cmd:explorer", label: "Toggle explorer", hint: "mod+b", run: toggleExplorer },
       {
         kind: "command",

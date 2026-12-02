@@ -3,6 +3,7 @@ import { IconPlus, IconX, IconCheck } from "@tabler/icons-react";
 import { Button } from "../../ui/Button";
 import { DatasetRef, type DatasetRefItem } from "./parts";
 import { aliasFor } from "../../../pages/PipelinePage/canvasEdits";
+import "./NodeIOManager.styles.css";
 
 interface NodeInputsSectionProps {
   inputs: DatasetRefItem[];
@@ -127,18 +128,11 @@ export function NodeInputsSection({
         {inputs.length > 0 ? (
           inputs.map((io) => (
             <div key={io.id ?? io.name} className="focus-io-editable">
-              <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
+              <div className="node-i-o-manager__s1">
                 <DatasetRef item={io} onSelect={onSelectDataset} />
                 {io.alias && (
                   <span
-                    style={{
-                      fontSize: "10px",
-                      color: "var(--text-dim)",
-                      fontFamily: "var(--font-mono)",
-                      paddingLeft: "16px",
-                      marginTop: "-2px",
-                      marginBottom: "2px",
-                    }}
+                    className="node-i-o-manager__s2"
                   >
                     param: <code>{io.alias}</code>
                   </span>

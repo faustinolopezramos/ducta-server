@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import client from "../client";
-import { toastStore } from "../../hooks/useModalStack";
 import { defaultOnError } from "./errors";
 import { qk } from "../queryKeys";
 
@@ -13,13 +12,6 @@ interface SourceSelectPayload {
 interface SetGitConfigPayload {
   name: string;
   email: string;
-}
-
-interface SaveConfigPayload {
-  env: string;
-  name: string;
-  content: Record<string, unknown>;
-  expected_commit_sha?: string;
 }
 
 // ── Source Mutations ──────────────────────────────────────────────────────────
@@ -56,37 +48,6 @@ export const useSetGitConfig = () => {
   });
 };
 
-/**
- * PUT /configs/{env}/{name}
- * Saves updated content for a single config file.
- */
-export const useSaveConfig = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ env, name, content, expected_commit_sha }: SaveConfigPayload) =>
-      client.put(`/configs/${env}/${name}`, { content, expected_commit_sha }).then((r) => r.data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: qk.configs.all() });
-      queryClient.invalidateQueries({ queryKey: qk.git.all() });
-      // Saved, not committed — the status bar counts it until it is.
-      toastStore.getState().show("Config saved", "success");
-    },
-    onError: defaultOnError,
-  });
-};
-
-/**
- * POST /configs/validate?env=
- * Validates the workspace configs for an environment against the ducta schemas.
- * Returns { valid, env, errors, warnings }.
- */
-export const useValidateConfig = () =>
-  useMutation({
-    mutationFn: (env: string = "base") =>
-      client.post("/configs/validate", null, { params: { env } }).then((r) => r.data),
-    onError: defaultOnError,
-  });
-
 // ── Workspace File Mutations ──────────────────────────────────────────────────
 
 /**
@@ -117,18 +78,3 @@ export const useWriteWorkspaceFile = () => {
   });
 };
 
-/**
- * DELETE /workspace/files?path=
- * Deletes a file from the workspace.
- */
-export const useDeleteWorkspaceFile = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (path: string) =>
-      client.delete("/workspace/files", { params: { path } }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: qk.files.all() });
-    },
-    onError: defaultOnError,
-  });
-};

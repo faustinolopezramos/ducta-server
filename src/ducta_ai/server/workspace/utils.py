@@ -27,7 +27,7 @@ CONFIG_EXTENSIONS = (".yaml", ".yml", ".json", ".toml")
 
 def resolve_module_path(workspace_root: Path, module_dotted: str) -> Path:
     """Convert a dotted module path to a ``.py`` file path inside *workspace_root*."""
-    from ducta.project_store.fileops import safe_path
+    from ducta_ai.server.utils.paths import safe_path
 
     parts = module_dotted.split(".")
     relative = Path(*parts).with_suffix(".py")

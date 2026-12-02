@@ -1,5 +1,6 @@
-import { colors, styles } from "../../theme/tokens";
+import { colors } from "../../theme/tokens";
 import { Button } from "../ui";
+import "./SyntaxErrorDisplay.styles.css";
 
 type SyntaxLevel = 'error' | 'warning' | 'info';
 
@@ -34,58 +35,33 @@ export function SyntaxErrorDisplay({ errors, onDismiss }: SyntaxErrorDisplayProp
 
   return (
     <div
-      style={{
-        borderBottom: `1px solid ${colors.border}`,
-        background: colors.surface,
-        flexShrink: 0,
-      }}
-    >
+      className="syntax-error-display__s4"
+      >
       {/* Header */}
       <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "8px 16px",
-          borderBottom: `1px solid ${colors.border}`,
-        }}
-      >
-        <span
-          style={{
-            ...styles.fontSans,
-            fontSize: "var(--text-xs)",
-            fontWeight: 600,
-            color: errorCount ? colors.red : colors.warningStrong,
-            textTransform: "uppercase",
-            letterSpacing: "0.06em",
-          }}
+        className="syntax-error-display__s5"
         >
+        <span
+          className="syntax-error-display__s6" style={{ color: errorCount ? colors.red : colors.warningStrong }}
+          >
           {summaryParts.join("  ·  ")}
         </span>
         {onDismiss && (
-          <Button variant="ghost" size="sm" onClick={onDismiss} style={{ padding: "2px 8px", transition: "all 0.15s" }}>
+          <Button variant="ghost" size="sm" onClick={onDismiss} className="u-transition syntax-error-display__dismiss">
             Clear
           </Button>
         )}
       </div>
 
       {/* Error rows */}
-      <div style={{ maxHeight: 180, overflowY: "auto" }}>
+      <div className="syntax-error-display__s1">
         {errors.map((err, i) => {
           const lvl = LEVEL_STYLES[err.level ?? "error"];
           return (
             <div
               key={i}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 12,
-                padding: "8px 16px",
-                borderBottom:
-                  i < errors.length - 1 ? `1px solid ${colors.border}` : "none",
-                background: lvl.bg,
-                transition: "background 0.15s",
-              }}
+              className="syntax-error-display__s7" style={{ borderBottom:
+              i < errors.length - 1 ? `1px solid ${colors.border}` : "none", background: lvl.bg }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.background = `color-mix(in srgb, ${lvl.bg}, ${colors.surface} 20%)`;
               }}
@@ -94,41 +70,20 @@ export function SyntaxErrorDisplay({ errors, onDismiss }: SyntaxErrorDisplayProp
               }}
             >
               <span
-                style={{
-                  ...styles.fontMono,
-                  fontSize: "var(--text-sm)",
-                  color: lvl.text,
-                  flexShrink: 0,
-                  marginTop: 2,
-                  fontWeight: 600,
-                }}
-              >
+                className="syntax-error-display__s8" style={{ color: lvl.text }}
+                >
                 {lvl.icon}
               </span>
               {err.line != null && (
                 <span
-                  style={{
-                    ...styles.fontMono,
-                    fontSize: "var(--text-2xs)",
-                    color: colors.textMuted,
-                    flexShrink: 0,
-                    paddingTop: 1,
-                    minWidth: 42,
-                    fontWeight: 600,
-                  }}
-                >
+                  className="syntax-error-display__s2"
+                  >
                   L{err.line}
                 </span>
               )}
               <span
-                style={{
-                  ...styles.fontSans,
-                  fontSize: "var(--text-xs)",
-                  color: colors.text,
-                  wordBreak: "break-word",
-                  lineHeight: 1.4,
-                }}
-              >
+                className="syntax-error-display__s3"
+                >
                 {err.message}
               </span>
             </div>

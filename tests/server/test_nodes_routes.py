@@ -199,8 +199,9 @@ class TestNodeRoutes:
         come back compiled (long form) and used to overwrite the short form the
         template wrote, comments and all.
         """
-        from ducta.project_store.store import V2ProjectStore
         from ducta.setting.project import compile_project
+
+        from ducta_ai.projects.store.store import V2ProjectStore
 
         def compiled():
             return compile_project(V2ProjectStore(project).project(None))

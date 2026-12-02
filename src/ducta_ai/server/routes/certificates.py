@@ -30,11 +30,11 @@ from ducta.core.certificate import (
     resolve_signing_key_from_dir,
     verify_certificate_data,
 )
-from ducta.runs.certificates import candidate_runs_dirs as _candidate_runs_dirs
-from ducta.runs.certificates import load_run_certificate as _load_run_certificate
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from ducta_ai.engine.audit import candidate_runs_dirs as _candidate_runs_dirs
+from ducta_ai.engine.audit import load_run_certificate as _load_run_certificate
 from ducta_ai.server.dependencies import (
     CurrentUserDep,
     ExecutionManagerDep,
@@ -162,7 +162,7 @@ def _certificate(
     root: Path, project_id: str, run_id: str, env: Optional[str] = None
 ) -> Dict[str, Any]:
     """The run's certificate — the project's copy, else the StorageBackend mirror; 404 when neither."""
-    from ducta.project_store.errors import StoreError
+    from ducta_ai.engine.edit import StoreError
 
     try:
         data = _load_run_certificate(_project_dir(root, project_id), run_id, env)
@@ -322,7 +322,7 @@ async def reproduce_certificate(
     # Reproducing is running: a protected environment takes an operator here too.
     check_can_run(current_user, str(cert.get("environment_name") or "base"), exec_source)
 
-    from ducta.core.scratch import reproduction_window
+    from ducta_ai.engine.run import reproduction_window
 
     start_date, end_date = reproduction_window(cert, body.start_date, body.end_date)
     return exec_manager.execute(

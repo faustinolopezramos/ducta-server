@@ -1,0 +1,22 @@
+/* MlopsDiagnosis: the styles that were inline objects, on design tokens. */
+
+.mlops-diagnosis__s1 {
+  margin-top: 24px;
+}
+
+.mlops-diagnosis__s2 {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 4px;
+}
+
+.mlops-diagnosis__s3 {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  margin: 0 0 8px;
+}

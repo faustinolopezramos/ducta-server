@@ -21,7 +21,9 @@ from ducta_ai.ai.agents.sentinel.incidents import Incident, Incidents
 from ducta_ai.ai.agents.sentinel.triage import RunEvent, event_from_certificate
 from tests.ai.agents.sentinel_support import certs  # noqa: F401 — pytest fixtures, used by name
 
-SALES = Path(ducta.__file__).parent / "skills" / "ducta" / "assets" / "examples" / "sales"
+SALES = (
+    Path(ducta.__file__).parent / "console" / "skills" / "ducta" / "assets" / "examples" / "sales"
+)
 
 
 POLICY = "\nsentinel:\n  enabled: true\n  environments: [dev]\n"
@@ -94,14 +96,14 @@ def test_a_late_pipeline_opens_an_sla_incident(sales, certs):
 def test_stale_nodes_open_a_stale_incident(sales, certs, monkeypatch):
     (sales / "ducta.yaml").write_text((sales / "ducta.yaml").read_text() + "  rerun_stale: true\n")
     monkeypatch.setattr(
-        "ducta.project_store.staleness.node_freshness",
+        "ducta_ai.projects.store.staleness.node_freshness",
         lambda store, latest: {
             "land_orders": SimpleNamespace(
                 state="stale", pipeline="bronze.sales", node="land_orders"
             )
         },
     )
-    monkeypatch.setattr("ducta.runs.certificates.latest_successful", lambda root, env: {})
+    monkeypatch.setattr("ducta_ai.trust.certificates.latest_successful", lambda root, env: {})
     Sentinel(sales, NoRuns(), notify=False).run_once(["dev"])
     (incident,) = Incidents(sales).list()
     assert incident.kind == "stale"

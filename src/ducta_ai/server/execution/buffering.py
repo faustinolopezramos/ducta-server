@@ -204,18 +204,6 @@ class BufferedLogManager:
             buffer.clear()
         loguru_logger.debug("Buffered logs: cleared all buffers")
 
-    @property
-    def total_logs(self) -> int:
-        """Return total number of logs across all buffers."""
-        with self._lock:
-            return sum(b.size for b in self._buffers.values())
-
-    @property
-    def buffer_count(self) -> int:
-        """Return number of active buffers."""
-        with self._lock:
-            return len(self._buffers)
-
 
 # Singleton instance
 _buffered_log_manager: BufferedLogManager | None = None

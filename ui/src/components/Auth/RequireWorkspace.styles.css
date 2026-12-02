@@ -1,0 +1,8 @@
+/* RequireWorkspace: the styles that were inline objects, on design tokens. */
+
+.require-workspace__s1.require-workspace__s1 {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}

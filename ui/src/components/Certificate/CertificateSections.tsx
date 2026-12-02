@@ -17,6 +17,7 @@ import type {
 } from "../../api/certificatesApi";
 import { routes } from "../../utils/routes";
 import "./Certificate.css";
+import "./CertificateSections.styles.css";
 
 function truncatedHash(value: string | null | undefined, len = 16): string {
   if (!value) return "—";
@@ -290,7 +291,7 @@ export function DatasetsSection({
       key: "engine",
       header: "Engine",
       cell: (r) => (
-        <span style={{ color: "var(--text-muted)" }}>
+        <span className="certificate-sections__s1">
           {r.fp.engine ?? "—"}
           {r.fp.degraded_reason && (
             <IconAlertTriangle size={12} className="cert-section-warning" title={r.fp.degraded_reason} />
@@ -347,7 +348,7 @@ export function QualitySection({ quality }: { quality: CertificateQualityEntry[]
   const rowKey = (q: CertificateQualityEntry) => `${q.node}:${q.phase}`;
 
   return (
-    <Panel title="Quality checks" actions={totalWarnings > 0 ? <span style={{ color: "var(--status-warning-fg)", fontSize: "var(--text-xs)" }}>{totalWarnings} warnings</span> : undefined}>
+    <Panel title="Quality checks" actions={totalWarnings > 0 ? <span className="certificate-sections__s2">{totalWarnings} warnings</span> : undefined}>
       <DataTable
         columns={columns}
         rows={quality}
@@ -357,7 +358,7 @@ export function QualitySection({ quality }: { quality: CertificateQualityEntry[]
         expandedRowKey={expanded}
         renderRowDetail={(q) =>
           q.aborted ? (
-            <div style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
+            <div className="certificate-sections__s3">
               <div><strong>Gate:</strong> {q.gate ?? "—"}</div>
               <div><strong>Reason:</strong> {q.reason ?? "—"}</div>
               {q.triggered_rules && q.triggered_rules.length > 0 && (
@@ -386,7 +387,7 @@ export function CodeSection({ code }: { code?: RunCertificate["code"] }) {
     {
       key: "scope",
       header: "Scope",
-      cell: (r) => (r.scope === "none" ? <span style={{ color: "var(--text-dim)", fontStyle: "italic" }}>not captured</span> : r.scope),
+      cell: (r) => (r.scope === "none" ? <span className="certificate-sections__s4">not captured</span> : r.scope),
     },
     { key: "source_hash", header: "Source hash", cell: (r) => <HashCell value={r.source_hash} /> },
     { key: "module_hash", header: "Module hash", cell: (r) => <HashCell value={r.module_hash} /> },
@@ -394,7 +395,7 @@ export function CodeSection({ code }: { code?: RunCertificate["code"] }) {
       key: "module_file",
       header: "Module file",
       cell: (r) => (
-        <span title={r.module_file ?? undefined} style={{ color: "var(--text-muted)" }}>
+        <span title={r.module_file ?? undefined} className="certificate-sections__s1">
           {r.module_file ? r.module_file.split("/").slice(-1)[0] : "—"}
         </span>
       ),
@@ -418,7 +419,7 @@ export function CodeSection({ code }: { code?: RunCertificate["code"] }) {
         }
       />
       {code?.quality_extensions && Object.keys(code.quality_extensions).length > 0 && (
-        <div style={{ marginTop: "var(--space-4)" }}>
+        <div className="certificate-sections__s5">
           <DataTable
             columns={[
               { key: "path", header: "Quality extension" },
@@ -487,17 +488,17 @@ export function EnvironmentSection({ environment }: { environment?: CertificateE
           </div>
 
           {packages.length > 0 && (
-            <div style={{ marginTop: "var(--space-4)" }}>
+            <div className="certificate-sections__s5">
               <button
                 type="button"
-                className="cert-raw-json__trigger"
+                className="cert-raw-json__trigger certificate-sections__s6"
                 onClick={() => setPackagesOpen((v) => !v)}
-                style={{ background: "none", border: "none", padding: 0 }}
+
               >
                 {packagesOpen ? "Hide" : "Show"} installed packages ({packages.length})
               </button>
               {packagesOpen && (
-                <div style={{ marginTop: "var(--space-2)" }}>
+                <div className="certificate-sections__s7">
                   <DataTable
                     columns={[
                       { key: "name", header: "Package", mono: true, sortable: true },

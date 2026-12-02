@@ -84,23 +84,23 @@ _PUBLIC_API: dict[str, str] = {
     "resolve_websocket_user": "ducta_ai.server.dependencies",
     # Exceptions
     "AuthenticationError": "ducta_ai.server.exceptions",
-    "ConcurrencyError": "ducta.project_store.errors",
-    "ConfigFileNotFoundError": "ducta.project_store.errors",
-    "ConfigValidationError": "ducta.project_store.errors",
-    "ConflictError": "ducta.project_store.errors",
-    "StoreError": "ducta.project_store.errors",
+    "ConcurrencyError": "ducta_ai.projects.store.errors",
+    "ConfigFileNotFoundError": "ducta_ai.projects.store.errors",
+    "ConfigValidationError": "ducta_ai.projects.store.errors",
+    "ConflictError": "ducta_ai.projects.store.errors",
+    "StoreError": "ducta_ai.projects.store.errors",
     "ExecutionError": "ducta_ai.server.exceptions",
     "ExecutionNotFoundError": "ducta_ai.server.exceptions",
     "ExpiredTokenError": "ducta_ai.server.exceptions",
     "InvalidTokenError": "ducta_ai.server.exceptions",
-    "NodeNotFoundError": "ducta.project_store.errors",
-    "NotFoundError": "ducta.project_store.errors",
-    "PipelineNotFoundError": "ducta.project_store.errors",
-    "ProjectAlreadyExistsError": "ducta.project_store.errors",
-    "ProjectNotFoundError": "ducta.project_store.errors",
-    "SyntaxValidationError": "ducta.project_store.errors",
-    "ValidationError": "ducta.project_store.errors",
-    "WorkspaceNotFoundError": "ducta.project_store.errors",
+    "NodeNotFoundError": "ducta_ai.projects.store.errors",
+    "NotFoundError": "ducta_ai.projects.store.errors",
+    "PipelineNotFoundError": "ducta_ai.projects.store.errors",
+    "ProjectAlreadyExistsError": "ducta_ai.projects.store.errors",
+    "ProjectNotFoundError": "ducta_ai.projects.store.errors",
+    "SyntaxValidationError": "ducta_ai.projects.store.errors",
+    "ValidationError": "ducta_ai.projects.store.errors",
+    "WorkspaceNotFoundError": "ducta_ai.projects.store.errors",
     # Execution
     "ExecutionManager": "ducta_ai.server.execution",
     # App factory
@@ -145,7 +145,7 @@ _PUBLIC_API: dict[str, str] = {
 }
 
 if TYPE_CHECKING:  # pragma: no cover - for type checkers and IDE completion
-    from ducta.project_store.errors import (
+    from ducta_ai.engine.edit import (
         ConcurrencyError,
         ConfigFileNotFoundError,
         ConfigValidationError,
@@ -160,7 +160,6 @@ if TYPE_CHECKING:  # pragma: no cover - for type checkers and IDE completion
         ValidationError,
         WorkspaceNotFoundError,
     )
-
     from ducta_ai.server.auth import AuthService, UserStore, get_user_store
     from ducta_ai.server.config import Settings, get_settings
     from ducta_ai.server.core import ConfigLockManager, GitSyncManager

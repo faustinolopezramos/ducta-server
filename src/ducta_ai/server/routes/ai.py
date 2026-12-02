@@ -45,10 +45,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
-from ducta import state
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 
+from ducta_ai.ai.paths import ai_dir
 from ducta_ai.server.dependencies import CurrentUserDep, get_execution_manager, require_permission
 from ducta_ai.server.routes.projects import ProjectServiceDep
 
@@ -292,7 +292,7 @@ class DraftResponse(DraftSummary):
     #: Files that changed since the draft was made: applying it would be refused.
     stale_files: List[str] = Field(default_factory=list)
     #: intent: Ducta's proof of the code against the intent (examples, types, rules on a
-    #: sample), as :class:`ducta.intent.verify.VerifyResult` gives it.
+    #: sample), as :class:`ducta_ai.intent.verify.VerifyResult` gives it.
     verification: Optional[Dict[str, Any]] = None
     #: blueprint: what the model designed, as Ducta read it (``None`` when it could not).
     blueprint: Optional[Dict[str, Any]] = None
@@ -678,7 +678,7 @@ _JOB_ID = re.compile(r"^[0-9a-f]{12}\Z")
 
 
 def _jobs_dir(root: Path) -> Path:
-    return state.ai_dir(root, "jobs")
+    return ai_dir(root, "jobs")
 
 
 class _Jobs:
@@ -939,7 +939,7 @@ def _job_docs(run: _JobRun) -> Any:
 
 
 def _job_intent_compile(run: _JobRun) -> Any:
-    from ducta_ai.ai.intent.compile import compile_intent
+    from ducta_ai.intent.compile import compile_intent
 
     return compile_intent(
         run.root,
@@ -982,8 +982,8 @@ def _job_extend(run: _JobRun) -> Any:
 
 
 def _job_new(run: _JobRun) -> Any:
-    # An intent, not code (ADR-0002): a person checks its examples, then compiles it.
-    from ducta_ai.ai.intent.draft import draft_intent
+    # An intent, not code (Ducta's ADR 0002): a person checks its examples, then compiles it.
+    from ducta_ai.intent.draft import draft_intent
 
     return draft_intent(
         run.root, run.body.request or "", run.provider, env=run.body.env or "dev", **run.drafting()
@@ -1066,7 +1066,7 @@ async def start_job(
     if body.kind == "fix" and not body.pipeline:
         raise AIConfigError("Name the pipeline to fix")
     if body.kind == "intent_compile":
-        from ducta.intent.spec import valid_name
+        from ducta_ai.engine.compile import valid_name
 
         if not valid_name(body.intent or ""):
             raise AIConfigError("Name the intent to compile (letters, digits and _)")

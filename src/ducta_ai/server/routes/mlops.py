@@ -24,19 +24,25 @@ from functools import cached_property
 from pathlib import Path
 from typing import Annotated, Any, Callable, Dict, List, Literal, Optional
 
-from ducta.mlrun.config import DEFAULT_REGISTRY_PATH, DEFAULT_TRACKING_PATH
-from ducta.mlrun.experiment_tracking import ExperimentTracker, RunStatus
-from ducta.mlrun.model_registry import ModelRegistry, ModelStage, PromotionPolicy
-from ducta.mlrun.storage import LocalStorageBackend
-from ducta.project_store.errors import ValidationError
-from ducta.project_store.fileops import safe_path
 from fastapi import APIRouter, Depends, Query
 from fastapi.concurrency import run_in_threadpool
 from loguru import logger
 from pydantic import BaseModel
 
+from ducta_ai.engine.audit import (
+    DEFAULT_REGISTRY_PATH,
+    DEFAULT_TRACKING_PATH,
+    ExperimentTracker,
+    LocalStorageBackend,
+    ModelRegistry,
+    ModelStage,
+    PromotionPolicy,
+    RunStatus,
+)
+from ducta_ai.engine.edit import ValidationError
 from ducta_ai.server.dependencies import SourcePathDep, require_permission
 from ducta_ai.server.models.auth import User
+from ducta_ai.server.utils.paths import safe_path
 
 router = APIRouter(prefix="/mlops", tags=["MLOps"])
 
@@ -78,8 +84,7 @@ def _resolve_workspace_context(
     if not env:
         return None
     try:
-        from ducta.runs.context import normalize_execution_context_paths
-
+        from ducta_ai.engine.run import normalize_execution_context_paths
         from ducta_ai.server.workspace.manager import WorkspaceManager
 
         manager = WorkspaceManager(source_path)
@@ -190,7 +195,7 @@ def _resolve_mlops_storage(
 
     context = _resolve_workspace_context(source_path, env, project)
     if context is not None:
-        from ducta.mlrun.config import StorageBackendFactory
+        from ducta_ai.engine.audit import StorageBackendFactory
 
         resolved = StorageBackendFactory.resolve_mlops_path(context, pipeline_name=pipeline_name)
         if resolved:
@@ -247,7 +252,7 @@ class MLOpsScope:
         try:
             from pathlib import Path
 
-            from ducta.core.settings import CoreSettings
+            from ducta_ai.engine.run import CoreSettings
 
             runs = Path(CoreSettings.from_context(self.global_config).run_certificate_dir)
             if not runs.is_absolute() and self._source_path:
@@ -263,8 +268,8 @@ class MLOpsScope:
         view never disagree about the same run.
         """
         from ducta.core.certificate import resolve_signing_key_from_dir, verify_certificate_data
-        from ducta.runs.certificates import load_run_certificate
 
+        from ducta_ai.engine.audit import load_run_certificate
         from ducta_ai.server.workspace.manager import WorkspaceManager
 
         project_dir = self._source_path
@@ -312,8 +317,8 @@ def resolve_served_models(
 
     Reads registry metadata only; nothing is downloaded or loaded.
     """
-    from ducta.mlrun.serving import ServingError, resolve_model
-    from ducta.setting.project.schema import ModelRef
+    from ducta_ai.engine.audit import ServingError, resolve_model
+    from ducta_ai.engine.edit import ModelRef
 
     registry: Optional[ModelRegistry] = None
     for item in nodes.values():
@@ -412,7 +417,7 @@ async def mlops_status(scope: MLOpsScopeDep) -> Dict[str, Any]:
     ``mlops_enabled`` is the setting runs of this environment use; the tracker and
     registry only exist on disk once a run with it on has written to them.
     """
-    from ducta.core.settings import CoreSettings
+    from ducta_ai.engine.run import CoreSettings
 
     def _run() -> Dict[str, Any]:
         gs = scope.global_config
@@ -500,7 +505,7 @@ async def run_table(
     def _run() -> Dict[str, Any]:
         import json
 
-        from ducta.mlrun.summary import run_summary
+        from ducta_ai.engine.audit import run_summary
 
         try:
             frame = run_summary(
@@ -687,7 +692,7 @@ async def promotion_check(name: str, version: int, scope: MLOpsScopeDep) -> Dict
     return await run_in_threadpool(_run)
 
 
-#: Changing which version Production serves (ADR 0001: separation of duties).
+#: Changing which version Production serves (separation of duties: its own permission).
 PROMOTE_PRODUCTION = "model.promote.production"
 
 
@@ -793,8 +798,7 @@ async def run_gc(
     """Garbage-collect old model versions."""
 
     def _run() -> Dict[str, Any]:
-        from ducta.mlrun.config import MLOpsConfig
-        from ducta.mlrun.gc import ModelGarbageCollector
+        from ducta_ai.engine.audit import MLOpsConfig, ModelGarbageCollector
 
         gc_cfg = (scope.global_config.get("mlops") or {}).get("gc")
         mlops_config = MLOpsConfig.from_env()

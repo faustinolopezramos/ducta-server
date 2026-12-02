@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
 
 from __future__ import annotations
 
-from typing import List
+from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field, computed_field
 
@@ -39,6 +39,10 @@ class User(BaseModel):
     organization_id: str = Field(
         default="org_default", description="Multi-tenant organization context"
     )
+    project_roles: Dict[str, List[str]] = Field(
+        default_factory=dict,
+        description="Roles held in single projects (ADR 0004 A), on top of the global roles",
+    )
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -46,9 +50,15 @@ class User(BaseModel):
         """What the roles allow — serialized, so `/api/auth/me` tells the UI what to show."""
         return _roles_to_permissions(self.roles)
 
-    def has_permission(self, permission: str) -> bool:
-        """Return True if this user has the given permission."""
-        perms = self.permissions
+    def project_permissions(self, project_id: Optional[str]) -> List[str]:
+        """What the user may do in *project_id*: the global roles plus the roles held in
+        that project (ADR 0004 A)."""
+        roles = list(self.roles) + list(self.project_roles.get(project_id or "", []))
+        return _roles_to_permissions(roles)
+
+    def has_permission(self, permission: str, project_id: Optional[str] = None) -> bool:
+        """Return True if this user has *permission* (in *project_id*, when given)."""
+        perms = self.project_permissions(project_id) if project_id else self.permissions
 
         if "*" in perms:
             return True
@@ -70,6 +80,10 @@ class LoginRequest(BaseModel):
     username: str = Field(description="Username")
     password: str = Field(description="Plain-text password")
 
+
+#: Running in a protected environment (``governance.protected_environments``): a
+#: permission of this platform; Ducta only says which environments are protected.
+PROTECTED_PERMISSION = "pipeline.execute.protected"
 
 # Map each role to its set of permissions.
 # "admin" gets the wildcard "*" which matches any permission check.
@@ -117,6 +131,21 @@ ROLE_PERMISSIONS: dict[str, List[str]] = {
         "ai.use",
         # Ducta Sentinel's incidents; acting on them is the operator's.
         "sentinel.read",
+        # CONNECT: see the project's data sources, and add, import or remove them.
+        "source.read",
+        "source.write",
+        # Connections of one's own (personal); organization ones need connection.manage.
+        "connection.create",
+        # UNDERSTAND (ADR 0003): read profiles and definitions, profile and discover,
+        # and propose definitions. Approving them is "semantic.approve" (not here).
+        "understand.read",
+        "understand.run",
+        "semantic.write",
+        # AI ANALYST (ADR 0002, 0006): ask questions (the analyst's model answers them, under
+        # the project's AI policy), and run a plan without a model. Reading the audit of
+        # everyone's questions is "analyst.audit" (admin).
+        "analyst.ask",
+        "analyst.query",
     ],
     # Runs what is there — including in protected environments (prod) — and
     # handles its runs, but does not change projects or code.
@@ -143,6 +172,21 @@ ROLE_PERMISSIONS: dict[str, List[str]] = {
         # protected environment from there), ask for a proposal.
         "sentinel.read",
         "sentinel.manage",
+        "source.read",
+        # UNDERSTAND: profile and discover; approve definitions and confirm relationships
+        # (someone else's: an author approves their own only as an admin).
+        "understand.read",
+        "understand.run",
+        "semantic.approve",
+        "analyst.ask",
+        "analyst.query",
+        # Certify a run's results at the end of a goal (signed by Ducta, ADR 0004 C).
+        "run.certify",
+    ],
+    # A person who sees no project until given a role in one (ADR 0004 A): the global
+    # role for teams that must not see each other's projects.
+    "member": [
+        "workspace.read",
     ],
     "viewer": [
         "workspace.read",
@@ -158,6 +202,11 @@ ROLE_PERMISSIONS: dict[str, List[str]] = {
         "ingestion.read",
         "template.read",
         "sentinel.read",
+        "source.read",
+        "understand.read",
+        # The business user: asks the analyst; the answers use only approved definitions.
+        "analyst.ask",
+        "analyst.query",
     ],
 }
 

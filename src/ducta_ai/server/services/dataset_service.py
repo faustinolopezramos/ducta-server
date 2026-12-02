@@ -215,6 +215,10 @@ class DatasetService:
         inputs = self._repo.list_inputs()
         outputs = self._repo.list_outputs()
         catalog = self._catalog(project_id)
+        # Declared, not yet used by any node (a source CONNECT imported, a dataset
+        # written for later): still the project's, so still listed.
+        for name in catalog:
+            note(name)
 
         datasets: List[DatasetResponse] = []
         for name in sorted(referenced):

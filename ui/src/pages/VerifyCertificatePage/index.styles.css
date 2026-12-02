@@ -1,0 +1,6 @@
+/* VerifyCertificatePage: the styles that were inline objects, on design tokens. */
+
+.verify-certificate-page__s1 {
+  color: var(--danger);
+  font-size: var(--text-xs);
+}

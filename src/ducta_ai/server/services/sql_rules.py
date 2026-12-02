@@ -58,7 +58,8 @@ def rule_mask(df: Any, rule: str) -> Any:
     not interpreted here.
     """
     import sqlglot
-    from ducta.gate.sql import validate_predicate
+
+    from ducta_ai.engine.compile import validate_predicate
 
     text = str(rule or "").strip()
     if not text:

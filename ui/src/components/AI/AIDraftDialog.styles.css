@@ -1,0 +1,8 @@
+/* AIDraftDialog: the styles that were inline objects, on design tokens. */
+
+.a-i-draft-dialog__s1 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+}

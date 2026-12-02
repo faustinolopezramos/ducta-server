@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import List
 
 import pytest
-from ducta.intent.verify import run_verify, verify_project
+
+from ducta_ai.intent.verify import run_verify, verify_project
 
 from .conftest import GOOD_CODE, WRONG_DAY_CODE, make_project, write_code
 
@@ -39,10 +40,9 @@ class ScriptedModel:
 
 
 def test_compile_sends_failed_examples_back_then_applies_and_locks(project: Path, monkeypatch):
-    from ducta.intent.lock import IN_SYNC, intent_state, read_lock
-
     from ducta_ai.ai.builder import apply_draft
-    from ducta_ai.ai.intent.compile import compile_intent
+    from ducta_ai.intent.compile import compile_intent
+    from ducta_ai.intent.lock import IN_SYNC, intent_state, read_lock
 
     monkeypatch.setenv("DUCTA_HOME", str(project / ".home"))
     model = ScriptedModel(WRONG_DAY_CODE, GOOD_CODE)
@@ -66,7 +66,7 @@ def test_compile_sends_failed_examples_back_then_applies_and_locks(project: Path
 def test_a_draft_whose_intent_changed_is_not_applied(project: Path, monkeypatch):
     from ducta_ai.ai.builder import apply_draft
     from ducta_ai.ai.errors import AIConflictError
-    from ducta_ai.ai.intent.compile import compile_intent
+    from ducta_ai.intent.compile import compile_intent
 
     monkeypatch.setenv("DUCTA_HOME", str(project / ".home"))
     draft = compile_intent(project, "daily_store_sales", ScriptedModel(GOOD_CODE))
@@ -79,7 +79,7 @@ def test_a_draft_whose_intent_changed_is_not_applied(project: Path, monkeypatch)
 
 def test_an_intent_draft_writes_only_its_own_files(project: Path, monkeypatch):
     from ducta_ai.ai.apply import unwritable as _unwritable
-    from ducta_ai.ai.intent.compile import compile_intent
+    from ducta_ai.intent.compile import compile_intent
 
     monkeypatch.setenv("DUCTA_HOME", str(project / ".home"))
     draft = compile_intent(project, "daily_store_sales", ScriptedModel(GOOD_CODE))
@@ -114,10 +114,9 @@ def test_the_intent_eval_case_passes_with_code_that_answers_it(tmp_path: Path, m
 
 
 def test_revising_an_intent_draft_proves_the_revision(project: Path, monkeypatch):
-    from ducta.intent.lock import read_lock
-
     from ducta_ai.ai.builder import apply_draft, revise
-    from ducta_ai.ai.intent.compile import compile_intent
+    from ducta_ai.intent.compile import compile_intent
+    from ducta_ai.intent.lock import read_lock
 
     monkeypatch.setenv("DUCTA_HOME", str(project / ".home"))
     first = compile_intent(

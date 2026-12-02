@@ -207,6 +207,38 @@ class DatabaseUserStore:
             await session.commit()
             return _row_to_user(row)
 
+    async def sign_in_sso(
+        self, username: str, email: Optional[str], roles: Optional[List[str]], default_role: str
+    ) -> User:
+        """The account of a person who signed in with SSO: created on first sign-in (with
+        *roles*, else *default_role*); its roles follow the provider when it maps them.
+        It has no usable password: it signs in only through the provider."""
+        import secrets
+
+        name = check_username(username)
+        factory = get_session_factory()
+        if factory is None:
+            raise UserAdminError("SSO needs the server's database.")
+        async with factory() as session:
+            row = (
+                await session.execute(select(UserRow).where(UserRow.username == name))
+            ).scalar_one_or_none()
+            if row is None:
+                clean = check_roles(roles or [default_role])
+                row = UserRow(
+                    id=f"sso-{secrets.token_hex(8)}", username=name,
+                    email=(email or f"{name}@sso.local").strip().lower(),
+                    password_hash="!sso:" + secrets.token_hex(16),
+                )  # fmt: skip
+                row.roles = clean
+                session.add(row)
+            elif not row.is_active:
+                raise UserAdminError(f"{name} is disabled.")
+            elif roles:
+                row.roles = check_roles(roles)
+            await session.commit()
+            return _row_to_user(row)
+
     async def list_users(self) -> List[User]:
         factory = get_session_factory()
         if factory is None:
@@ -256,12 +288,6 @@ class DatabaseUserStore:
     @require_session()
     async def get_by_id(self, session, user_id: str) -> Optional[User]:
         row = await session.get(UserRow, user_id)
-        return _row_to_user(row) if row else None
-
-    @require_session()
-    async def get_by_username(self, session, username: str) -> Optional[User]:
-        result = await session.execute(select(UserRow).where(UserRow.username == username.lower()))
-        row = result.scalar_one_or_none()
         return _row_to_user(row) if row else None
 
     async def authenticate(self, username: str, password: str) -> Optional[User]:

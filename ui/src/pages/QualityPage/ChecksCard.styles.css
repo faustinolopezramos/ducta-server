@@ -1,0 +1,25 @@
+/* ChecksCard: the styles that were inline objects, on design tokens. */
+
+.checks-card__s1 {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.checks-card__s2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* ChecksCard: the styles that were inline objects, on design tokens. */
+
+.checks-card__s3 {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid none;
+  color: var(--text);
+}

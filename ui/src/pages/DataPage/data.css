@@ -1,0 +1,27 @@
+/* ── DATA ─────────────────────────────────────────────────────────────────── */
+
+.catalog { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.catalog-toolbar { display: flex; align-items: center; gap: var(--space-3); }
+.catalog-search { max-width: 320px; margin: 0; }
+.catalog-count { margin-left: auto; font-size: var(--text-sm); color: var(--text-muted); }
+
+.catalog-name { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.catalog-name a { color: var(--text); text-decoration: none; }
+.catalog-name a:hover { color: var(--primary); text-decoration: underline; }
+.catalog-name .mono { font-family: var(--font-mono); font-size: var(--text-xs); }
+
+.catalog-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--edge);
+  flex-shrink: 0;
+}
+.catalog-swatch[data-layer="bronze"] { background: var(--layer-bronze); }
+.catalog-swatch[data-layer="silver"] { background: var(--layer-silver); }
+.catalog-swatch[data-layer="gold"] { background: var(--layer-gold); }
+
+.catalog-dim { color: var(--text-muted); }
+
+.data-subnav { margin-bottom: var(--space-4); }

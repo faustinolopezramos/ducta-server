@@ -41,15 +41,6 @@ export function WithProjectParam({ children }: { children: React.ReactNode }) {
   return missing ? null : <>{children}</>;
 }
 
-/** An old URL, sent to its new place with the query and hash it carried. */
-export function LegacyRedirect({ to }: { to: (params: Record<string, string | undefined>) => string }) {
-  const params = useParams();
-  const { search, hash } = useLocation();
-  const target = to(params);
-  const joiner = target.includes("?") ? "&" : "?";
-  return <Navigate to={`${target}${search ? joiner + search.slice(1) : ""}${hash}`} replace />;
-}
-
 /**
  * A workspace-wide copy of a project section (`/workspace/quality`, …): the
  * rail no longer offers it, so an old link goes to that section of the last

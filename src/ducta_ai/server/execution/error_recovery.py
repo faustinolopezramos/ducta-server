@@ -122,7 +122,6 @@ class ExecutionErrorLog:
     def __init__(self, execution_id: str, base_dir: Optional[str] = None):
         self.execution_id = execution_id
         self.errors: List[Dict[str, Any]] = []
-        self.warnings: List[Dict[str, Any]] = []
         self.start_time = datetime.now(tz=timezone.utc)
         # When set, `save()` mirrors the log to <base_dir>/<execution_id>/errors.json
         # so failures survive the in-memory registry cleanup (and server restarts).
@@ -177,25 +176,12 @@ class ExecutionErrorLog:
             }
         )
 
-    def log_warning(self, message: str, context: Optional[Dict[str, Any]] = None) -> None:
-        self.warnings.append(
-            {
-                "timestamp": datetime.now(tz=timezone.utc).isoformat(),
-                "execution_id": self.execution_id,
-                "message": message,
-                "context": context or {},
-            }
-        )
-        logger.warning("Execution {exec_id}: {msg}", exec_id=self.execution_id, msg=message)
-
     def get_summary(self) -> Dict[str, Any]:
         return {
             "execution_id": self.execution_id,
             "error_count": len(self.errors),
-            "warning_count": len(self.warnings),
             "elapsed_seconds": (datetime.now(tz=timezone.utc) - self.start_time).total_seconds(),
             "errors": self.errors,
-            "warnings": self.warnings,
             "has_critical_errors": any(
                 err["error"]["category"] == "permanent" for err in self.errors
             ),
@@ -211,7 +197,7 @@ class ExecutionErrorLog:
         """
         if not self._base_dir:
             return
-        if not self.errors and not self.warnings:
+        if not self.errors:
             return
         try:
             run_dir = Path(self._base_dir) / self.execution_id
@@ -304,6 +290,6 @@ def load_error_log_summary(execution_id: str) -> Optional[Dict[str, Any]]:
     immediately); falls back to the persisted file after cleanup/restart.
     """
     log = try_get_error_log(execution_id)
-    if log is not None and (log.errors or log.warnings):
+    if log is not None and log.errors:
         return log.get_summary()
     return ExecutionErrorLog.load_from_disk(execution_id, _error_base_dir())

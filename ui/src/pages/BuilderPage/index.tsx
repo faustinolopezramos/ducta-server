@@ -1,0 +1,313 @@
+/**
+ * BUILD — Builder mode's guided journey (ADR 0007): the person says the result they
+ * want; DUCTA's agents (ADR 0006) explore, propose and run; the person decides at each
+ * gate. Steps are reviewed as cards in business language with sample rows before and
+ * after, never as code.
+ */
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { PageContainer, PageHeader } from "../../components/ui";
+import { Button } from "../../components/ui/Button";
+import { PermittedButton } from "../../components/ui/PermittedButton";
+import { apiErrorMessage } from "../../api/mutations/errors";
+import {
+  useAdvanceGoal,
+  useDecideGate,
+  useGoal,
+  useGoals,
+  useStagePreview,
+  useStartGoal,
+  useStopGoal,
+  type GoalArtifact,
+  type GoalStatus,
+} from "../../api/goalsApi";
+import { useAsk, useCreateConversation } from "../../api/analystApi";
+import { routes } from "../../utils/routes";
+import { builderText as t } from "../../i18n/builder.en";
+import "./builder.css";
+
+const STEP_OF_STATE: Record<string, number> = {
+  new: 0, explored: 1, intent_drafted: 2, intent_accepted: 2, designed: 3, configured: 3,
+  reviewed: 4, approved: 5, ran: 5, run_failed: 5, diagnosed: 3, validated: 6,
+  validation_failed: 3, done: 7, stopped: 0,
+};
+
+function latest(artifacts: GoalArtifact[], kind: string): GoalArtifact | undefined {
+  return [...artifacts].reverse().find((a) => a.kind === kind);
+}
+
+function Journey({ state }: { state: string }) {
+  const at = STEP_OF_STATE[state] ?? 0;
+  return (
+    <ol className="bld-journey" aria-label="Journey">
+      {t.journey.map((label, i) => (
+        <li key={label} className={i < at ? "is-done" : i === at ? "is-now" : undefined} aria-current={i === at ? "step" : undefined}>
+          {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Table({ columns, rows }: { columns: string[]; rows: Record<string, unknown>[] }) {
+  return (
+    <div className="bld-table-wrap">
+      <table className="bld-table">
+        <thead>
+          <tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>{columns.map((c) => <td key={c}>{r[c] == null ? "—" : String(r[c])}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** One node of the design: its steps as sentences, each with sample rows after it. */
+function StageCard({ projectId, name, node, card, quality, env }: {
+  projectId: string; name: string; node: any; card: any; quality: any; env: string;
+}) {
+  const preview = useStagePreview(projectId, node?.inputs ?? null, node?.steps ?? [], env);
+  const checks = Object.keys(quality?.checks ?? {});
+  return (
+    <section className="bld-card" aria-labelledby={`stage-${name}`}>
+      <h4 id={`stage-${name}`} className="bld-h4">{card?.description || name}</h4>
+      <p className="bld-muted">{Object.values(node?.inputs ?? {}).join(", ")} → {(node?.outputs ?? []).join(", ")}</p>
+      {preview.data && (
+        <details>
+          <summary>{t.sampleBefore(preview.data.input.name)}</summary>
+          <Table columns={preview.data.input.columns} rows={preview.data.input.rows} />
+        </details>
+      )}
+      <ol className="bld-steps">
+        {(card?.sentences ?? []).map((s: string, i: number) => {
+          const step = preview.data?.steps[i];
+          return (
+            <li key={i}>
+              <span>{s}</span>
+              {step?.error && <p role="alert" className="bld-error">{step.error}</p>}
+              {step?.columns && (
+                <details>
+                  <summary className="bld-muted">{t.rows(step.total)}</summary>
+                  <Table columns={step.columns} rows={step.rows ?? []} />
+                </details>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {preview.isError && <p role="alert" className="bld-error">{apiErrorMessage(preview.error)}</p>}
+      {checks.length > 0 && <p className="bld-muted">{t.checksTitle}: {checks.join(", ")}</p>}
+    </section>
+  );
+}
+
+function AskBox({ projectId, env }: { projectId: string; env: string }) {
+  const [question, setQuestion] = useState("");
+  const create = useCreateConversation(projectId);
+  const ask = useAsk(projectId);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const submit = async () => {
+    const conversation = await create.mutateAsync(undefined);
+    const message = await ask.mutateAsync({ conversationId: conversation.id, question, env });
+    setAnswer(message.answer.summary ?? message.answer.reason ?? message.answer.error ?? message.status);
+  };
+  return (
+    <form className="bld-ask" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <label className="bld-label">
+        {t.ask}
+        <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={t.askPlaceholder} />
+      </label>
+      <Button type="submit" variant="secondary" loading={create.isPending || ask.isPending} disabled={!question.trim()}>
+        {t.ask}
+      </Button>
+      {answer && <p className="bld-answer">{answer}</p>}
+      {(create.isError || ask.isError) && <p role="alert" className="bld-error">{apiErrorMessage(create.error ?? ask.error)}</p>}
+    </form>
+  );
+}
+
+function Gate({ projectId, status }: { projectId: string; status: GoalStatus }) {
+  const decide = useDecideGate(projectId);
+  const [note, setNote] = useState("");
+  const [rejecting, setRejecting] = useState(false);
+  const gate = status.waiting_for!;
+  const go = (decision: "approved" | "rejected") =>
+    decide.mutate({ goalId: status.goal.id, gate: gate.gate, decision, note });
+  return (
+    <section className="bld-gate" aria-labelledby="bld-gate">
+      <h3 id="bld-gate" className="bld-h3">{t.waiting(gate.question)}</h3>
+      <div className="bld-actions">
+        <PermittedButton permission={gate.permission} variant="primary" loading={decide.isPending} onClick={() => go("approved")}>
+          {t.approve}
+        </PermittedButton>
+        <PermittedButton permission={gate.permission} variant="secondary" onClick={() => setRejecting(true)}>
+          {t.reject}
+        </PermittedButton>
+      </div>
+      {rejecting && (
+        <div className="bld-reject">
+          <label className="bld-label">
+            {t.rejectNote}
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
+          </label>
+          <Button variant="secondary" disabled={!note.trim()} onClick={() => go("rejected")}>{t.sendBack}</Button>
+          {!note.trim() && <p className="bld-muted">{t.noteRequired}</p>}
+        </div>
+      )}
+      {decide.isError && <p role="alert" className="bld-error">{apiErrorMessage(decide.error)}</p>}
+    </section>
+  );
+}
+
+function Timeline({ projectId, goalId }: { projectId: string; goalId: string }) {
+  const { data, error } = useGoal(projectId, goalId);
+  const advance = useAdvanceGoal(projectId);
+  const stop = useStopGoal(projectId);
+  if (error) return <p role="alert" className="bld-error">{apiErrorMessage(error)}</p>;
+  if (!data) return null;
+  const { goal } = data;
+  const facts = latest(data.artifacts, "source_facts");
+  const intent = latest(data.artifacts, "intent");
+  const plan = latest(data.artifacts, "stage_plan");
+  const review = latest(data.artifacts, "review");
+  const validation = latest(data.artifacts, "validation_report");
+  const nodes: Record<string, any> = Object.values(plan?.body?.pipelines ?? {}).reduce(
+    (acc: Record<string, any>, p: any) => ({ ...acc, ...(p?.nodes ?? {}) }), {},
+  );
+  const certification = data.decisions.find((d) => d.gate === "certified" && d.decision === "approved");
+  const final = goal.state === "done" || goal.state === "stopped";
+  return (
+    <div className="bld-goal">
+      <Journey state={goal.state} />
+      <div className="bld-status">
+        <strong>{t.state[goal.state] ?? goal.state}</strong>
+        {goal.note && <span className="bld-muted"> — {goal.note}</span>}
+        <span className="bld-muted bld-usage">{t.usage(goal.usage.tasks, goal.usage.model_calls)}</span>
+      </div>
+      {data.running && <p className="bld-muted" role="status">{t.working}</p>}
+      {data.waiting_for && !data.running && <Gate projectId={projectId} status={data} />}
+      {!data.waiting_for && !data.running && !final && (
+        <div className="bld-actions">
+          <PermittedButton permission="ai.use" variant="primary" loading={advance.isPending} onClick={() => advance.mutate(goal.id)}>
+            {t.continue}
+          </PermittedButton>
+          <PermittedButton permission="ai.use" variant="secondary" onClick={() => stop.mutate(goal.id)}>{t.stop}</PermittedButton>
+        </div>
+      )}
+      {advance.isError && <p role="alert" className="bld-error">{apiErrorMessage(advance.error)}</p>}
+
+      {facts && (
+        <section className="bld-card" aria-labelledby="bld-sources">
+          <h3 id="bld-sources" className="bld-h3">{t.sources}</h3>
+          <ul className="bld-list">
+            {Object.entries(facts.body.datasets ?? {}).map(([name, d]: [string, any]) => (
+              <li key={name}><strong>{name}</strong> <span className="bld-muted">{t.rows(d.rows)} · {(d.columns ?? []).map((c: any) => c.name).join(", ")}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {intent && (
+        <section className="bld-card" aria-labelledby="bld-intent">
+          <h3 id="bld-intent" className="bld-h3">{t.intent}</h3>
+          {Object.entries(intent.body.files ?? {}).map(([path, text]) => (
+            <pre key={path} className="bld-pre">{String(text)}</pre>
+          ))}
+        </section>
+      )}
+      {review && (
+        <section aria-labelledby="bld-design">
+          <h3 id="bld-design" className="bld-h3">{t.design}</h3>
+          {Object.entries(review.body.cards ?? {}).map(([name, card]) => (
+            <StageCard key={name} projectId={projectId} name={name} node={nodes[name]} card={card}
+                       quality={review.body.quality?.[name]} env={goal.env} />
+          ))}
+        </section>
+      )}
+      {validation && (
+        <section className="bld-card" aria-labelledby="bld-validation">
+          <h3 id="bld-validation" className="bld-h3">{t.validation}</h3>
+          <ul className="bld-list">
+            {(validation.body.checks ?? []).map((c: any, i: number) => (
+              <li key={i} className={c.passed ? "is-ok" : "is-bad"}>{c.check}: {c.passed ? t.passed : t.failed} <span className="bld-muted">{c.detail}</span></li>
+            ))}
+          </ul>
+          <AskBox projectId={projectId} env={goal.env} />
+        </section>
+      )}
+      {certification && <p className="bld-certified">{t.certified(certification.person.username ?? "")}</p>}
+
+      <section aria-labelledby="bld-timeline">
+        <h3 id="bld-timeline" className="bld-h3">{t.timeline}</h3>
+        <ol className="bld-tasks">
+          {data.tasks.map((task) => (
+            <li key={task.id}>
+              <span>{t.move[task.move] ?? task.move}</span>
+              <span className={`bld-outcome bld-outcome--${task.outcome}`}>{t.outcome[task.outcome] ?? task.outcome}</span>
+              {(task.code_audit.problems ?? []).length > 0 && (
+                <ul className="bld-muted">{task.code_audit.problems!.map((p, i) => <li key={i}>{p}</li>)}</ul>
+              )}
+              {(task.director_review.reasons ?? []).length > 0 && !task.director_review.ok && (
+                <ul className="bld-muted">{task.director_review.reasons!.map((p, i) => <li key={i}>{p}</li>)}</ul>
+              )}
+              {task.error && <p className="bld-error">{task.error}</p>}
+            </li>
+          ))}
+          {data.decisions.map((d) => (
+            <li key={d.id}><span>{d.person.username}: {d.gate} {d.decision}</span>{d.note && <span className="bld-muted"> — {d.note}</span>}</li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+export function BuilderPage() {
+  const { projectId = "", goalId } = useParams();
+  const navigate = useNavigate();
+  const goals = useGoals(projectId);
+  const start = useStartGoal(projectId);
+  const advance = useAdvanceGoal(projectId);
+  const [want, setWant] = useState("");
+  const begin = async () => {
+    const goal = await start.mutateAsync({ request: want });
+    setWant("");
+    navigate(routes.build(projectId, goal.id));
+    advance.mutate(goal.id);
+  };
+  return (
+    <PageContainer>
+      <PageHeader title={t.title} description={t.description} />
+      <div className="bld-layout">
+        <aside className="bld-side">
+          <form className="bld-card" onSubmit={(e) => { e.preventDefault(); void begin(); }}>
+            <label className="bld-label">
+              {t.wantLabel}
+              <textarea value={want} onChange={(e) => setWant(e.target.value)} rows={4} placeholder={t.wantPlaceholder} />
+            </label>
+            <PermittedButton permission="ai.use" type="submit" variant="primary" loading={start.isPending} disabled={want.trim().length < 3}>
+              {t.start}
+            </PermittedButton>
+            {start.isError && <p role="alert" className="bld-error">{apiErrorMessage(start.error)}</p>}
+          </form>
+          <nav aria-label={t.goals}>
+            <h3 className="bld-h3">{t.goals}</h3>
+            {goals.data && goals.data.length === 0 && <p className="bld-muted">{t.noGoals}</p>}
+            <ul className="bld-goals">
+              {goals.data?.map((g) => (
+                <li key={g.id} className={g.id === goalId ? "is-on" : undefined}>
+                  <Link to={routes.build(projectId, g.id)}>{g.request}</Link>
+                  <span className="bld-muted">{t.state[g.state] ?? g.state}</span>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+        <main className="bld-main">{goalId && <Timeline projectId={projectId} goalId={goalId} />}</main>
+      </div>
+    </PageContainer>
+  );
+}

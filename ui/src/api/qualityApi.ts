@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import client from "./client";
-import { defaultOnError } from "./mutations/errors";
+import { defaultOnError, extractError } from "./mutations/errors";
 import { qk } from "./queryKeys";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -25,11 +25,6 @@ export interface QualityCheckInfo {
   default_severity?: "ERROR" | "WARNING" | null;
   /** null when the check declares no parameters (some custom checks). */
   params?: Record<string, QualityCheckParam> | null;
-}
-
-export interface QualityDatasetRef {
-  pipeline_name: string;
-  dataset: string;
 }
 
 export interface QualityDatasetSummary {
@@ -159,12 +154,21 @@ export const useQualityScore = (
 ) =>
   useQuery({
     queryKey: qk.quality.score(runId, { env, pipelineName, project }),
-    queryFn: () =>
-      client
-        .get(`/quality/score/${encodeURIComponent(runId)}`, {
-          params: scopeParams({ env, pipelineName, project }),
-        })
-        .then((r) => r.data),
+    // A run with no quality reports is a normal state, not an error: the 404
+    // resolves to null (no toast) and the score section shows its empty state.
+    queryFn: async () => {
+      try {
+        return (
+          await client.get(`/quality/score/${encodeURIComponent(runId)}`, {
+            params: scopeParams({ env, pipelineName, project }),
+            expectedStatuses: [404],
+          })
+        ).data;
+      } catch (e) {
+        if (extractError(e).status === 404) return null;
+        throw e;
+      }
+    },
     enabled: enabled && !!runId,
     staleTime: 15 * 1000,
   });

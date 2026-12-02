@@ -29,10 +29,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ducta.project_store.errors import NodeNotFoundError, PipelineNotFoundError, ValidationError
-from ducta.project_store.store import V2ProjectStore, workspace_stores
 from loguru import logger
 
+from ducta_ai.engine.edit import (
+    NodeNotFoundError,
+    PipelineNotFoundError,
+    V2ProjectStore,
+    ValidationError,
+    workspace_stores,
+)
 from ducta_ai.server.utils.git_utils import file_commit_sha
 from ducta_ai.server.workspace.utils import resolve_module_path
 

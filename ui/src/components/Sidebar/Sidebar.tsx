@@ -1,23 +1,30 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
+  IconRoute,
+  IconTool,
   IconLayoutDashboard,
-  IconGitBranch,
-  IconBox,
-  IconFlask,
-  IconShieldCheck,
-  IconTarget,
-  IconCode,
+  IconTopologyStar3,
+  IconChartBar,
+  IconDatabase,
   IconPlayerPlay,
+  IconChecklist,
+  IconFlask,
+  IconSparkles,
+  IconCode,
+  IconGitBranch,
   IconSettings,
-  IconCertificate,
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
+  IconBox,
 } from "@tabler/icons-react";
 import { DuctaMark } from "./DuctaMark";
 import { useUIStore } from "../../store/uiStore";
 import { projectIdFromPath, rememberedProject, routes } from "../../utils/routes";
 import { useServerProjectPipelines, useServerProjects } from "../../api/queries";
+import { usePermission } from "../../hooks/usePermission";
 
-interface RailItem {
+export interface RailItem {
   label: string;
   icon: typeof IconBox;
   path: string;
@@ -25,94 +32,135 @@ interface RailItem {
   exact?: boolean;
   /** Other paths (and what is under them) this item stands for. */
   also?: string[];
-  divideBefore?: boolean;
+  /** Which band of the rail it sits in. */
+  group: "home" | "main" | "tools" | "settings";
+  /** Needs a project; shown but disabled when there is none. */
+  disabled?: boolean;
 }
 
 /**
- * What the rail offers: Projects (drill-down entry for Pipelines & Nodes),
- * followed by project tools (Code, Runs, Quality...) and workspace tools.
- * One item per concept — Schedules live in Runs, Connections in Settings.
+ * What the rail offers, in three bands:
+ *  - the project's six sections — Pipelines, Data, Runs, Quality, Models, AI —
+ *    one per question a person comes with;
+ *  - tools — Code and Git;
+ *  - Settings, at the bottom.
+ * Projects (the workspace dashboard) leads. The command menu builds its
+ * "Go to…" commands from this same list, so the two never disagree.
  */
-export function railItems(projectId: string | null, opts: { hasModels?: boolean } = {}): RailItem[] {
-  const projectItems: RailItem[] = projectId
-    ? [
-        { label: "Code", icon: IconCode, path: routes.code(projectId) },
-        // What each dataset must be (ADR-0002); its code is compiled from it.
-        { label: "Intents", icon: IconTarget, path: routes.section(projectId, "intents") },
-        {
-          label: "Runs",
-          icon: IconPlayerPlay,
-          path: routes.runs(projectId),
-          also: [
-            routes.section(projectId, "schedules"),
-            routes.section(projectId, "reliability"),
-            "/workspace/executions",
-            "/workspace/schedules",
-          ],
-        },
-        {
-          label: "Quality",
-          icon: IconShieldCheck,
-          path: routes.section(projectId, "quality"),
-          also: ["/workspace/quality"],
-        },
-        ...(opts.hasModels ? [{ label: "Models", icon: IconFlask, path: routes.section(projectId, "models"), also: ["/workspace/mlops"] }] : []),
-        { label: "Certificates", icon: IconCertificate, path: routes.certificates(projectId), also: ["/workspace/certificates", "/verify-certificate"] },
-        { label: "Git", icon: IconGitBranch, path: "/workspace/git" },
-        { label: "Settings", icon: IconSettings, path: routes.section(projectId, "settings"), divideBefore: true },
-      ]
-    : [
-        { label: "Code", icon: IconCode, path: "/projects" },
-        {
-          label: "Runs",
-          icon: IconPlayerPlay,
-          path: "/workspace/executions",
-          also: ["/workspace/schedules"],
-        },
-        { label: "Quality", icon: IconShieldCheck, path: "/workspace/quality" },
-        ...(opts.hasModels ? [{ label: "Models", icon: IconFlask, path: "/workspace/mlops" }] : []),
-        { label: "Certificates", icon: IconCertificate, path: "/workspace/certificates", also: ["/verify-certificate"] },
-        { label: "Git", icon: IconGitBranch, path: "/workspace/git" },
-        { label: "Settings", icon: IconSettings, path: "/projects", divideBefore: true },
-      ];
-
-  return [
+export function railItems(
+  projectId: string | null,
+  opts: { hasModels?: boolean; mode?: "builder" | "engineering" } = {},
+): RailItem[] {
+  const p = projectId ?? "";
+  const none = !projectId;
+  const enc = encodeURIComponent(p);
+  const items: RailItem[] = [
+    { label: "Projects", icon: IconLayoutDashboard, path: "/projects", exact: true, group: "home" },
     {
-      label: "Projects",
-      icon: IconLayoutDashboard,
-      path: "/projects",
-      also: projectId
-        ? [
-            routes.project(projectId),
-            routes.pipelines(projectId),
-            `/p/${encodeURIComponent(projectId)}/datasets`,
-          ]
-        : [],
+      // The guided journey (ADR 0007): sources → result wanted → design → run → certify.
+      label: "Build",
+      icon: IconRoute,
+      path: none ? "/projects" : routes.build(p),
+      group: "main",
+      disabled: none,
     },
-    ...projectItems,
+    {
+      label: "Pipelines",
+      icon: IconTopologyStar3,
+      path: none ? "/projects" : routes.pipelines(p),
+      also: none ? [] : [routes.project(p), `/p/${enc}/datasets`],
+      group: "main",
+      disabled: none,
+    },
+    {
+      label: "Data",
+      icon: IconDatabase,
+      path: none ? "/projects" : routes.data(p),
+      also: none ? [] : [`/p/${enc}/data`, `/p/${enc}/sources`, `/p/${enc}/understand`],
+      group: "main",
+      disabled: none,
+    },
+    {
+      // Horizon 2 (ADR 0008): analysis reads certified data products only.
+      label: "Analysis",
+      icon: IconChartBar,
+      path: none ? "/projects" : routes.analysis(p),
+      group: "main",
+      disabled: none,
+    },
+    {
+      label: "Runs",
+      icon: IconPlayerPlay,
+      path: none ? "/workspace/executions" : routes.runs(p),
+      also: [
+        ...(none ? [] : [routes.section(p, "schedules"), routes.section(p, "reliability"), `/p/${enc}/certificates`]),
+        "/workspace/executions",
+        "/workspace/schedules",
+        "/workspace/certificates",
+        "/verify-certificate",
+      ],
+      group: "main",
+    },
+    {
+      label: "Quality",
+      icon: IconChecklist,
+      path: none ? "/workspace/quality" : routes.section(p, "quality"),
+      also: ["/workspace/quality", ...(none ? [] : [`/p/${enc}/intents`])],
+      group: "main",
+    },
+    ...(opts.hasModels
+      ? [{
+          label: "Models",
+          icon: IconFlask,
+          path: none ? "/workspace/mlops" : routes.section(p, "models"),
+          also: ["/workspace/mlops"],
+          group: "main" as const,
+        }]
+      : []),
+    {
+      // Everything the model does: build from a goal, data or an intent; drafts; Ask; its settings.
+      label: "AI",
+      icon: IconSparkles,
+      path: none ? routes.newAIProject() : routes.ai(p),
+      also: ["/ai", ...(none ? [] : [`/p/${enc}/ai`, `/p/${enc}/ask`])],
+      group: "main",
+    },
+    { label: "Code", icon: IconCode, path: none ? "/projects" : routes.code(p), group: "tools", disabled: none },
+    { label: "Git", icon: IconGitBranch, path: "/workspace/git", group: "tools" },
+    {
+      label: "Settings",
+      icon: IconSettings,
+      path: none ? "/projects" : routes.section(p, "settings"),
+      group: "settings",
+      disabled: none,
+    },
   ];
+  // Builder mode shows no code tools; Engineering mode keeps them (ADR 0007 §1).
+  return opts.mode === "builder" ? items.filter((i) => i.group !== "tools") : items;
 }
 
 /** Whether *pathname* is *item*'s page or under it. */
 export function isRailItemActive(item: RailItem, pathname: string): boolean {
-  if (item.exact) return pathname === item.path;
-  return [item.path, ...(item.also ?? [])].some((p) => {
-    // If an 'also' path is a project root like /p/batch, match exact so child sections (runs, code...) stay distinct
+  if (item.disabled) return false;
+  const own = item.exact ? pathname === item.path : pathname === item.path || pathname.startsWith(`${item.path}/`);
+  return own || (item.also ?? []).some((p) => {
+    // A project root like /p/batch matches exactly, so its sections stay distinct.
     if (/^\/p\/[^/]+$/.test(p)) return pathname === p;
     return pathname === p || pathname.startsWith(`${p}/`);
   });
 }
 
 /**
- * Icon rail — the narrow primary navigation. Inside a project it leads with
- * that project's sections (pipelines, code, runs…), so moving between them
- * never loses which project you are in; workspace-wide pages follow. From a
- * workspace page, the last project opened stays one click away.
+ * The rail — primary navigation. Expanded it shows icon and name; collapsed,
+ * icons with the name on hover. Inside a project it leads with that project's
+ * sections, so moving between them never loses which project you are in.
  */
 export function Sidebar() {
   const location = useLocation();
   const lastProjectId = useUIStore((s) => s.lastProjectId);
   const setLastProjectId = useUIStore((s) => s.setLastProjectId);
+  const collapsed = useUIStore((s) => s.sidebarCollapsed);
+  const toggle = useUIStore((s) => s.toggleSidebar);
   const { data: serverProjects } = useServerProjects();
   const firstProjectId = serverProjects?.projects?.[0]?.id ?? null;
   // The remembered project only if this server has it (see rememberedProject).
@@ -124,38 +172,103 @@ export function Sidebar() {
   const { data: pipelines } = useServerProjectPipelines(projectId ?? "");
   const specs = Object.values((pipelines?.pipelines ?? {}) as Record<string, { type?: string } | undefined>);
   const onModels = Boolean(projectId) && location.pathname.startsWith(routes.section(projectId ?? "", "models"));
-  const items = railItems(projectId, { hasModels: onModels || specs.some((p) => p?.type === "ml") });
+  const workMode = useUIStore((s) => s.workMode);
+  const setWorkMode = useUIStore((s) => s.setWorkMode);
+  const canEngineer = usePermission("pipeline.write");
+  const mode = canEngineer ? workMode : "builder";
+  const items = railItems(projectId, { hasModels: onModels || specs.some((p) => p?.type === "ml"), mode });
+
+  const render = (item: RailItem) => {
+    const isActive = isRailItemActive(item, location.pathname);
+    const body = (
+      <>
+        <item.icon size={18} stroke={1.6} aria-hidden="true" />
+        <span className="rail-item__label">{item.label}</span>
+        {collapsed && <span className="rail-flyout" aria-hidden="true">{item.label}</span>}
+      </>
+    );
+    if (item.disabled) {
+      return (
+        <span key={item.label} className="rail-item is-disabled" aria-disabled="true" title={`${item.label} — open a project first`}>
+          {body}
+        </span>
+      );
+    }
+    return (
+      <Link
+        key={item.label}
+        to={item.path}
+        className={`rail-item${isActive ? " active" : ""}`}
+        aria-label={collapsed ? item.label : undefined}
+        aria-current={isActive ? "page" : undefined}
+      >
+        {body}
+      </Link>
+    );
+  };
+  const band = (group: RailItem["group"]) => items.filter((i) => i.group === group).map(render);
 
   return (
-    <aside className="ducta-rail" aria-label="Primary navigation">
+    <aside className="ducta-rail" data-collapsed={collapsed || undefined} aria-label="Primary navigation">
       <Link to="/projects" className="ducta-rail-logo" title="Ducta" aria-label="Ducta home">
-        <DuctaMark size={26} />
+        <DuctaMark size={24} />
+        <span className="ducta-rail-logo__word">Ducta</span>
       </Link>
 
       <nav className="ducta-rail-nav">
-        {items.map((item) => {
-          const isActive = isRailItemActive(item, location.pathname);
-          return (
-            <React.Fragment key={item.label}>
-              {item.divideBefore && <span className="rail-divider" aria-hidden="true" />}
-              <Link
-                to={item.path}
-                className={`rail-item ${isActive ? "active" : ""}`}
-                aria-label={item.label}
-                aria-current={isActive ? "page" : undefined}
-              >
-                <item.icon size={20} stroke={1.5} />
-                <span className="rail-flyout">{item.label}</span>
-              </Link>
-            </React.Fragment>
-          );
-        })}
+        {band("home")}
+        <span className="rail-divider" aria-hidden="true" />
+        {band("main")}
+        <span className="rail-divider" aria-hidden="true" />
+        {band("tools")}
+        <span className="rail-spacer" aria-hidden="true" />
+        {band("settings")}
       </nav>
 
-      {/* The workspace is switched from the header, where its name is. */}
       <div className="ducta-rail-footer">
-        <div className="rail-version" title={`Ducta v${__APP_VERSION__}`}>v{__APP_VERSION__}</div>
+        {canEngineer && (
+          <button
+            type="button"
+            className="rail-item rail-mode"
+            onClick={() => setWorkMode(mode === "builder" ? "engineering" : "builder")}
+            aria-pressed={mode === "engineering"}
+            title={mode === "builder" ? "Switch to Engineering mode (code, Git, YAML)" : "Switch to Builder mode (guided, no code)"}
+          >
+            <IconTool size={18} stroke={1.6} aria-hidden="true" />
+            <span className="rail-item__label">{mode === "builder" ? "Builder mode" : "Engineering mode"}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          className="rail-item rail-toggle"
+          onClick={toggle}
+          aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expand navigation" : "Collapse navigation"}
+        >
+          {collapsed ? <IconLayoutSidebarLeftExpand size={18} stroke={1.6} aria-hidden="true" /> : <IconLayoutSidebarLeftCollapse size={18} stroke={1.6} aria-hidden="true" />}
+          <span className="rail-item__label rail-version" title={`Ducta v${__APP_VERSION__}`}>v{__APP_VERSION__}</span>
+        </button>
       </div>
     </aside>
   );
+}
+
+/** The sections the command menu offers as "Go to …", from the rail itself. */
+export function navSections(projectId: string): { label: string; path: string }[] {
+  const items = railItems(projectId, { hasModels: true }).filter((i) => !i.disabled);
+  return [
+    ...items.map((i) => ({ label: i.label, path: i.path })),
+    { label: "Data › Sources", path: routes.data(projectId, "sources") },
+    { label: "Data › Metrics", path: routes.data(projectId, "metrics") },
+    { label: "Data › Connections", path: routes.data(projectId, "connections") },
+    { label: "Runs › Schedules", path: routes.section(projectId, "schedules") },
+    { label: "Runs › Reliability", path: routes.section(projectId, "reliability") },
+    { label: "Runs › Certificates", path: routes.certificates(projectId) },
+    { label: "Quality › Intents", path: routes.intents(projectId) },
+    { label: "AI › Drafts", path: routes.ai(projectId, "drafts") },
+    { label: "AI › Ask", path: routes.ai(projectId, "ask") },
+    { label: "AI › Settings", path: routes.ai(projectId, "settings") },
+    { label: "New project with AI", path: routes.newAIProject() },
+  ];
 }

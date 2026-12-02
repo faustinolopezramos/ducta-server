@@ -1,10 +1,8 @@
 """A draft that adds a new pipeline (scope ``add``), for tests of the shared drafting machinery.
 
-``ducta-ai new`` drafts an intent since 0.4, so the product has no ``generate``
-any more. What it ran is still Ducta's: the loop, the ``add`` scope, the path
-rules, the review of added code, the catalog additions and ``apply_draft`` —
-Architect's modules go through the same. These tests drive that machinery with
-a fake model; :func:`generate` is the old entry point, kept here only for them.
+The loop, the ``add`` scope, the path rules, the review of added code, the catalog
+additions and ``apply_draft`` are what Architect's modules go through. These tests
+drive that machinery with a fake model; the drafts are Architect's kind.
 """
 
 from __future__ import annotations
@@ -17,11 +15,14 @@ from ducta_ai.ai.context import MAX_CHARS, ProjectContext, build_context
 from ducta_ai.ai.draft_paths import where_code_goes
 from ducta_ai.ai.drafts import Attempt, Draft
 from ducta_ai.ai.errors import AIConfigError
-from ducta_ai.ai.loop import MIN_CONTEXT_CHARS, NEW, message_budget, run_loop, too_large
+from ducta_ai.ai.loop import MIN_CONTEXT_CHARS, Scope, message_budget, run_loop, too_large
 from ducta_ai.ai.providers import LLMProvider
 
 #: The system prompt of these drafts (the fake models do not read it).
 TEST_PROMPT = BASE_PROMPT + "Rules:\n- Create a NEW pipeline file with NEW node names.\n"
+
+#: Architect's scope: new files only.
+ADD = Scope(draft_kind="architect")
 
 
 def generate(
@@ -56,9 +57,9 @@ def generate(
         provider,
         system=TEST_PROMPT,
         first_message=ctx.render(room) + tail,
-        scope=NEW,
+        scope=ADD,
         request=request.strip(),
-        assembler=default_assembler(root, ctx, NEW),
+        assembler=default_assembler(root, ctx, ADD),
         max_attempts=max_attempts,
         on_attempt=on_attempt,
         should_stop=should_stop,

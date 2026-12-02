@@ -1,10 +1,8 @@
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { IconFlask, IconBrain } from "@tabler/icons-react";
 import { PageContainer } from "../../components/ui/PageContainer";
 import { PageHeader } from "../../components/ui/PageHeader";
-import { Panel } from "../../components/ui/Panel";
-import { Field } from "../../components/ui/Field";
+import { Select } from "../../components/ui/Select";
 import { Tabs, TabPanel, type TabItem } from "../../components/ui/Tabs";
 import { EnvHint } from "../../components/Shell/EnvHint";
 import { useSourceStore } from "../../store/workspace";
@@ -19,13 +17,11 @@ const TABS: ReadonlyArray<TabItem<Tab>> = [
   {
     id: "experiments",
     label: "Experiments",
-    icon: IconFlask,
     hint: "Tracked runs, their parameters and metrics",
   },
   {
     id: "models",
-    label: "Model Registry",
-    icon: IconBrain,
+    label: "Model registry",
     hint: "Registered models and their versions",
   },
 ];
@@ -76,37 +72,28 @@ export function MLOpsPage() {
     <PageContainer>
       <PageHeader
         title="Models"
-        description="Experiment tracking and model registry."
+        actions={
+          <Select
+            size="md"
+            fullWidth={false}
+            value={pipeline}
+            onChange={(e) => handlePipelineChange(e.target.value)}
+            aria-label="ML pipeline"
+            containerClassName="mlops-pipeline-select"
+          >
+            <option value="">{pipelinesLoading ? "Loading pipelines…" : "Select a pipeline…"}</option>
+            {!pipelinesLoading && pipelineOptions.length === 0 && (
+              <option value="" disabled>No ML pipelines in this project</option>
+            )}
+            {pipelineOptions.map((p) => (
+              <option key={`${p.projectId}/${p.pipelineName}`} value={p.pipelineName}>
+                {routeProject ? p.pipelineName : `${p.projectName} / ${p.pipelineName}`}
+              </option>
+            ))}
+          </Select>
+        }
         tabs={<Tabs items={TABS} value={activeTab} onChange={setActiveTab} label="Models view" />}
       />
-
-      <Panel>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <Field label="Pipeline">
-            <select
-              className="input-field"
-              style={{ minWidth: 260 }}
-              value={pipeline}
-              onChange={(e) => handlePipelineChange(e.target.value)}
-              aria-label="MLOps pipeline"
-            >
-              <option value="">
-                {pipelinesLoading ? "Loading pipelines…" : "Select a pipeline…"}
-              </option>
-              {!pipelinesLoading && pipelineOptions.length === 0 && (
-                <option value="" disabled>
-                  No ML pipelines found in this workspace
-                </option>
-              )}
-              {pipelineOptions.map((p) => (
-                <option key={`${p.projectId}/${p.pipelineName}`} value={p.pipelineName}>
-                  {p.projectName} / {p.pipelineName}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-      </Panel>
 
       {project && <EnvHint projectId={project} />}
       <TabPanel id={activeTab}>

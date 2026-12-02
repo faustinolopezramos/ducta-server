@@ -1,0 +1,15 @@
+/* shared: the styles that were inline objects, on design tokens. */
+
+.shared__s1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.shared__s2 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text);
+}

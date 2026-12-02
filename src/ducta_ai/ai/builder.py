@@ -22,7 +22,7 @@ every draft that writes pipeline files shares: the format prompt
 (:data:`BASE_PROMPT`), how an answer becomes files (:func:`assemble`, new
 catalog entries in :func:`catalog_with`) and what a fix may touch
 (:func:`fix_scope`). ``ducta-ai new`` drafts an intent
-(:mod:`ducta_ai.ai.intent.draft`), not files.
+(:mod:`ducta_ai.intent.draft`), not files.
 
 Applying and revising any draft are :mod:`ducta_ai.ai.apply` and
 :mod:`ducta_ai.ai.revise`; the documented drafting API is re-exported here.
@@ -35,7 +35,6 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, Optional, Set, Tuple
 
 import yaml  # type: ignore[import-untyped]
-from ducta.project_store.code_index import code_folder
 from ducta.redaction import redact
 from ducta.setting.project.loader import (
     CATALOG_DIR,
@@ -90,6 +89,7 @@ from ducta_ai.ai.loop import (
 from ducta_ai.ai.providers import LLMProvider
 from ducta_ai.ai.review_rules import new_code_problems
 from ducta_ai.ai.revise import revise
+from ducta_ai.engine.edit import code_folder
 
 BASE_PROMPT = """\
 You are the pipeline builder of Ducta, a data-pipeline framework. You write \
@@ -431,7 +431,7 @@ def find_pipeline_file(root: Path, pipeline: str) -> Path:
 def _quality_files_of(root: Path, pipeline: str) -> Set[str]:
     """Its nodes' checks moved out of the pipeline file (``quality/pipelines/<pipeline>.*``
     and ``quality/pipelines/<pipeline>/*``), in YAML: a fix may correct them there."""
-    from ducta.setting.project.reader import QUALITY_DIR, QUALITY_PIPELINES_DIR, quality_files
+    from ducta_ai.engine.edit import QUALITY_DIR, QUALITY_PIPELINES_DIR, quality_files
 
     base = root / QUALITY_DIR / QUALITY_PIPELINES_DIR
     out: Set[str] = set()
@@ -445,7 +445,7 @@ def _quality_files_of(root: Path, pipeline: str) -> Set[str]:
 
 def fix_scope(root: Path, pipeline: str) -> Scope:
     """The pipeline's file, the modules its nodes run, and its nodes' quality files."""
-    from ducta_ai.ai.intent.owned import refuse_owned_pipeline
+    from ducta_ai.intent.owned import refuse_owned_pipeline
 
     root = Path(root).resolve()
     # Fix, extend and Sentinel's proposals all start here: an intent's pipeline

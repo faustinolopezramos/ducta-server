@@ -77,10 +77,10 @@ def verify(
     end_date: Optional[str] = None,
 ) -> VerifyReport:
     """Check *pipelines* as the project now has them; run and snapshot them in *env* if asked."""
-    from ducta.project_store.governance import is_protected
     from ducta.setting.project.loader import ProjectConfigError, validate_project
 
     from ducta_ai.ai.loop import describe_problem, validate_files
+    from ducta_ai.engine.edit import is_protected
 
     root = Path(root).resolve()
     try:
@@ -200,8 +200,8 @@ def _preflight(root: Path, env: str, names: Sequence[str]) -> List[str]:
 
 
 def _snapshot_tests(root: Path, project: Any, names: Sequence[str], env: str) -> List[str]:
-    from ducta.project_store.code_index import module_file
-    from ducta.runs.node_tests import generate_snapshot_test
+    from ducta_ai.engine.edit import module_file
+    from ducta_ai.runs.node_tests import generate_snapshot_test
 
     written: List[str] = []
     for name in names:

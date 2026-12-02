@@ -8,12 +8,12 @@ build-backend = "poetry.core.masonry.api"
 [tool.poetry]
 name = "ducta-ai"
 version = "0.1.0"
-description = "Asistente de inteligencia empresarial: AI-assisted business intelligence on top of the Ducta pipeline engine."
+description = "Build, run and certify data pipeline projects from your own sources with AI assistance, on the Ducta engine; analyse the certified results."
 authors = ["Faustino Lopez Ramos <faustinolopezramos@gmail.com>"]
 maintainers = ["Faustino Lopez Ramos <faustinolopezramos@gmail.com>"]
 readme = "README.md"
 license = "Apache-2.0"
-keywords = ["business-intelligence", "analytics", "ai", "data-pipeline", "ducta"]
+keywords = ["data-pipeline", "data-integration", "ai", "spark", "business-intelligence", "ducta"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Environment :: Web Environment",
@@ -40,11 +40,27 @@ exclude = [
 
 [tool.poetry.dependencies]
 python = ">=3.11,<3.15"
-# The pipeline engine, pinned to one release (ADR 0001, point 5): ducta_ai imports
-# some of its internals (tests/ducta_internal_imports.txt). While both are developed
-# side by side, install Ducta first in editable mode (pip install -e ../ducta): it
-# satisfies this pin, and pip leaves it as it is.
-ducta = "0.4.0"
+# The pipeline engine, pinned to one minor release (ADR 0001, point 8): ducta_ai
+# imports some of its internals (tests/ducta_internal_imports.txt), which a Ducta patch
+# release keeps as they are, so a patch (a security fix) installs without a new
+# ducta_ai. While both are developed side by side, install Ducta first in editable mode
+# (pip install -e ../ducta): it satisfies this pin, and pip leaves it as it is.
+ducta = { version = "~0.4.0", extras = ["steps", "ingest", "signing"] }  # the engine: pandas steps, ingestion, Ed25519
+pydantic-settings = "^2.7.0"               # the server's settings (NoDecode: comma-separated env lists)
+pyarrow = [                                # Parquet written by CONNECT imports and node tests
+    { version = ">=23.0.1,<26.0.0", python = "<3.13" },
+    { version = ">=23.0.1,<27.0.0", python = ">=3.13" },
+]
+# Imported by ducta_ai's own code, so declared here rather than left to Ducta's
+# dependencies (same ranges as Ducta's, so both resolve together).
+# sqlglot parses every analyst query for the safe-query allowlist (ADR 0002): the
+# validator is tested against this major version, so it is pinned to it.
+sqlglot = ">=30.0.0,<31.0.0"
+pandas = "^2.0.0"
+loguru = "^0.7.0"
+PyYAML = "^6.0"
+rich = ">=13.0.0,<16.0.0"
+tomli-w = "^1.0.0"                         # writes the AI settings file
 
 # --- AI layer (was the `ducta[ai]` extra) ---
 httpx = ">=0.24"
@@ -66,6 +82,32 @@ psycopg2-binary = "^2.9.0"
 GitPython = "^3.1.0"
 redis = ">=5.0.0,<9.0.0"
 
+# --- CONNECT (files and databases; ADR 0003) ---
+duckdb = ">=1.1.0,<3.0.0"                  # CSV: separator, header and types detected; rejected rows
+python-calamine = ">=0.3.0,<1.0.0"         # Excel .xlsx and .xls, read without running macros
+cryptography = ">=42.0.0"                  # database credentials encrypted at rest (Fernet)
+charset-normalizer = ">=3.0.0,<4.0.0"      # the encoding of a CSV that is not UTF-8
+pymysql = { version = ">=1.1.0,<2.0.0", optional = true }
+pymssql = { version = ">=2.3.0,<3.0.0", optional = true }
+# Intents proved on Spark (streaming examples); the range is Ducta's.
+pyspark = [
+    { version = ">=3.5.0,<4.3.0", python = "<3.14", optional = true },
+    { version = ">=4.2.0,<4.3.0", python = ">=3.14", optional = true },
+]
+# External secret managers (ADR 0004 D): a credential kept there is only referenced here.
+boto3 = { version = ">=1.34.0,<2.0.0", optional = true }
+azure-keyvault-secrets = { version = ">=4.8.0,<5.0.0", optional = true }
+azure-identity = { version = ">=1.16.0,<2.0.0", optional = true }
+databricks-sdk = { version = ">=0.30.0,<1.0.0", optional = true }
+
+[tool.poetry.extras]
+mysql = ["pymysql"]
+sqlserver = ["pymssql"]
+spark = ["pyspark"]
+aws = ["boto3"]
+azure = ["azure-keyvault-secrets", "azure-identity"]
+databricks = ["databricks-sdk"]
+
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.3"
 pytest-cov = "^7.0.0"
@@ -73,6 +115,8 @@ mypy = "^1.8.0"
 types-PyYAML = "^6.0"
 types-toml = "^0.10"
 ruff = "^0.4.0"
+openpyxl = "^3.1.0"   # tests write .xlsx fixtures
+xlwt = "^1.3.0"       # tests write an .xls fixture
 
 # ==============================================================================
 # Console entry point
@@ -93,6 +137,7 @@ filterwarnings = [
     "error::FutureWarning:ducta_ai",
 ]
 markers = [
+    "postgres: tests against a real PostgreSQL server (skipped when none is available)",
     "spark: tests that require a real PySpark session (skipped when pyspark is absent)",
     "network: tests that intentionally perform real network I/O (e.g. JDBC driver downloads)",
 ]

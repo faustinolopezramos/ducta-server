@@ -15,8 +15,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 import pytest
-from ducta.project_store.errors import ValidationError
 
+from ducta_ai.projects.store.errors import ValidationError
 from ducta_ai.server.routes import mlops as mlops_routes
 
 

@@ -30,6 +30,7 @@ import {
   RawCertificateJson,
 } from "../../components/Certificate/CertificateSections";
 import "./CertificateDetail.css";
+import "./CertificateDetailPage.styles.css";
 
 export function CertificateDetailPage() {
   const { projectId = ".", runId = "" } = useParams<{ projectId: string; runId: string }>();
@@ -120,19 +121,19 @@ export function CertificateDetailPage() {
       />
 
       {isLoading && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="certificate-detail-page__s1">
           <Skeleton variant="text" width="40%" />
           <Skeleton variant="block" height="160px" />
         </div>
       )}
       {error != null &&
         (isMissingCertificate(error) ? (
-          <p style={{ color: "var(--text-muted)" }}>
+          <p className="certificate-detail-page__s2">
             There is no certificate for this run in this workspace. The run may not have written one, or it
             ran in another copy of the project.
           </p>
         ) : (
-          <p style={{ color: "var(--danger)" }}>Could not load this certificate.</p>
+          <p className="certificate-detail-page__s3">Could not load this certificate.</p>
         ))}
 
       {cert && (
@@ -235,7 +236,7 @@ export function CertificateDetailPage() {
               </Button>
             </div>
             <span className="cert-detail__compare-hint">This pipeline’s other certificates, newest first.</span>
-            {compareError != null && <p style={{ color: "var(--danger)", fontSize: "var(--text-xs)" }}>Could not find that certificate.</p>}
+            {compareError != null && <p className="certificate-detail-page__s4">Could not find that certificate.</p>}
             {compareDiff && <CertificateDiffView diff={compareDiff} labelB={activeCompareId?.slice(0, 12) ?? "compared run"} />}
           </div>
 

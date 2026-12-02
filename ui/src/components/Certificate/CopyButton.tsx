@@ -1,5 +1,6 @@
 import { IconCopy } from "@tabler/icons-react";
 import { useToastStack } from "../../hooks/useModalStack";
+import "./CopyButton.css";
 
 /** Small copy-to-clipboard affordance for a hash/id shown elsewhere on the
  *  page — shared by the certificate modal, detail page, and standalone
@@ -21,7 +22,7 @@ export function CopyButton({ label, value }: Readonly<{ label: string; value: st
       }}
       className="cert-copy-btn"
     >
-      <IconCopy size={12} />
+      <IconCopy size={14} aria-hidden="true" />
     </button>
   );
 }

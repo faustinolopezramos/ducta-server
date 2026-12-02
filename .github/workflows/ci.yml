@@ -25,6 +25,25 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.13"]
+    # A real PostgreSQL for tests/connect/test_postgres.py: read-only sessions, the
+    # statement timeout and imports are checked against the server, not a mock.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ducta
+          POSTGRES_PASSWORD: ducta-ci-only
+          POSTGRES_DB: shop
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ducta -d shop"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DUCTA_TEST_PG_HOST: 127.0.0.1
+      DUCTA_TEST_PG_PORT: "5432"
+      DUCTA_TEST_PG_USER: ducta
+      DUCTA_TEST_PG_PASSWORD: ducta-ci-only
+      DUCTA_TEST_PG_DB: shop
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,6 +76,11 @@ jobs:
       - name: mypy
         working-directory: ducta_ai
         run: mypy src/ducta_ai
+      - name: PostgreSQL test data
+        working-directory: ducta_ai
+        env:
+          PGPASSWORD: ${{ env.DUCTA_TEST_PG_PASSWORD }}
+        run: psql -h 127.0.0.1 -U ducta -d shop -v ON_ERROR_STOP=1 -f scripts/pg_fixture.sql
       - name: Tests
         working-directory: ducta_ai
         env:

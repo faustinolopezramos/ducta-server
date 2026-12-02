@@ -26,7 +26,7 @@ import subprocess
 import sys
 from types import SimpleNamespace
 
-from ducta.project_store.governance import governance_problems, known_columns
+from ducta.setting.governance import governance_problems, known_columns
 
 from tests.server.governance_support import project  # noqa: F401 — pytest fixtures, used by name
 

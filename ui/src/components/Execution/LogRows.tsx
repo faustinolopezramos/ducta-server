@@ -15,6 +15,7 @@ import {
   LOG_TIME_COL_WIDTH,
   type Section,
 } from "./logUtils";
+import "./LogRows.styles.css";
 
 // ── NodeListRow ───────────────────────────────────────────────────────────────
 
@@ -36,41 +37,14 @@ export function NodeListRow({
       onKeyDown={(e) => e.key === "Enter" && onSelect()}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "7px 12px",
-        background: active ? "var(--surface-hover)" : hovered ? "var(--overlay-subtle)" : "transparent",
-        cursor: "pointer",
-        userSelect: "none",
-        outline: "none",
-        transition: "all 0.1s",
-        flexShrink: 0,
-        borderLeft: active ? "2px solid var(--primary)" : "2px solid transparent",
-      }}
+      className="log-rows__s5" style={{ background: active ? "var(--surface-hover)" : hovered ? "var(--overlay-subtle)" : "transparent", borderLeft: active ? "2px solid var(--primary)" : "2px solid transparent" }}
     >
       <StatusBadge status={status} variant="dot" size="sm" />
-      <span style={{
-        fontFamily: "var(--font-sans)",
-        fontSize: "var(--text-xs)",
-        color: active ? "var(--text)" : hovered ? "var(--text)" : "var(--text-dim)",
-        flex: 1,
-        minWidth: 0,
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
-        fontWeight: active ? 600 : 400,
-      }}>
+      <span className="log-rows__s6" style={{ color: active ? "var(--text)" : hovered ? "var(--text)" : "var(--text-dim)", fontWeight: active ? 600 : 400 }}>
         {label}
       </span>
       {count > 0 && (
-        <span style={{
-          fontFamily: "var(--font-sans)", fontSize: "var(--text-xs)",
-          background: active ? "var(--surface-hover)" : "var(--overlay-subtle)",
-          color: active ? "var(--text)" : "var(--text-dim)",
-          padding: "1px 6px", borderRadius: "var(--radius-sm)", flexShrink: 0,
-        }}>
+        <span className="log-rows__s7" style={{ background: active ? "var(--surface-hover)" : "var(--overlay-subtle)", color: active ? "var(--text)" : "var(--text-dim)" }}>
           {count > 99 ? "99+" : count}
         </span>
       )}
@@ -119,39 +93,15 @@ export function NodeStatusRow({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       title={active ? "Clear filter" : `Filter to ${entry.nodeId}`}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        padding: "var(--space-2) var(--space-4)",
-        marginTop: 4,
-        marginBottom: 4,
-        background: active ? "var(--surface-hover)" : hovered ? bgColor || "var(--surface-hover)" : bgColor,
-        borderTop: `1px solid ${borderColor}`,
-        borderBottom: `1px solid ${borderColor}`,
-        cursor: "pointer",
-        transition: "all 0.15s",
-      }}
+      className="log-rows__s8" style={{ background: active ? "var(--surface-hover)" : hovered ? bgColor || "var(--surface-hover)" : bgColor, borderTop: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}` }}
     >
       <StatusBadge status={status} size="sm" />
 
-      <span style={{
-        fontFamily: "var(--font-sans)",
-        fontSize: "var(--text-sm)",
-        color: "var(--text)",
-        fontWeight: "var(--weight-medium)",
-        flex: 1,
-      }}>
+      <span className="log-rows__s1">
         {entry.nodeId}
       </span>
 
-      <span style={{
-        fontFamily: "var(--font-mono)",
-        fontSize: "var(--text-xs)",
-        color: "var(--text-muted)",
-        minWidth: LOG_TIME_COL_WIDTH,
-        textAlign: "right",
-      }}>
+      <span className="log-rows__s9" style={{ minWidth: LOG_TIME_COL_WIDTH }}>
         {t0 ? formatElapsed(t0, entry.timestamp) : fmt(entry.timestamp)}
       </span>
     </div>
@@ -223,51 +173,23 @@ export function LogRow({
     <div
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      style={{
-        display: "flex",
-        gap: isCliLine ? 0 : 8,
-        lineHeight: "var(--leading-relaxed)",
-        alignItems: "flex-start",
-        padding: isCliLine ? "1px var(--space-4)" : "var(--space-2) var(--space-4)",
-        background: highlighted
+      className="log-rows__s10" style={{ gap: isCliLine ? 0 : 8, padding: isCliLine ? "1px var(--space-4)" : "var(--space-2) var(--space-4)", background: highlighted
           ? "color-mix(in srgb, var(--primary) 14%, transparent)"
-          : isCliLine ? "var(--overlay-subtle)" : hovered ? rowBgHover : "transparent",
-        borderLeft: `3px solid ${railColor}`,
-        transition: "background 0.08s",
-        position: "relative",
-        borderBottom: hovered ? "1px solid var(--border)" : "1px solid transparent",
-      }}
+          : isCliLine ? "var(--overlay-subtle)" : hovered ? rowBgHover : "transparent", borderLeft: `3px solid ${railColor}`, borderBottom: hovered ? "1px solid var(--border)" : "1px solid transparent" }}
     >
       {!isCliLine && (
         <>
-          <span style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "var(--text-xs)",
-            color: "var(--text-muted)",
-            flexShrink: 0,
-            minWidth: LOG_TIME_COL_WIDTH,
-            textAlign: "right",
-            paddingTop: 3,
-            opacity: 0.7,
-          }}>
+          <span className="log-rows__s11" style={{ minWidth: LOG_TIME_COL_WIDTH }}>
             {t0 ? formatElapsed(t0, entry.timestamp) : fmt(entry.timestamp)}
           </span>
           <span
             title={entry.level}
-            className="ilog__level-dot"
-            style={{ background: levelColor, marginTop: 7 }}
+            className="ilog__level-dot log-rows__s12"
+            style={{ background: levelColor }}
           />
         </>
       )}
-      <span style={{
-        fontFamily: "var(--font-mono)",
-        fontSize: "var(--text-sm)",
-        color: messageColor,
-        wordBreak: "break-word",
-        whiteSpace: "pre-wrap",
-        flex: 1,
-        lineHeight: "var(--leading-relaxed)",
-      }}>
+      <span className="log-rows__s13" style={{ color: messageColor }}>
         <HighlightedText
           text={shown}
           query={searchQuery.trim().startsWith("/") ? "" : searchQuery}
@@ -298,22 +220,7 @@ export function LogRow({
       {hovered && (
         <button
           onClick={handleCopyLine}
-          style={{
-            background: "var(--surface-hover)",
-            border: "1px solid var(--border)",
-            borderRadius: "var(--radius-sm)",
-            color: "var(--text-dim)",
-            cursor: "pointer",
-            fontSize: "var(--text-xs)",
-            fontFamily: "var(--font-sans)",
-            padding: "2px 7px",
-            position: "absolute",
-            right: 8,
-            top: 1,
-            zIndex: 10,
-            transition: "all 0.1s",
-            fontWeight: "var(--weight-medium)",
-          }}
+          className="log-rows__s2"
         >
           Copy
         </button>
@@ -372,52 +279,16 @@ export function SectionHeaderRow({
       onKeyDown={(e) => e.key === "Enter" && onToggle()}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        padding: "var(--space-2) var(--space-4)",
-        marginTop: 6,
-        marginBottom: 2,
-        background: hovered ? "var(--surface-hover)" : "var(--surface)",
-        borderTop: "1px solid var(--border)",
-        borderBottom: "1px solid var(--border)",
-        cursor: "pointer",
-        transition: "background 0.1s",
-        position: "sticky",
-        top: 0,
-        zIndex: 5,
-      }}
+      className="log-rows__s14" style={{ background: hovered ? "var(--surface-hover)" : "var(--surface)" }}
     >
-      <Chevron size={14} stroke={1.75} color="var(--text-dim)" style={{ flexShrink: 0 }} />
-      <span style={{
-        fontFamily: "var(--font-sans)",
-        fontSize: "var(--text-sm)",
-        color: "var(--text)",
-        fontWeight: "var(--weight-semibold)",
-        flex: 1,
-      }}>
+      <Chevron size={14} stroke={1.75} color="var(--text-dim)" className="u-shrink-0" />
+      <span className="log-rows__s3">
         <HighlightedText text={header.message} query={searchQuery} renderer={(t) => <AnsiText text={t} />} />
       </span>
-      <span style={{
-        fontFamily: "var(--font-mono)",
-        fontSize: "var(--text-xs)",
-        color: "var(--text-muted)",
-        flexShrink: 0,
-        minWidth: LOG_TIME_COL_WIDTH,
-        textAlign: "right",
-      }}>
+      <span className="log-rows__s15" style={{ minWidth: LOG_TIME_COL_WIDTH }}>
         {t0 ? formatElapsed(t0, header.timestamp) : fmt(header.timestamp)}
       </span>
-      <span style={{
-        fontFamily: "var(--font-sans)",
-        fontSize: "var(--text-xs)",
-        color: "var(--text-muted)",
-        background: "var(--overlay-subtle)",
-        padding: "1px 6px",
-        borderRadius: "var(--radius-sm)",
-        flexShrink: 0,
-      }}>
+      <span className="log-rows__s4">
         {section.entries.length}
       </span>
     </div>

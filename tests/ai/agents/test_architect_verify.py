@@ -21,7 +21,9 @@ from ducta_ai.ai.agents.architect.verify import verify
 from ducta_ai.ai.agents.runs import RunOutcome
 from ducta_ai.ai.errors import AIConfigError
 
-SALES = Path(ducta.__file__).parent / "skills" / "ducta" / "assets" / "examples" / "sales"
+SALES = (
+    Path(ducta.__file__).parent / "console" / "skills" / "ducta" / "assets" / "examples" / "sales"
+)
 
 
 @pytest.fixture

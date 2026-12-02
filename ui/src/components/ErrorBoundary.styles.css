@@ -1,0 +1,130 @@
+/* ErrorBoundary: the styles that were inline objects, on design tokens. */
+
+.error-boundary__s1 {
+  font-size: var(--text-3xl);
+  margin-bottom: 20px;
+  color: var(--danger);
+}
+
+.error-boundary__s2 {
+  margin: 0 0 8px 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.error-boundary__s3 {
+  margin: 0 0 20px 0;
+  font-size: var(--text-base);
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.error-boundary__s4 {
+  display: inline-block;
+  margin: 8px 0 0 0;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--primary);
+}
+
+.error-boundary__s5 {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.error-boundary__s6 {
+  margin: 0;
+  overflow: auto;
+  max-height: 200px;
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.error-boundary__s7 {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+.error-boundary__s8 {
+  margin: 24px 0 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* ErrorBoundary: the styles that were inline objects, on design tokens. */
+
+.error-boundary__s9 {
+  max-width: 600px;
+  background: var(--surface);
+  border: 2px solid var(--danger);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+  text-align: center;
+}
+
+.error-boundary__s10 {
+  margin: 20px 0;
+  padding: 12px;
+  text-align: left;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  border: 1px solid none;
+}
+
+/* ErrorBoundary: the styles that were inline objects, on design tokens. */
+
+.error-boundary__s11 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: var(--bg);
+  padding: 20px;
+}
+
+.error-boundary__s12 {
+  padding: 10px 24px;
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--bg);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--text-base);
+  transition: opacity 0.2s;
+}
+
+.error-boundary__s13 {
+  padding: 10px 24px;
+  background: var(--surface);
+  border: 1px solid none;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--text-base);
+  transition: opacity 0.2s;
+}
+
+.error-boundary__s14 {
+  padding: 10px 24px;
+  background: transparent;
+  border: 1px dashed none;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--text-base);
+  transition: opacity 0.2s;
+}

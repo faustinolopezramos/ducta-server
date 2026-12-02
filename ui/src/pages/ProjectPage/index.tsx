@@ -38,6 +38,7 @@ import { formatDuration } from "../../utils/formatDuration";
 import { formatRelative } from "../../utils/timeLabels";
 import type { Execution } from "../../types";
 import "../ProjectOverviewPage/ProjectOverviewPage.css";
+import "./index.styles.css";
 
 export function ProjectPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -103,11 +104,12 @@ export function ProjectPage() {
   return (
     <div className={`page-transition project-page${isMap ? " project-page--map" : ""}`}>
       {/* The only chrome either view keeps: how many pipelines, how you look at
-          them, and the one action that creates something. MainLayout already
-          renders the trail (Projects > this project) right above this bar. */}
+          them, and the one action that creates something. The header trail
+          already names the project. */}
       <div className="project-header">
-        <span className="project-header-count">
-          {pipelineCount} pipeline{pipelineCount !== 1 ? "s" : ""}
+        {/* Not a heading: the list view below carries the page's h1. */}
+        <span className="project-header-title">
+          Pipelines <span className="project-header-count">{pipelineCount}</span>
         </span>
 
         <div className="header-actions">
@@ -281,7 +283,7 @@ function ProjectHealthPane({ projectId }: { projectId: string }) {
     <div className="project-health-pane">
       <EnvHint projectId={projectId} />
       <ProjectHealth projectId={projectId} env={env} />
-      <section className="overview-section" style={{ marginTop: "var(--space-6, 24px)" }}>
+      <section className="overview-section project-page__s1" >
         <div className="overview-h-row">
           <h2 className="overview-h">Recent runs · all environments</h2>
           {runs.length > 0 && <Link to={routes.runs(projectId)} className="overview-more">All runs</Link>}

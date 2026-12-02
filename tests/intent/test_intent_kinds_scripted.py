@@ -16,7 +16,7 @@ from tests.intent.intent_kinds_support import (
 
 @pytest.mark.spark
 def test_a_stream_is_compiled_with_a_scripted_model(stream_project):
-    from ducta_ai.ai.intent.compile import compile_intent
+    from ducta_ai.intent.compile import compile_intent
     from tests.ai.test_builder import FakeProvider
 
     bad = f"```python file=pipelines/events_clean.py\n{AGGREGATING_STREAM}```"

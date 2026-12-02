@@ -40,6 +40,7 @@ from ducta_ai.ai.agents.architect.blueprint import (
     Existing,
     PipelineSpec,
     check_blueprint,
+    function_params,
     is_stub,
     module_path,
     render,
@@ -77,7 +78,8 @@ its output. Private helpers (names starting with _) are fine.
 - Implement the logic as written; make the output have the listed columns.
 - Use the same DataFrame library and style as the project's example function.
 - Pure functions: no reads or writes of files or tables, no connections, no \
-collect()/toPandas(), no prints, no credentials.
+collect()/toPandas(), no prints, no credentials. Exception: in an ML pipeline, \
+training and evaluation nodes may convert to pandas to fit a model.
 """
 
 AGAIN_MODULE = "answer again with the complete module block."
@@ -93,8 +95,7 @@ def _columns(bp: Blueprint, dataset: str) -> str:
 
 
 def signature(pipe: PipelineSpec, node: Any) -> str:
-    params = list(node.inputs) + (["start_date", "end_date"] if pipe.requires_dates else [])
-    return f"def {node.function}({', '.join(params + ['**kwargs'])})"
+    return f"def {node.function}({', '.join(function_params(pipe, node))})"
 
 
 def module_request(root: Path, bp: Blueprint, pipe: PipelineSpec, rel: str, ctx: Any) -> str:
@@ -108,6 +109,8 @@ def module_request(root: Path, bp: Blueprint, pipe: PipelineSpec, rel: str, ctx:
         if node.kind != "transform":
             continue
         lines = [f"## `{signature(pipe, node)}`"]
+        if node.ml_stage:
+            lines.append(f"ML stage: {node.ml_stage}")
         if node.description:
             lines.append(node.description)
         if node.logic:
@@ -117,6 +120,18 @@ def module_request(root: Path, bp: Blueprint, pipe: PipelineSpec, rel: str, ctx:
         for out in node.outputs:
             lines.append(f"- returns {out}{_columns(bp, out)}")
         parts.append("\n".join(lines))
+    if pipe.is_ml:
+        from ducta_ai.ai.format_notes import ML_NOTES
+
+        declared = {
+            k: v for k, v in (("split", pipe.split), ("hyperparams", pipe.hyperparams)) if v
+        }
+        if declared:
+            parts.append(
+                "# Declared in the pipeline file (read them from ml_context, never hard-code)\n"
+                + "\n".join(f"- {k}: {v}" for k, v in declared.items())
+            )
+        parts.append(ML_NOTES)
     if bp.assumptions:
         parts.append("# Assumptions\n" + "\n".join(f"- {a}" for a in bp.assumptions))
     if ctx.example_function:

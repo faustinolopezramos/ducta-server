@@ -1,0 +1,70 @@
+/* AddNodeForm: the styles that were inline objects, on design tokens. */
+
+.add-node-form__s1 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.add-node-form__s2 {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.add-node-form__s3 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.add-node-form__s4 {
+  font-size: var(--text-2xs);
+  color: var(--text-dim);
+}
+
+.add-node-form__s5 {
+  font-size: var(--text-2xs);
+  color: var(--primary);
+}
+
+/* AddNodeForm: the styles that were inline objects, on design tokens. */
+
+.add-node-form__s6 {
+  font-family: var(--font-mono);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 7px 10px;
+  font-size: var(--text-sm);
+  outline: none;
+  width: 100%;
+}
+
+.add-node-form__s7 {
+  font-family: var(--font-mono);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 7px 10px;
+  font-size: var(--text-sm);
+  outline: none;
+  width: 100%;
+  flex: 2;
+}
+
+.add-node-form__s8 {
+  font-family: var(--font-mono);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 7px 10px;
+  font-size: var(--text-sm);
+  outline: none;
+  width: 100%;
+  flex: 1;
+}

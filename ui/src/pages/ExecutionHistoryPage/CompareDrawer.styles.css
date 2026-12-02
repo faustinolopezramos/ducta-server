@@ -1,0 +1,35 @@
+/* CompareDrawer: the styles that were inline objects, on design tokens. */
+
+.compare-drawer__s1 {
+  color: var(--danger);
+  white-space: pre-wrap;
+}
+
+.compare-drawer__s2 {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.compare-drawer__s3 {
+  overflow: auto;
+  flex: 1;
+}
+
+.compare-drawer__s4.compare-drawer__s4 {
+  min-width: 100%;
+}
+
+.compare-drawer__s5.compare-drawer__s5 {
+  width: 140px;
+}
+
+.compare-drawer__s6.compare-drawer__s6 {
+  font-family: var(--font-mono);
+}
+
+.compare-drawer__s7.compare-drawer__s7 {
+  font-weight: 600;
+  color: var(--text);
+}

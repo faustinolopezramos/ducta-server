@@ -1,0 +1,19 @@
+/* QualityPage: the styles that were inline objects, on design tokens. */
+
+.quality-page__s1 {
+  color: var(--text-muted);
+}
+
+.quality-page__s2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.quality-page__s3 {
+  flex: 1;
+}
+
+.quality-page__run-picker { max-width: 320px; }
+.quality-page__project-picker { min-width: 160px; }

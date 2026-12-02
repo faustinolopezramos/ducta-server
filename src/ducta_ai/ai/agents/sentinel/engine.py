@@ -264,10 +264,12 @@ class Sentinel:
         if not self.notify:
             return
         try:
-            from ducta.runs.alerts import AlertEvent, deliver
             from ducta.setting.project.loader import validate_project
 
-            rules = validate_project(self.root).project.alerts
+            from ducta_ai.project_sections import sections_of
+            from ducta_ai.runs.alerts import AlertEvent, deliver
+
+            rules = sections_of(validate_project(self.root)).alerts
             if not any("sentinel" in r.when for r in rules):
                 return
             deliver(
@@ -560,7 +562,7 @@ class Sentinel:
         settings = self.settings()
         if settings is None:
             return
-        from ducta.runs.certificates import certificates
+        from ducta_ai.engine.audit import certificates
 
         epoch = datetime.min.replace(tzinfo=timezone.utc)
         certs = sorted(
@@ -587,8 +589,9 @@ class Sentinel:
             self._check_stale(env, settings)
 
     def _check_sla(self, env: str, certs: List[Dict[str, Any]], settings: gate.Settings) -> None:
-        from ducta.runs.metrics import project_metrics
         from ducta.setting.project.loader import validate_project
+
+        from ducta_ai.runs.metrics import project_metrics
 
         project = validate_project(self.root)
         slas = {n: (p.metadata or {}).get("sla") for n, p in project.pipelines.items()}
@@ -634,7 +637,7 @@ class Sentinel:
         if not cert.get("duration_seconds"):
             return
         if certs is None:
-            from ducta.runs.certificates import certificates
+            from ducta_ai.engine.audit import certificates
 
             certs = [c for _e, c in certificates(self.root, event.env)]
         self._check_slow(event.env, cert, certs, settings)
@@ -642,7 +645,7 @@ class Sentinel:
     def _check_slow(
         self, env: str, cert: Dict[str, Any], certs: List[Dict[str, Any]], settings: gate.Settings
     ) -> None:
-        from ducta.runs.metrics import project_metrics
+        from ducta_ai.runs.metrics import project_metrics
 
         pipeline = str(cert.get("pipeline") or "")
         history = [
@@ -675,9 +678,8 @@ class Sentinel:
         self._save(incident)
 
     def _check_stale(self, env: str, settings: gate.Settings) -> None:
-        from ducta.project_store.staleness import node_freshness
-        from ducta.project_store.store import V2ProjectStore
-        from ducta.runs.certificates import latest_successful
+        from ducta_ai.engine.audit import latest_successful, node_freshness
+        from ducta_ai.engine.edit import V2ProjectStore
 
         store = V2ProjectStore.detect(self.root)
         if store is None:

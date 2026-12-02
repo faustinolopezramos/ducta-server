@@ -23,10 +23,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from ducta.project_store.errors import ValidationError, WorkspaceNotFoundError
-from ducta.project_store.fileops import safe_path
 from loguru import logger
 
+from ducta_ai.engine.edit import ProjectNotFoundError, ValidationError, WorkspaceNotFoundError
 from ducta_ai.server.utils.fsio import atomic_write
 from ducta_ai.server.utils.git_utils import (
     GIT_AVAILABLE,
@@ -36,6 +35,7 @@ from ducta_ai.server.utils.git_utils import (
     is_git_repo,
     sanitize_git_remote_url,
 )
+from ducta_ai.server.utils.paths import safe_path
 from ducta_ai.server.utils.platform_utils import posix_relative
 from ducta_ai.server.utils.validators import validate_identifier
 
@@ -142,7 +142,7 @@ class WorkspaceManager:
     """Abstraction over a Ducta workspace backed by a local Git repository."""
 
     def __init__(self, workspace_path: Path, strict: bool = True) -> None:
-        from ducta.setting.workspace import normalize_workspace_path
+        from ducta_ai.engine.edit import normalize_workspace_path
 
         original_path = Path(workspace_path).resolve()
         workspace_path = normalize_workspace_path(workspace_path)
@@ -172,7 +172,7 @@ class WorkspaceManager:
 
     def list_environments(self) -> List[str]:
         """The canonical environments, plus any other the project declares overrides for."""
-        from ducta.setting.environments import DEFAULT_ENVIRONMENTS
+        from ducta_ai.engine.edit import DEFAULT_ENVIRONMENTS
 
         envs = list(DEFAULT_ENVIRONMENTS)
         envs += [e for e in self._declared_environments() if e not in envs]
@@ -188,8 +188,9 @@ class WorkspaceManager:
 
     def _project_document(self) -> Dict[str, Any]:
         """The project's ``ducta.*`` file as data, whichever format it is written in."""
-        from ducta.setting.project import files as pf
         from ducta.setting.project.loader import project_file
+
+        from ducta_ai.engine.edit import project_files as pf
 
         root = self._project_root()
         if root is None:
@@ -216,10 +217,28 @@ class WorkspaceManager:
             return self
         return WorkspaceManager(candidate)
 
+    def require_project(self, project_id: str) -> "WorkspaceManager":
+        """Like :meth:`for_project`, but a *project_id* that names neither this
+        manager's own root project nor a folder under ``projects/`` raises
+        :class:`ProjectNotFoundError` (404) instead of falling back to the root:
+        data a request writes must land in the project it names."""
+        if project_id == self.root.name:
+            return self
+        try:
+            validate_identifier(project_id, field="project_id")
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+        candidate = self.root / "projects" / project_id
+        if not candidate.is_dir():
+            raise ProjectNotFoundError(
+                f"Project '{project_id}' not found", detail={"project_id": project_id}
+            )
+        return WorkspaceManager(candidate)
+
     def load_context(self, env: str) -> Any:
         """The Context of this workspace's project for ``env`` (server runs never
         import Python from configuration: ``allow_python_config=False``)."""
-        from ducta.runs.context import load_project_context
+        from ducta_ai.engine.run import load_project_context
 
         return load_project_context(self._project_path or self.root, env)
 

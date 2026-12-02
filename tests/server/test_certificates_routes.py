@@ -21,13 +21,13 @@ import pytest
 
 fastapi = pytest.importorskip("fastapi", reason="certificate route tests require the api extra")
 
-from ducta.runs.certificates import candidate_runs_dirs  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from ducta_ai.server.dependencies import get_current_user, get_source_path  # noqa: E402
 from ducta_ai.server.models.auth import User  # noqa: E402
 from ducta_ai.server.routes import certificates as certificates_route  # noqa: E402
+from ducta_ai.trust.certificates import candidate_runs_dirs  # noqa: E402
 
 RUN_ID = "6d5b1c20e9ab41268dec6f9bbf2faef7"
 

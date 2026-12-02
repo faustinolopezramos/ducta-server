@@ -161,6 +161,12 @@ _OPEN = {"/api/auth/login", "/api/auth/logout", "/api/auth/refresh", "/api/certi
 #: POST routes that only read, with why. Anything else that is not a GET must need
 #: a permission the viewer lacks.
 _READ_ONLY_POSTS = {
+    "/api/projects/{project_id}/stages/preview": "runs declarative steps on a sample in memory "
+    "(Ducta's query service); nothing is written; rows need the row-reading checks",
+    "/api/projects/{project_id}/data-products/{product_id}/query": "answers a plan over a "
+    "certified data product, like the analyst; writes nothing",
+    "/api/projects/{project_id}/data-products/{product_id}/ask": "a question in words over a "
+    "certified data product, like the analyst; writes nothing",
     "/api/nodes/{name}/code/ast": "ast.parse of the node's source; nothing is imported",
     "/api/configs/validate": "validate_project: schema and references, no imports",
     "/api/projects/{project_id}/validate": "validate_project on a scratch copy + ast of the "
@@ -170,6 +176,18 @@ _READ_ONLY_POSTS = {
     "/api/ingestion/connections/{name}/test": "re-tests a saved connection an editor configured",
     "/api/projects/{project_id}/quality/failing-rows": "reads a dataset's rows, like the "
     "preview a viewer already has; writes nothing",
+}
+
+#: Routes a viewer uses on purpose (the business user asks the analyst, ADR 0006). They
+#: write only the person's own conversation and the audit; the data is read through the
+#: analyst's validated, read-only engine, never changed.
+_OWN_RECORDS = {
+    "/api/projects/{project_id}/analyst/conversations": "starts the person's own conversation",
+    "/api/projects/{project_id}/analyst/conversations/{conversation_id}": "deletes the "
+    "person's own conversation (its audit stays)",
+    "/api/projects/{project_id}/analyst/conversations/{conversation_id}/ask": "a question, "
+    "answered read-only and audited",
+    "/api/projects/{project_id}/analyst/query": "a plan answered read-only and audited",
 }
 
 
@@ -198,7 +216,13 @@ def test_every_write_route_requires_a_permission_the_viewer_lacks(app):
     unguarded = []
     for path, route in _routes(app):
         writes = set(route.methods or ()) - {"GET", "HEAD", "OPTIONS"}
-        if not writes or path in _OPEN or path in _READ_ONLY_POSTS or not path.startswith("/api/"):
+        if (
+            not writes
+            or path in _OPEN
+            or path in _READ_ONLY_POSTS
+            or path in _OWN_RECORDS
+            or not path.startswith("/api/")
+        ):
             continue
         checks = [
             c for c in _deps(route.dependant, []) if "_check" in getattr(c, "__qualname__", "")

@@ -1,4 +1,3 @@
-import { colors, styles } from "../../theme/tokens";
 import { Button } from "../../components/ui/Button";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { useExecutionLogs, useExecutionStatus, useServerProjectPipelines } from "../../api/queries";
@@ -12,6 +11,7 @@ import { IconPlayerStop, IconRefresh } from "@tabler/icons-react";
 import { Link } from "react-router-dom";
 import { routes } from "../../utils/routes";
 import "./LogsDrawer.css";
+import "./LogsDrawer.styles.css";
 
 // The REST payload (models/execution.py LogEntry) carries `timestamp` as an ISO
 // string and has no `id`; InlineLogs (and the elapsed-time math in LogRows.tsx)
@@ -64,10 +64,10 @@ export function LogsDrawer({ executionId, onClose }: { executionId: string; onCl
       width={700}
       title={
         <>
-          <span style={{ ...styles.fontMono, fontSize: "var(--text-xs)", fontWeight: 600, color: colors.text }}>
+          <span className="logs-drawer__s1">
             Execution Logs
           </span>
-          <span style={{ ...styles.fontMono, fontSize: "var(--text-2xs)", color: colors.textDim, background: colors.grayA12, padding: "1px 6px", borderRadius: 4, flexShrink: 0 }}>
+          <span className="logs-drawer__s2">
             {executionId.slice(0, 8)}
           </span>
           {statusData && <StatusBadge status={statusData.status} size="sm" />}
@@ -83,7 +83,7 @@ export function LogsDrawer({ executionId, onClose }: { executionId: string; onCl
               disabled={isCancelling}
               loading={isCancelling}
             >
-              <IconPlayerStop size={12} style={{ marginRight: 4 }} />
+              <IconPlayerStop size={12} className="u-mr-1" />
               Cancel
             </Button>
           )}
@@ -100,7 +100,7 @@ export function LogsDrawer({ executionId, onClose }: { executionId: string; onCl
               disabled={isRetrying}
               loading={isRetrying}
             >
-              <IconRefresh size={12} style={{ marginRight: 4 }} />
+              <IconRefresh size={12} className="u-mr-1" />
               Retry
             </Button>
           )}
@@ -132,7 +132,7 @@ export function LogsDrawer({ executionId, onClose }: { executionId: string; onCl
       <StreamingStatusPanel executionId={executionId} isActive={isActive} />
 
       {logsLoading ? (
-        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", ...styles.fontMono, fontSize: "var(--text-xs)", color: colors.textDim }}>
+        <div className="logs-drawer__s3">
           Loading execution logs…
         </div>
       ) : (

@@ -68,7 +68,7 @@ async def auto_detect_workspace() -> dict:
 
     if not source:
         try:
-            from ducta.setting.workspace import detect_workspace
+            from ducta_ai.engine.edit import detect_workspace
 
             source = detect_workspace()
             auto_detected = bool(source)

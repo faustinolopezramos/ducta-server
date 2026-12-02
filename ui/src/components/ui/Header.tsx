@@ -3,7 +3,6 @@ import {
   IconSun,
   IconMoon,
   IconChevronDown,
-  IconChevronRight,
   IconUserCircle,
   IconFolder,
   IconCheck,
@@ -22,13 +21,14 @@ import { sourceLabel } from "../../utils/sourceLabel";
 import { useShortcutsModal } from "../Shell/shortcutsStore";
 import client from "../../api/client";
 import { Menu, type MenuItem } from "./Menu";
+import { Breadcrumbs } from "./Breadcrumbs";
 
 /**
  * The workspace this window works in, as a menu: its short name (the full
  * path on hover and in the menu), the recent ones to switch to, and a way to
  * connect another.
  */
-function WorkspaceMenu() {
+function WorkspaceMenu({ compact = false }: { compact?: boolean }) {
   const { selectedSource, updateSource } = useWorkspaceSelection();
   const navigate = useNavigate();
   const current = selectedSource ?? "";
@@ -69,7 +69,7 @@ function WorkspaceMenu() {
       trigger={
         <>
           <IconFolder size={15} stroke={1.6} aria-hidden="true" />
-          <span className="context-label">{current ? sourceLabel(current) : "No workspace"}</span>
+          {!compact && <span className="context-label">{current ? sourceLabel(current) : "No workspace"}</span>}
           <IconChevronDown size={13} stroke={1.6} aria-hidden="true" />
         </>
       }
@@ -139,16 +139,20 @@ export function Header() {
   const { pathname } = useLocation();
   const { theme, toggleTheme } = useUIStore();
   const projectId = projectIdFromPath(pathname);
+  const { selectedSource } = useWorkspaceSelection();
+  // A workspace folder that is itself the project: the project crumb already
+  // names it, so the workspace chip keeps only its icon (the path on hover).
+  const workspaceIsProject = Boolean(selectedSource && projectId && sourceLabel(selectedSource) === projectId);
 
   return (
     <header className="ducta-header">
       <div className="header-context">
-        <WorkspaceMenu />
-        <IconChevronRight size={14} stroke={1.5} color="var(--border-hover)" aria-hidden="true" />
-        <EnvSwitcher projectId={projectId} />
+        <WorkspaceMenu compact={Boolean(projectId) && workspaceIsProject} />
+        <Breadcrumbs />
       </div>
 
       <div className="header-actions">
+        <EnvSwitcher projectId={projectId} />
         <button
           type="button"
           className="icon-btn"

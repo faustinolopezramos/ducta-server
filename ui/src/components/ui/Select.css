@@ -55,13 +55,13 @@
 .select-field--md {
   padding: 8px 32px 8px 12px;
   font-size: var(--text-sm);
-  min-height: 36px;
+  min-height: var(--control-h-md);
 }
 
 .select-field--sm {
   padding: 5px 28px 5px 8px;
   font-size: var(--text-xs);
-  min-height: 28px;
+  min-height: var(--control-h-sm);
 }
 
 .select-field:hover:not(:disabled) {

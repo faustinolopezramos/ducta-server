@@ -1,7 +1,6 @@
 import React from "react";
 import { Sidebar } from "../Sidebar/Sidebar";
 import { Header } from "./Header";
-import { Breadcrumbs } from "./Breadcrumbs";
 import { StatusBar } from "../Shell/StatusBar";
 import { envKind } from "../Shell/envKind";
 import { useSourceStore } from "../../store/workspace";
@@ -30,7 +29,6 @@ export function MainLayout({ children }: MainLayoutProps) {
       <Sidebar />
       <div className="ducta-main-container">
         <Header />
-        <Breadcrumbs />
         <main className="ducta-content">
           {children}
         </main>

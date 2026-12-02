@@ -1,4 +1,4 @@
-import { colors, styles } from "../../theme/tokens";
+import "./Toggle.styles.css";
 
 interface ToggleProps {
   label: string;
@@ -9,25 +9,14 @@ interface ToggleProps {
 export function Toggle({ label, value, onChange }: ToggleProps) {
   return (
     <label
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        cursor: "pointer",
-        paddingTop: 10,
-        paddingBottom: 10,
-        borderBottom: `1px solid ${colors.border}`,
-        ...styles.fontSans,
-        fontSize: "var(--text-sm)",
-        color: colors.text,
-      }}
-    >
+      className="toggle__s2"
+      >
       <span>{label}</span>
       <input
         type="checkbox"
         checked={value}
         onChange={(e) => onChange(e.target.checked)}
-        style={{ accentColor: colors.accent, width: 16, height: 16, cursor: "pointer" }}
+        className="toggle__s1"
       />
     </label>
   );

@@ -29,7 +29,7 @@
 .dataset-page__empty { color: var(--text-muted); font-size: var(--text-sm); margin: 0; }
 .dataset-page__mono { font-family: var(--font-mono); }
 .dataset-page__badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--space-4); }
-.dataset-page__badge { padding: 2px 8px; border-radius: 999px; background: var(--surface-muted, var(--bg-muted)); color: var(--text-muted); font-size: var(--text-xs); text-decoration: none; }
+.dataset-page__badge { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--surface-muted, var(--bg-muted)); color: var(--text-muted); font-size: var(--text-xs); text-decoration: none; }
 .dataset-page__badge.is-pii { background: color-mix(in srgb, var(--warning) 15%, transparent); color: var(--warning); font-weight: var(--weight-semibold); }
 .dataset-page__badge.is-tag { font-family: var(--font-mono); }
 .dataset-page__quality { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }

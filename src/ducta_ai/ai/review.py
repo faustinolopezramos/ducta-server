@@ -45,7 +45,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple, Type, TypeVar
 
 import yaml  # type: ignore[import-untyped]
-from ducta import state
 from ducta.redaction import redact_config
 
 from ducta_ai.ai.builder import find_pipeline_file
@@ -53,6 +52,7 @@ from ducta_ai.ai.config import output_limit_hint
 from ducta_ai.ai.context import node_function
 from ducta_ai.ai.errors import AINotFoundError
 from ducta_ai.ai.loop import ask, check_fits, parse_answer, prompt_version, validate_files
+from ducta_ai.ai.paths import ai_dir
 from ducta_ai.ai.policy import require_allowed
 from ducta_ai.ai.providers import LLMProvider
 from ducta_ai.ai.review_rules import (
@@ -212,7 +212,7 @@ def _function_info(root: Path, node: str) -> Tuple[Optional[Dict[str, Any]], Lis
 
 
 def _durations(root: Path, env: str, pipeline: str, node: str) -> List[float]:
-    from ducta.runs.certificates import certificates
+    from ducta_ai.engine.audit import certificates
 
     runs: List[Tuple[str, float]] = []
     for _env, cert in certificates(root, env):
@@ -238,8 +238,9 @@ def review_facts(
     *resolved* (the project in *env*) and *problems* (the validator's) can be
     passed in when several nodes are looked at: they are the project's, not the node's.
     """
-    from ducta.setting.node_effective_config import effective_node_config
     from ducta.setting.project.loader import apply_environment, read_project
+
+    from ducta_ai.engine.edit import effective_node_config
 
     root = Path(root).resolve()
     path = find_pipeline_file(root, pipeline)
@@ -304,7 +305,7 @@ def review_facts(
 
 
 def _known_keys() -> Set[str]:
-    from ducta.setting.project.schema import PipelineFile, TransformNode
+    from ducta_ai.engine.edit import PipelineFile, TransformNode
 
     return set(TransformNode.model_fields) | set(PipelineFile.model_fields) | {"description"}
 
@@ -572,7 +573,7 @@ def review_node(
 
 
 def _path(root: Path, pipeline: str, node: str) -> Path:
-    return state.ai_dir(root, "reviews", f"{safe_name(pipeline)}__{safe_name(node)}.json")
+    return ai_dir(root, "reviews", f"{safe_name(pipeline)}__{safe_name(node)}.json")
 
 
 def save_review(root: Path, review: Review) -> Path:

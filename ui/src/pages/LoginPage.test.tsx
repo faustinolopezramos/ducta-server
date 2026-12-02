@@ -6,6 +6,7 @@ import { LoginPage } from "./LoginPage";
 import { useAuthStore } from "../store/auth";
 
 let authEnabled = true;
+let sso = false;
 const post = vi.fn((url: string) =>
   url === "/auth/refresh" && !authEnabled
     ? Promise.resolve({ data: { access_token: "h.e30.s", user: { id: "dev-admin", username: "dev-admin" } } })
@@ -14,7 +15,7 @@ const post = vi.fn((url: string) =>
 vi.mock("../api/client", () => ({
   default: {
     get: (url: string) =>
-      url === "/auth/config" ? Promise.resolve({ data: { auth_enabled: authEnabled } }) : Promise.reject(new Error(url)),
+      url === "/auth/config" ? Promise.resolve({ data: { auth_enabled: authEnabled, sso, sso_login_url: sso ? "/api/auth/oidc/login" : null } }) : Promise.reject(new Error(url)),
     post: (url: string) => post(url),
   },
 }));
@@ -36,6 +37,14 @@ describe("LoginPage", () => {
   beforeEach(() => {
     useAuthStore.setState({ token: null, user: null });
     post.mockClear();
+    sso = false;
+  });
+
+  it("offers the company's sign-in when SSO is set up", async () => {
+    sso = true;
+    renderLogin();
+    const link = await screen.findByRole("link", { name: "Sign in with your company account" });
+    expect(link.getAttribute("href")).toBe("/api/auth/oidc/login");
   });
 
   it("asks for credentials when the server has authentication on", async () => {

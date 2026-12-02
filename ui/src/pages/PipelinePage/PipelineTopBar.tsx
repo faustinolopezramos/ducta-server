@@ -1,3 +1,4 @@
+import type React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { IconCheck, IconChevronDown, IconPlayerPlay, IconPlayerStop, IconShieldExclamation } from "@tabler/icons-react";
@@ -5,13 +6,15 @@ import { Button } from "../../components/ui/Button";
 import { envKind } from "../../components/Shell/envKind";
 import { useSourceStore } from "../../store/workspace";
 import { routes } from "../../utils/routes";
-import { useCommandMenu } from "../../components/Shell/commandStore";
 import { Menu } from "../../components/ui/Menu";
 import { startingText, streamChip, type StreamSummary } from "../../utils/streaming";
 
 interface PipelineTopBarProps {
   projectId: string;
-  projectName: string;
+  /** Kept for callers; the project is named in the header trail now. */
+  projectName?: string;
+  /** Flow / List / YAML, shown first in the bar. */
+  lensTabs?: React.ReactNode;
   pipelineId: string;
   pipelineType: string;
   hasNodes: boolean;
@@ -141,7 +144,6 @@ function StreamPill({
  */
 export function PipelineTopBar({
   projectId,
-  projectName,
   pipelineId,
   pipelineType,
   hasNodes,
@@ -157,6 +159,7 @@ export function PipelineTopBar({
   streamSummary = null,
   streamNodeCount,
   onOpenStream,
+  lensTabs = null,
 }: PipelineTopBarProps) {
   // A stream is started and stopped, not run: it has no end, no dates and no "only what
   // changed", so the batch wording and partial-run menu would be wrong for it.
@@ -166,30 +169,18 @@ export function PipelineTopBar({
 
   return (
     <header className="pipeline-topbar">
-      <nav className="pipeline-trail" aria-label="Breadcrumb">
-        <Link to="/projects" className="pipeline-trail-link pipeline-trail-link--root">Projects</Link>
-        <span className="pipeline-trail-sep pipeline-trail-sep--root" aria-hidden="true">›</span>
-        <Link to={routes.project(projectId)} className="pipeline-trail-link pipeline-trail-link--project" title={projectName}>{projectName}</Link>
-        <span className="pipeline-trail-sep" aria-hidden="true">›</span>
-        <span className="pipeline-trail-current" aria-current="page" title={pipelineId}>{pipelineId}</span>
-        <button
-          type="button"
-          className="ducta-breadcrumbs__switch"
-          aria-label="Switch pipeline"
-          title="Switch pipeline"
-          onClick={() => useCommandMenu.getState().show("", ["pipeline"])}
-        >
-          <IconChevronDown size={12} stroke={1.8} aria-hidden="true" />
-        </button>
+      <div className="pipeline-topbar-lead">
+        {lensTabs}
         {/* Every type wears the same quiet tag: colour is for state (a stream
-            that is running), not for what kind of pipeline this is. */}
+            that is running), not for what kind of pipeline this is. The
+            pipeline's name is in the header trail, with its switcher. */}
         <span
           className="pipeline-type-tag"
           title={isStream ? "Streaming pipeline (Spark Structured Streaming)" : "Pipeline type — change it in the YAML lens"}
         >
           {pipelineType.toLowerCase() === "ml" ? "ML" : pipelineType}
         </span>
-      </nav>
+      </div>
 
       {chain && chain.length > 1 && (
         <ChainStrip chain={chain} current={pipelineId} projectId={projectId} status={chainStatus} />
@@ -236,7 +227,11 @@ export function PipelineTopBar({
             title={runBlocked ?? (isStream ? `Start the stream in ${activeEnv}` : `Run pipeline in ${activeEnv}`)}
             leftIcon={<IconPlayerPlay size={15} stroke={1.75} />}
           >
-            {isStream ? "Start stream" : "Run"} <span className="pipeline-run-env" data-env-kind={envKind(activeEnv)}>{activeEnv}</span>
+            {isStream ? "Start stream" : "Run"}
+            {/* The environment is in the header; only production is repeated, as a warning. */}
+            {envKind(activeEnv) === "prod" && (
+              <span className="pipeline-run-env" data-env-kind="prod">{activeEnv}</span>
+            )}
           </Button>
         )}
         {!isStream && !isExecuting && !runBlocked && runOptions && runOptions.length > 0 && (

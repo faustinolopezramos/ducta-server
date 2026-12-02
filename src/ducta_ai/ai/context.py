@@ -251,8 +251,9 @@ def node_function(root: Path, node: str) -> Optional[Dict[str, Any]]:
     still knows which node failed, so the model sees that node's real code
     instead of guessing a file name.
     """
-    from ducta.project_store.code_index import module_file
     from ducta.setting.project.loader import visible_in
+
+    from ducta_ai.engine.edit import module_file
 
     root = Path(root).resolve()
     folder = root / PIPELINES_DIR
@@ -379,7 +380,7 @@ def build_context(root: Path) -> ProjectContext:
 
 
 def _add_code(ctx: ProjectContext, root: Path, project: Any) -> None:
-    from ducta.project_store.code_index import top_level_functions
+    from ducta_ai.engine.edit import top_level_functions
 
     used = {
         node.run: None

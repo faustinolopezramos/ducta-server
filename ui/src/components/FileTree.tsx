@@ -15,7 +15,8 @@ import {
 import { useWorkspaceFiles, type FileEntry } from "../api/queries";
 import { useWriteWorkspaceFile } from "../api/mutations";
 import { SkeletonText } from "./ui/Skeleton";
-import { colors, styles } from "../theme/tokens";
+import { colors } from "../theme/tokens";
+import "./FileTree.styles.css";
 
 interface FileTreeProps {
   activePath?: string;
@@ -80,31 +81,20 @@ function TreeNode({ entry, activePath, depth, onSelectFile }: TreeNodeProps) {
           onClick={() => setExpanded(v => !v)}
           title={entry.path}
           aria-expanded={expanded}
-          style={{
-            ...styles.resetButton,
-            display: "flex",
-            alignItems: "center",
-            gap: 5,
-            minHeight: "var(--row-height)",
-            padding: `4px 8px 4px ${indent}px`,
-            color: colors.textMuted,
-            fontSize: "var(--text-xs)",
-            ...styles.fontMono,
-            userSelect: "none",
-          }}
+          className="file-tree__s18" style={{ padding: `4px 8px 4px ${indent}px` }}
           // Focus mirrors hover so keyboard users get the same affordance.
           onMouseOver={highlight}
           onFocus={highlight}
           onMouseOut={clearHighlight}
           onBlur={clearHighlight}
         >
-          <span style={{ width: 12, display: "flex", alignItems: "center", justifyContent: "center", color: colors.textDim }}>
+          <span className="file-tree__s1">
             {expanded ? <IconChevronDown size={13} stroke={2} /> : <IconChevronRight size={13} stroke={2} />}
           </span>
-          <span style={{ width: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <span className="file-tree__s2">
             {expanded ? <IconFolderOpen size={15} stroke={1.8} color={colors.textMuted} /> : <IconFolder size={15} stroke={1.8} color={colors.textMuted} />}
           </span>
-          <span style={{ color: colors.textMuted }}>{entry.name}</span>
+          <span className="file-tree__s3">{entry.name}</span>
         </button>
         {expanded && visible(data?.entries).map(child => (
           <TreeNode
@@ -125,29 +115,16 @@ function TreeNode({ entry, activePath, depth, onSelectFile }: TreeNodeProps) {
       onClick={() => onSelectFile(entry.path)}
       title={entry.path}
       aria-current={isActive ? "true" : undefined}
-      style={{
-        ...styles.resetButton,
-        display: "flex",
-        alignItems: "center",
-        gap: 6,
-        minHeight: "var(--row-height)",
-        padding: `4px 8px 4px ${indent}px`,
-        background: isActive ? colors.accentBg : "transparent",
-        borderLeft: isActive ? `2px solid ${colors.accent}` : "2px solid transparent",
-        fontSize: "var(--text-xs)",
-        ...styles.fontMono,
-        color: isActive ? colors.text : colors.textMuted,
-        userSelect: "none",
-      }}
+      className="file-tree__s19" style={{ padding: `4px 8px 4px ${indent}px`, background: isActive ? colors.accentBg : "transparent", borderLeft: isActive ? `2px solid ${colors.accent}` : "2px solid transparent", color: isActive ? colors.text : colors.textMuted }}
       onMouseOver={isActive ? undefined : highlight}
       onFocus={isActive ? undefined : highlight}
       onMouseOut={isActive ? undefined : clearHighlight}
       onBlur={isActive ? undefined : clearHighlight}
     >
-      <span style={{ width: 16, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+      <span className="file-tree__s4">
         <FileIcon name={entry.name} />
       </span>
-      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+      <span className="file-tree__s5">
         {entry.name}
       </span>
     </button>
@@ -163,7 +140,7 @@ function NewFileRow({ onConfirm, onCancel }: NewFileRowProps) {
   const [name, setName] = useState("new_file.py");
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px" }}>
+    <div className="file-tree__s6">
       <input
         // eslint-disable-next-line jsx-a11y/no-autofocus -- the inline new-file row appears on demand; focusing it is the point.
         autoFocus
@@ -173,26 +150,16 @@ function NewFileRow({ onConfirm, onCancel }: NewFileRowProps) {
           if (e.key === "Enter") onConfirm(name.trim());
           if (e.key === "Escape") onCancel();
         }}
-        style={{
-          flex: 1,
-          background: colors.surfaceElevated ?? colors.surface,
-          border: `1px solid ${colors.accent}`,
-          borderRadius: 3,
-          color: colors.text,
-          fontSize: "var(--text-xs)",
-          fontFamily: "var(--font-mono)",
-          padding: "2px 5px",
-          outline: "none",
-        }}
+        className="file-tree__s20" style={{ background: colors.surfaceElevated ?? colors.surface }}
       />
       <button
         onClick={() => onConfirm(name.trim())}
-        style={{ background: "none", border: "none", color: colors.accent, cursor: "pointer", fontSize: "var(--text-sm)", padding: 0 }}
+        className="file-tree__s7"
       >✓</button>
       <button
         onClick={onCancel}
-        style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer", fontSize: "var(--text-sm)", padding: 0 }}
-      >✕</button>
+        className="file-tree__s8"
+        >✕</button>
     </div>
   );
 }
@@ -229,49 +196,18 @@ export function FileTree({
 
   return (
     <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        borderRight: `1px solid ${colors.border}`,
-        background: colors.surface,
-        overflow: "hidden",
-      }}
-    >
+      className="file-tree__s14"
+      >
       {/* Header */}
       <div
-        style={{
-          height: 40,
-          padding: "0 10px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 8,
-          fontSize: "var(--text-2xs)",
-          ...styles.fontSans,
-          color: colors.textDim,
-          textTransform: "uppercase",
-          borderBottom: `1px solid ${colors.border}`,
-          flexShrink: 0,
-        }}
-      >
+        className="file-tree__s15"
+        >
         <span>{title}</span>
         <button
           type="button"
           title="New file"
           onClick={() => setAddingFile(true)}
-          style={{
-            width: 26,
-            height: 26,
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: 6,
-            border: `1px solid ${colors.border}`,
-            background: "transparent",
-            color: colors.textMuted,
-            cursor: "pointer",
-          }}
+          className="file-tree__s16"
         >
           <IconPlus size={14} stroke={2} />
         </button>
@@ -280,13 +216,13 @@ export function FileTree({
       {/* Tree. `minHeight: 0` is what lets this scroll: a flex item defaults to
           `min-height: auto` and will not shrink below its content, so without it
           the list grows past the panel and is clipped instead of scrolled. */}
-      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 0" }}>
+      <div className="file-tree__s9">
         {isLoading ? (
-          <div style={{ padding: "8px 12px" }}>
+          <div className="file-tree__s10">
             <SkeletonText lines={4} />
           </div>
         ) : !data?.entries?.length ? (
-          <div style={{ padding: "14px 12px", fontSize: "var(--text-xs)", color: colors.textDim, lineHeight: 1.5 }}>
+          <div className="file-tree__s11">
             No files found in this workspace.
           </div>
         ) : (
@@ -305,18 +241,7 @@ export function FileTree({
                 type="button"
                 onClick={() => setShowGenerated(!unfold)}
                 title={generatedHere.map((e) => e.name).join(", ")}
-                style={{
-                  display: "block",
-                  width: "100%",
-                  padding: "8px 12px",
-                  border: "none",
-                  background: "transparent",
-                  textAlign: "left",
-                  color: colors.textDim,
-                  fontSize: "var(--text-xs)",
-                  cursor: "pointer",
-                  ...styles.fontSans,
-                }}
+                className="file-tree__s12"
               >
                 {unfold ? "Hide generated folders" : `Show generated folders (${generatedHere.length})`}
               </button>
@@ -326,22 +251,14 @@ export function FileTree({
       </div>
 
       {/* Footer: new file */}
-      <div style={{ borderTop: `1px solid ${colors.border}`, flexShrink: 0 }}>
+      <div className="file-tree__s17">
         {addingFile ? (
           <NewFileRow onConfirm={handleCreate} onCancel={() => setAddingFile(false)} />
         ) : activePath ? (
           <div
             title={activePath}
-            style={{
-              padding: "7px 10px",
-              color: colors.textDim,
-              fontSize: "var(--text-2xs)",
-              ...styles.fontMono,
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
+            className="file-tree__s13"
+            >
             {activePath}
           </div>
         ) : null}

@@ -238,8 +238,7 @@ async def get_streaming_node_rows(
     source_path: OptionalSourcePathDep = None,
     limit: int = Query(default=50, ge=1, le=200),
 ) -> StreamRowsResponse:
-    from ducta.runs.dataset_preview import PreviewUnavailable, sink_location, tail_rows
-
+    from ducta_ai.engine.audit import PreviewUnavailable, sink_location, tail_rows
     from ducta_ai.server.services.data_access import check_can_read_rows, hidden_columns, mask_rows
     from ducta_ai.server.workspace.manager import WorkspaceManager
 
@@ -321,8 +320,7 @@ def note_protected_run_output(
     diagnosis) was read. Not refused: whoever sees the run debugs it — a developer who
     cannot read its rows still needs to know why prod failed. *root* is the run's
     project; found from *source_path* when not given."""
-    from ducta.project_store.governance import is_protected
-
+    from ducta_ai.engine.edit import is_protected
     from ducta_ai.server.services.data_access import DATA_READS, note_read
 
     if record is None or DATA_READS.get() is None:
@@ -422,9 +420,9 @@ def run_errors(execution_id: str) -> List[Dict[str, Any]]:
 
 
 def build_diagnosis(record: Any, exec_manager: Any, project_root: Optional[Path]) -> dict:
-    """Why *record* (a loaded execution) failed — see :mod:`ducta.runs.diagnosis`."""
-    from ducta.runs.certificates import latest_successful, load_run_certificate
-    from ducta.runs.diagnosis import diagnose
+    """Why *record* (a loaded execution) failed — see :mod:`ducta_ai.runs.diagnosis`."""
+    from ducta_ai.engine.audit import latest_successful, load_run_certificate
+    from ducta_ai.runs.diagnosis import diagnose
 
     errors = run_errors(record.id)
 
@@ -489,7 +487,6 @@ async def get_execution_errors(
         return ExecutionErrorsResponse(
             execution_id=execution_id,
             error_count=0,
-            warning_count=0,
             has_critical_errors=False,
         )
     errors: List[ExecutionErrorDetail] = []
@@ -515,10 +512,8 @@ async def get_execution_errors(
     return ExecutionErrorsResponse(
         execution_id=execution_id,
         error_count=summary.get("error_count", len(errors)),
-        warning_count=summary.get("warning_count", 0),
         has_critical_errors=summary.get("has_critical_errors", False),
         errors=errors,
-        warnings=summary.get("warnings", []),
     )
 
 

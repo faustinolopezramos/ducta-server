@@ -9,8 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 import yaml
-from ducta.intent.guard import check_before_run
-from ducta.intent.lock import (
+
+from ducta_ai.intent.guard import check_before_run
+from ducta_ai.intent.lock import (
     CODE_EDITED,
     IN_SYNC,
     INTENT_CHANGED,
@@ -21,7 +22,7 @@ from ducta.intent.lock import (
     read_lock,
     write_lock,
 )
-from ducta.intent.render import (
+from ducta_ai.intent.render import (
     all_checks,
     compile_time_checks,
     derived_checks,
@@ -30,8 +31,8 @@ from ducta.intent.render import (
     stub_module,
     with_header,
 )
-from ducta.intent.spec import list_intents, load_intent, parse_intent, project_problems
-from ducta.intent.verify import VerifyResult, match_rows, normalize
+from ducta_ai.intent.spec import list_intents, load_intent, parse_intent, project_problems
+from ducta_ai.intent.verify import VerifyResult, match_rows, normalize
 
 from .conftest import GOOD_CODE, INTENT, write_code
 
@@ -88,7 +89,7 @@ def test_no_other_draft_may_write_an_intent_file(project: Path):
         files={"pipelines/daily_store_sales.py": "x = 1\n"},
         base={"pipelines/daily_store_sales.py": "sha"},
         problems=[],
-        kind="new",
+        kind="architect",
     )
     why = _unwritable(project, draft)
     assert why and "compiled from intents/daily_store_sales.intent.yaml" in why[0]

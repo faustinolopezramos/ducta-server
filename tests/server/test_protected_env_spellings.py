@@ -24,7 +24,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from ducta.project_store.governance import is_protected
+from ducta.setting.governance import is_protected
 from fastapi import HTTPException
 
 from tests.server.governance_support import (

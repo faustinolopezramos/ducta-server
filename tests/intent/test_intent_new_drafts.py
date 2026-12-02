@@ -1,4 +1,4 @@
-"""`ducta-ai new` drafts an intent; old `new` drafts cannot be revised.
+"""`ducta-ai new` drafts an intent; a draft of the old `new` kind is refused.
 
 AI adoption review (2026-11-26): what a streaming intent promises, where its code goes,
 how its proof fails, and the end of the old ``ai new`` drafts.
@@ -11,7 +11,7 @@ import pytest
 from .conftest import make_project
 
 
-def test_a_new_draft_from_before_0_4_cannot_be_revised_and_says_why(tmp_path):
+def test_a_draft_of_the_old_new_kind_is_refused_and_says_why(tmp_path):
     from ducta_ai.ai.drafts import Draft
     from ducta_ai.ai.errors import AIConfigError
     from ducta_ai.ai.revise import revise
@@ -29,7 +29,9 @@ def test_a_new_draft_from_before_0_4_cannot_be_revised_and_says_why(tmp_path):
         problems=[],
         kind="new",
     )
-    with pytest.raises(AIConfigError, match=r"before Ducta 0\.4.*ducta-ai new"):
+    with pytest.raises(
+        AIConfigError, match=r"'new' is not a kind of draft.*generate the draft again"
+    ):
         revise(tmp_path, old, "rename it", provider=None)  # type: ignore[arg-type]
 
 

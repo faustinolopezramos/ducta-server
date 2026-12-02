@@ -46,6 +46,8 @@ interface HUDToolbarProps {
   onToggleMinimap?: () => void;
   /** Undo/redo of the page's edits; without it, the builder's own history. */
   history?: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void };
+  /** False when the page shows the lens tabs in its own bar (PipelineTopBar). */
+  showLens?: boolean;
 }
 
 const LENSES: Array<{ id: PipelineLens; label: string; icon: React.ComponentType<any>; hint: string }> = [
@@ -53,6 +55,29 @@ const LENSES: Array<{ id: PipelineLens; label: string; icon: React.ComponentType
   { id: "list", label: "List", icon: IconLayoutList, hint: "Every node as a row: what it reads and writes, its checks and last run" },
   { id: "yaml", label: "YAML", icon: IconCode, hint: "The pipeline's YAML specification" },
 ];
+
+/** Flow / List / YAML: three ways to work on the same pipeline; switching keeps the selection. */
+export function LensTabs({ lens, onLensChange }: { lens: PipelineLens; onLensChange: (lens: PipelineLens) => void }) {
+  return (
+    <div className="canvas-segmented" role="tablist" aria-label="Pipeline lens">
+      {LENSES.map((v) => (
+        <button
+          key={v.id}
+          type="button"
+          role="tab"
+          aria-selected={lens === v.id}
+          aria-label={v.label}
+          title={v.hint}
+          className={`canvas-segment${lens === v.id ? " active" : ""}`}
+          onClick={() => onLensChange(v.id)}
+        >
+          <v.icon size={15} stroke={1.75} aria-hidden="true" />
+          <span>{v.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function ZoomReadout({ onReset }: { onReset?: () => void }) {
   const zoom = useCanvasZoom((s) => s.zoom);
@@ -100,6 +125,7 @@ export function HUDToolbar({
   showMinimap = false,
   onToggleMinimap,
   history,
+  showLens = true,
 }: HUDToolbarProps) {
   const builderCanUndo = useBuilderStore((s) => s.historyIndex > 0);
   const builderCanRedo = useBuilderStore((s) => s.historyIndex < s.history.length - 1);
@@ -127,23 +153,7 @@ export function HUDToolbar({
   return (
     <>
       <div className="canvas-controls canvas-controls--top-left" data-no-pan>
-        <div className="canvas-segmented" role="tablist" aria-label="Pipeline lens">
-          {LENSES.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              role="tab"
-              aria-selected={lens === v.id}
-              aria-label={v.label}
-              title={v.hint}
-              className={`canvas-segment${lens === v.id ? " active" : ""}`}
-              onClick={() => onLensChange(v.id)}
-            >
-              <v.icon size={15} stroke={1.75} aria-hidden="true" />
-              <span>{v.label}</span>
-            </button>
-          ))}
-        </div>
+        {showLens && <LensTabs lens={lens} onLensChange={onLensChange} />}
 
         {hasView && (
           <CanvasPopover

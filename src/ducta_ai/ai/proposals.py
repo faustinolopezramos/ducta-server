@@ -292,7 +292,8 @@ def quality_facts(root: Path, pipeline: str, node: str, env: str = "dev") -> Qua
     )
     try:
         from ducta.check.profiling import infer_spec, profile_dataset
-        from ducta.runs.dataset_preview import dataset_location, read_frame
+
+        from ducta_ai.engine.audit import dataset_location, read_frame
 
         location, fmt = dataset_location(root, env, dataset)
         frame, _cols, total = read_frame(location, fmt, limit=MAX_ROWS)
@@ -307,7 +308,7 @@ def quality_facts(root: Path, pipeline: str, node: str, env: str = "dev") -> Qua
     facts.frame = frame
     facts.measured_rows = len(frame)
     facts.rows = total if total is not None else len(frame)
-    from ducta.runs.node_tests import pii_columns_of
+    from ducta_ai.runs.node_tests import pii_columns_of
 
     pii = pii_columns_of(root, env, dataset)
     facts.pii = pii
@@ -386,7 +387,8 @@ def run_on_sample(block: Dict[str, Any], facts: QualityFacts) -> List[str]:
     if facts.frame is None:
         return []
     from ducta.check import ValidationPhaseRunner
-    from ducta.check.core import QualityChecksFailed
+
+    from ducta_ai.engine.run import QualityChecksFailed
 
     checks = dict(block.get("checks") or {})
     checks.update({k: v for k, v in block.items() if k not in _BLOCK_KEYS})
@@ -473,7 +475,7 @@ def propose_quality(
     should_stop: Optional[Callable[[], bool]] = None,
 ) -> Draft:
     """A draft of the quality block for *node*'s output, proven on its data in *env*."""
-    from ducta_ai.ai.intent.owned import refuse_owned_pipeline
+    from ducta_ai.intent.owned import refuse_owned_pipeline
 
     root = Path(root).resolve()
     # An intent's checks are its columns and rules: they are added there.
@@ -566,7 +568,7 @@ def _columns_of(root: Path, name: str, entry: Dict[str, Any], env: str) -> List[
         cols: Any = listed if isinstance(listed, (dict, list)) else schema
         return [str(c.get("name") if isinstance(c, dict) else c) for c in cols][:80]
     try:
-        from ducta.runs.dataset_preview import dataset_location, read_frame
+        from ducta_ai.engine.audit import dataset_location, read_frame
 
         location, fmt = dataset_location(root, env, name)
         _frame, cols, _total = read_frame(location, fmt, limit=1)
@@ -615,7 +617,7 @@ def docs_facts(root: Path, env: str = "dev", limit: int = 60, columns: bool = Tr
             fact["columns"] = found
         facts.datasets[name] = fact
         facts.dataset_files[name] = rel
-    from ducta.intent.lock import owned_paths
+    from ducta_ai.engine.compile import owned_paths
 
     owned = owned_paths(root)
     for pname, pdata in located.pipelines.items():

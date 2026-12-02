@@ -117,6 +117,10 @@ Compose Configuration
          - ENVIRONMENT=production
          - AUTH_ENABLED=true
          - JWT_SECRET_KEY=generate_a_long_random_secret_key_here
+         # Encrypts the passwords of connected databases (Sources); required with
+         # accounts. A Fernet key; to rotate it see "Database credentials" below.
+         - DUCTA_SECRETS_KEY=generate_with_Fernet.generate_key
+         - DUCTA_PRIVATE_NETWORKS=deny       # Sources: no loopback/private addresses
          - DUCTA_ADMIN_PASSWORD=choose_a_strong_admin_password   # required in production; "admin" is refused
          - DATABASE_URL=postgresql+asyncpg://ducta_admin:strong_db_password@postgres:5432/ducta
          - CORS_ORIGINS=https://ducta.company.com   # a list: comma-separated or JSON
@@ -135,6 +139,31 @@ Compose Configuration
    volumes:
      pgdata:
      ducta_data:
+
+Database credentials
+~~~~~~~~~~~~~~~~~~~~
+
+The passwords of the databases people connect (the **Sources** page) are stored
+encrypted with ``DUCTA_SECRETS_KEY``. A server with accounts never falls back to the
+system keychain: without the key, a database with a password cannot be added. Create
+one with::
+
+   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+
+Keep it with the other server secrets (not in the workspace). To rotate it, give both
+keys, the new one first, encrypt what is stored again, then drop the old key::
+
+   DUCTA_SECRETS_KEY=<new>,<old> ducta-ai server rotate-secrets
+   # then restart the server with DUCTA_SECRETS_KEY=<new>
+
+The command exits with 2 and names the sources no key could read; their credentials
+have to be entered again in the app.
+
+``DUCTA_PRIVATE_NETWORKS=deny`` stops Sources from connecting to loopback and
+private addresses, so the server cannot be used to reach or probe its own network.
+Cloud metadata addresses are refused always. Permissions are global until per-project
+roles exist (ADR 0004): anyone with ``source.read`` on one project reads the sources of
+all of them, so run one server per team when teams must not share databases.
 
 A project mounted from the host (a bind mount, a shared volume) is often owned by a
 different user than the one in the container, and the CLI then stops with

@@ -183,11 +183,16 @@ export function ProjectDependenciesView({ projectId }: { projectId: string }) {
         orientation={orientation}
         onOrientation={setOrientation}
       />
+      <ul className="project-map-legend" aria-label="Dataset layers">
+        <li data-layer="bronze"><span className="supernode-swatch" aria-hidden="true" />Bronze</li>
+        <li data-layer="silver"><span className="supernode-swatch" aria-hidden="true" />Silver</li>
+        <li data-layer="gold"><span className="supernode-swatch" aria-hidden="true" />Gold</li>
+      </ul>
       <DagCanvas
         items={items}
-        // Framed whole when it reads at that zoom; from the top, readable, when
-        // it does not — and Fit then shows it all.
-        fitMinZoom={0.6}
+        // Framed whole only when its text stays readable (≥ 85%); otherwise from
+        // the top at that zoom, panned — and Fit still shows it all.
+        fitMinZoom={0.85}
         onViewportReady={onViewportReady}
         reportZoom
         orientation={orientation}

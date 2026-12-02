@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from ducta.project_store.governance import governance_problems
+from ducta.setting.governance import governance_problems
 from fastapi.testclient import TestClient
 
 from ducta_ai.server.dependencies import get_current_user
@@ -52,7 +52,7 @@ def test_only_an_operator_or_admin_runs_in_prod(batch):
 
 
 def test_a_project_adds_protected_environments_but_cannot_remove_the_floor(batch, monkeypatch):
-    from ducta.project_store.governance import FLOOR_ENV, protected_environments
+    from ducta.setting.governance import FLOOR_ENV, protected_environments
 
     monkeypatch.delenv(FLOOR_ENV, raising=False)
     text = (batch / "ducta.yaml").read_text()
@@ -61,7 +61,7 @@ def test_a_project_adds_protected_environments_but_cannot_remove_the_floor(batch
 
 
 def test_the_floor_is_the_servers_setting(batch, monkeypatch):
-    from ducta.project_store.governance import FLOOR_ENV, protected_environments
+    from ducta.setting.governance import FLOOR_ENV, protected_environments
 
     text = (batch / "ducta.yaml").read_text()
     (batch / "ducta.yaml").write_text(text + "\ngovernance:\n  protected_environments: []\n")
@@ -73,7 +73,7 @@ def test_the_floor_is_the_servers_setting(batch, monkeypatch):
 
 def test_a_developer_cannot_unprotect_prod_by_editing_the_project(batch, monkeypatch):
     """Found 2026-11-20: `protected_environments: [nothing]` in ducta.yaml, then 202 in prod."""
-    from ducta.project_store.governance import FLOOR_ENV
+    from ducta.setting.governance import FLOOR_ENV
 
     monkeypatch.delenv(FLOOR_ENV, raising=False)
     monkeypatch.chdir(batch.parent)
@@ -89,7 +89,7 @@ def test_a_developer_cannot_unprotect_prod_by_editing_the_project(batch, monkeyp
 
 
 def test_sentinel_keeps_out_of_the_floor_too(batch, monkeypatch):
-    from ducta.project_store.governance import FLOOR_ENV
+    from ducta.setting.governance import FLOOR_ENV
 
     from ducta_ai.ai.agents.sentinel.policy import Settings as SentinelSettings
 

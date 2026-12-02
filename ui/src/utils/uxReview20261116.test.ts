@@ -4,7 +4,7 @@ import { lensTitle } from "./lineage";
 import { normalizeStatus } from "../components/ui/StatusBadge";
 import { STATUS_META, EXECUTION_STATUSES } from "../components/ui/statusMeta";
 import { isStuckQueued, summarizeRuns } from "./dashboardStats";
-import { shortOsVersion } from "../components/GitSetup/GitSetupWizard";
+import { shortOsVersion } from "./osVersion";
 import { formatDate } from "./formatDate";
 
 describe("runs started from the CLI", () => {

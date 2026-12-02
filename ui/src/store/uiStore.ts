@@ -51,6 +51,11 @@ interface UIState {
   density: Density;
   /** Zen / Focus mode: hides surrounding panels for an unobstructed DAG canvas. */
   zenMode: boolean;
+  /**
+   * Builder (the default): the guided journey, no code. Engineering: Code, Git, YAML
+   * and custom stages as well (ADR 0007). A setting per person.
+   */
+  workMode: WorkMode;
   setTheme: (theme: "light" | "dark") => void;
   toggleTheme: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
@@ -67,7 +72,10 @@ interface UIState {
   setCodePaneWidth: (px: number) => void;
   setDensity: (density: Density) => void;
   toggleZenMode: () => void;
+  setWorkMode: (mode: WorkMode) => void;
 }
+
+export type WorkMode = "builder" | "engineering";
 
 export const useUIStore = create<UIState>()(
   persist(
@@ -87,6 +95,7 @@ export const useUIStore = create<UIState>()(
       codePaneWidth: 560,
       density: "compact",
       zenMode: false,
+      workMode: "builder",
       setTheme: (theme) => {
         document.documentElement.setAttribute("data-theme", theme);
         set({ theme, themeChosen: true });
@@ -109,6 +118,7 @@ export const useUIStore = create<UIState>()(
       setBottomPanelTab: (bottomPanelTab) => set({ bottomPanelTab }),
       setCodePaneWidth: (codePaneWidth) => set({ codePaneWidth }),
       setDensity: (density) => set({ density }),
+      setWorkMode: (workMode) => set({ workMode }),
       toggleZenMode: () => set((state) => ({ zenMode: !state.zenMode })),
     }),
     {

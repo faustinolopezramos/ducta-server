@@ -5,6 +5,7 @@ import { Skeleton } from "./Skeleton";
 import { cx } from "../../utils/classNames";
 import "./DataTable.css";
 import { useUIStore } from "../../store/uiStore";
+import "./DataTable.styles.css";
 
 /**
  * The one table in the app.
@@ -162,7 +163,7 @@ export function DataTable<T>({
       >
         {caption && <caption className="tui-table__caption">{caption}</caption>}
         <colgroup>
-          {selection && <col style={{ width: 36 }} />}
+          {selection && <col className="data-table__s1" />}
           {columns.map((c) => (
             <col key={c.key} style={c.width ? { width: c.width } : undefined} />
           ))}

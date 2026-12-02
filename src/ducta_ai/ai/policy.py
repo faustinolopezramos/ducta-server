@@ -40,10 +40,11 @@ def project_policy(root: Path) -> Any:
     Only that block is read, so a project that does not validate — the one a fix
     is for — still has its say. A block that cannot be read allows nothing.
     """
-    from ducta.setting.project import files as pf
     from ducta.setting.project.loader import project_file
-    from ducta.setting.project.schema import AIPolicy
     from pydantic import ValidationError
+
+    from ducta_ai.engine.edit import project_files as pf
+    from ducta_ai.project_sections import AIPolicy
 
     path = project_file(Path(root))
     try:

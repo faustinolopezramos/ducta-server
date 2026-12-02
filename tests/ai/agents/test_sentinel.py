@@ -11,18 +11,20 @@ from typing import Any, Dict, List, Optional
 
 import ducta
 import pytest
-from ducta.runs import certificates as run_certificates
 
 from ducta_ai.ai.agents import audit
 from ducta_ai.ai.agents.sentinel import policy as gate
 from ducta_ai.ai.agents.sentinel.engine import Sentinel, engine_lock
 from ducta_ai.ai.agents.sentinel.incidents import Incidents
 from ducta_ai.ai.agents.sentinel.triage import RunEvent, decide
+from ducta_ai.trust import certificates as run_certificates
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from test_builder import FakeProvider  # noqa: E402
 
-SALES = Path(ducta.__file__).parent / "skills" / "ducta" / "assets" / "examples" / "sales"
+SALES = (
+    Path(ducta.__file__).parent / "console" / "skills" / "ducta" / "assets" / "examples" / "sales"
+)
 POLICY = """
 sentinel:
   enabled: true
@@ -399,7 +401,7 @@ def test_an_appended_output_downstream_blocks_the_retry(sales):
 
 
 def test_a_stale_node_with_an_appended_output_is_not_rerun(sales):
-    from ducta.setting.project.schema import SentinelPolicy
+    from ducta_ai.project_sections import SentinelPolicy
 
     catalog = sales / "catalog.yaml"
     catalog.write_text(

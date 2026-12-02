@@ -44,30 +44,6 @@ export const useGitLog = ({ path, limit = 50 }: { path?: string; limit?: number 
     staleTime: 30 * 1000,
   });
 
-/**
- * GET /git/commit/{sha}
- * Returns CommitInfo for a single commit.
- */
-export const useGitCommit = (sha: string) =>
-  useQuery({
-    queryKey: qk.git.commit(sha),
-    queryFn: () => client.get(`/git/commit/${sha}`).then((r) => r.data),
-    enabled: !!sha,
-    staleTime: Infinity, // commits are immutable
-  });
-
-/**
- * GET /git/diff/{sha}
- * Returns DiffResponse { commit_a, commit_b, diff } — diff vs parent.
- */
-export const useGitDiff = (sha: string) =>
-  useQuery({
-    queryKey: qk.git.diff(sha),
-    queryFn: () => client.get(`/git/diff/${sha}`).then((r) => r.data),
-    enabled: !!sha,
-    staleTime: Infinity, // diffs are immutable
-  });
-
 export interface GitChange {
   path: string;
   status: "modified" | "added" | "deleted" | "untracked" | "renamed" | string;

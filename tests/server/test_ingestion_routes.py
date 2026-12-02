@@ -1,7 +1,9 @@
 """The `/api/ingestion/connections` routes on a real project.
 
-Creating writes ``sources.yaml`` and the password to ``.env``; no read route
-returns a credential. Connectivity is decided by ``JDBCConnector.test_connection``,
+Creating and deleting from here are retired (ADR 0003 §4: one connection system, no
+secret on disk): they answer 410 and say where to go. A project made before keeps its
+``sources.yaml`` and ``.env`` (made here through Ducta's own service); the read routes
+still describe them, and no read route returns a credential. Connectivity is decided by ``JDBCConnector.test_connection``,
 replaced here so no database (and no Spark) is needed.
 """
 
@@ -57,6 +59,16 @@ def answers(monkeypatch):
     return state
 
 
+def _existing(project, **overrides):
+    """A connection a project made before: Ducta's own service writes sources.yaml and .env."""
+    from ducta.setting.connections import ConnectionSpec, IngestionService
+
+    body = _conn(**overrides)
+    spec = ConnectionSpec(body["name"], body["type"], body["host"], body["port"], body["database"],
+                          body["username"], body["password"])  # fmt: skip
+    return IngestionService(project).create_connection(spec, overwrite=True)
+
+
 @pytest.fixture
 def api(project) -> TestClient:
     from ducta_ai.server.main import create_app
@@ -73,22 +85,17 @@ def api(project) -> TestClient:
 
 
 class TestCreateReadDelete:
-    def test_create_list_get_and_no_credential_comes_back(self, api, project):
-        created = api.post("/api/ingestion/connections", json=_conn())
-        assert created.status_code == 201
-        assert PASSWORD not in created.text
-
+    def test_existing_connections_are_listed_and_no_credential_comes_back(self, api, project):
+        _existing(project)
         listed = api.get("/api/ingestion/connections")
         assert [c["name"] for c in listed.json()["connections"]] == ["warehouse"]
         one = api.get("/api/ingestion/connections/warehouse")
         assert (one.json()["host"], one.json()["port"]) == ("db.internal", 5432)
-        for response in (created, listed, one):
+        for response in (listed, one):
             assert PASSWORD not in response.text
 
-        assert PASSWORD in (project / ".env").read_text(encoding="utf-8")
-
-    def test_credentials_say_where_not_what(self, api):
-        api.post("/api/ingestion/connections", json=_conn())
+    def test_credentials_say_where_not_what(self, api, project):
+        _existing(project)
         body = api.get("/api/ingestion/connections/warehouse/credentials").json()
         assert {v["name"]: v["where"] for v in body["variables"]} == {
             "WAREHOUSE_USER": ".env",
@@ -96,37 +103,25 @@ class TestCreateReadDelete:
         }
         assert PASSWORD not in str(body)
 
-    def test_a_duplicate_needs_overwrite(self, api):
-        api.post("/api/ingestion/connections", json=_conn())
-        assert api.post("/api/ingestion/connections", json=_conn()).status_code == 422
-        replaced = api.post(
-            "/api/ingestion/connections", json=_conn(host="db2.internal", overwrite=True)
-        )
-        assert (replaced.status_code, replaced.json()["host"]) == (201, "db2.internal")
-
-    def test_an_invalid_spec_is_422(self, api):
-        assert api.post("/api/ingestion/connections", json=_conn(type="nosql")).status_code == 422
-        bad_name = api.post("/api/ingestion/connections", json=_conn(name="has space"))
-        assert bad_name.status_code == 422
-
-    def test_delete_then_everything_is_404(self, api):
-        api.post("/api/ingestion/connections", json=_conn())
-        assert api.delete("/api/ingestion/connections/warehouse").status_code == 204
-        for path in ("", "/credentials", "/usage"):
-            assert api.get(f"/api/ingestion/connections/warehouse{path}").status_code == 404
-        assert api.delete("/api/ingestion/connections/warehouse").status_code == 404
+    def test_creating_and_deleting_here_are_retired_and_say_where_to_go(self, api, project):
+        created = api.post("/api/ingestion/connections", json=_conn())
+        assert created.status_code == 410 and "/api/connections" in created.text
+        assert not (project / ".env").exists() or PASSWORD not in (project / ".env").read_text()
+        _existing(project)
+        assert api.delete("/api/ingestion/connections/warehouse").status_code == 410
+        assert api.get("/api/ingestion/connections/warehouse").status_code == 200
 
 
 class TestConnectivity:
-    def test_a_saved_connection_is_tested_with_its_stored_settings(self, api, answers):
-        api.post("/api/ingestion/connections", json=_conn())
+    def test_a_saved_connection_is_tested_with_its_stored_settings(self, api, answers, project):
+        _existing(project)
         body = api.post("/api/ingestion/connections/warehouse/test").json()
         assert body == {"ok": True, "message": "Connection verified"}
         assert answers["tested"] == [("db.internal", 5432)]
 
-    def test_a_refused_connection_says_failed(self, api, answers):
+    def test_a_refused_connection_says_failed(self, api, answers, project):
         answers["result"] = False
-        api.post("/api/ingestion/connections", json=_conn())
+        _existing(project)
         body = api.post("/api/ingestion/connections/warehouse/test").json()
         assert body["ok"] is False and body["message"].startswith("Connection failed")
 
@@ -148,7 +143,7 @@ class TestConnectivity:
 
 class TestUsage:
     def test_pipelines_whose_code_names_the_connection(self, api, project):
-        api.post("/api/ingestion/connections", json=_conn())
+        _existing(project)
         etl = project / "pipelines" / "etl.py"
         etl.write_text(
             etl.read_text(encoding="utf-8") + '\n# reads ConnectionManager().get("warehouse")\n',
@@ -159,11 +154,11 @@ class TestUsage:
         assert body == {"pipelines": ["etl"], "executions": []}
 
 
-def test_a_viewer_reads_but_cannot_create_or_probe(api, answers):
+def test_a_viewer_reads_but_cannot_create_or_probe(api, answers, project):
     from ducta_ai.server.dependencies import get_current_user
     from ducta_ai.server.models.auth import User
 
-    api.post("/api/ingestion/connections", json=_conn())
+    _existing(project)
     api.app.dependency_overrides[get_current_user] = lambda: User(
         id="v", username="v", email="v@example.com", roles=["viewer"]
     )

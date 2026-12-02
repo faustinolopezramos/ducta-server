@@ -25,11 +25,6 @@ class TestNoPersistence:
         store = _make_store()
         assert asyncio.run(store.get_by_id("admin")) is None
 
-    def test_get_by_username_returns_none_without_raising(self, monkeypatch):
-        monkeypatch.setattr(user_store_module, "get_session_factory", lambda: None)
-        store = _make_store()
-        assert asyncio.run(store.get_by_username("admin")) is None
-
     def test_authenticate_returns_none_without_raising(self, monkeypatch):
         monkeypatch.setattr(user_store_module, "get_session_factory", lambda: None)
         store = _make_store()

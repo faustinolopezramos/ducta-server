@@ -16,32 +16,12 @@ import { CheckResultsList, RawJson, type QualityReportData } from "./report";
 import { Field } from "../ui/Field";
 import "../ui/Input.css";
 import { IconPlayerPlay, IconPlus, IconTrash } from "@tabler/icons-react";
+import "./RunChecksModal.styles.css";
 
 // Used both as a section heading (Checks) and, further down, as the visual
 // style for the per-row check-builder cells — those are spreadsheet-like
 // rows without a per-cell label by design (the column position is the
 // label), so they intentionally stay outside `Field`.
-const label: React.CSSProperties = {
-  display: "block",
-  fontSize: "var(--text-2xs)",
-  fontWeight: 600,
-  color: colors.textMuted,
-  textTransform: "uppercase",
-  letterSpacing: "0.04em",
-  marginBottom: 4,
-};
-
-const input: React.CSSProperties = {
-  width: "100%",
-  padding: "6px 8px",
-  borderRadius: 6,
-  border: `1px solid ${colors.border}`,
-  background: colors.bg,
-  color: colors.text,
-  fontFamily: "var(--font-mono)",
-  fontSize: "var(--text-xs)",
-  outline: "none",
-};
 
 /** "psi | ks", "number 0–1", "string[]": what a parameter's value looks like. */
 export function paramValueHint(param?: QualityCheckParam): string {
@@ -182,16 +162,7 @@ export function RunChecksModal({
     <button
       type="button"
       onClick={() => setSource(key)}
-      style={{
-        padding: "4px 10px",
-        borderRadius: 5,
-        border: `1px solid ${source === key ? colors.accent : colors.border}`,
-        background: source === key ? `${colors.accent}12` : "transparent",
-        color: source === key ? colors.accent : colors.textMuted,
-        cursor: "pointer",
-        fontSize: "var(--text-2xs)",
-        fontWeight: source === key ? 600 : 400,
-      }}
+      className="run-checks-modal__s21" style={{ border: `1px solid ${source === key ? colors.accent : colors.border}`, background: source === key ? `${colors.accent}12` : "transparent", color: source === key ? colors.accent : colors.textMuted, fontWeight: source === key ? 600 : 400 }}
     >
       {text}
     </button>
@@ -199,9 +170,9 @@ export function RunChecksModal({
 
   return (
     <Modal title="Run quality checks" onClose={onClose} width={640}>
-      <div style={{ display: "grid", gap: 14 }}>
+      <div className="run-checks-modal__s1">
         <div>
-          <label style={label} htmlFor="run-checks-data-file">Data file</label>
+          <label className="run-checks-modal__s22" htmlFor="run-checks-data-file">Data file</label>
           <FilePickerField
             id="run-checks-data-file"
             value={inputPath}
@@ -211,8 +182,8 @@ export function RunChecksModal({
           />
         </div>
 
-        <div style={{ display: "flex", gap: 12, alignItems: "flex-end" }}>
-          <div style={{ width: 140 }}>
+        <div className="run-checks-modal__s2">
+          <div className="run-checks-modal__s3">
             <Field label="Format">
               <select
                 className="input-field"
@@ -226,43 +197,36 @@ export function RunChecksModal({
             </Field>
           </div>
           <label
-            style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--text-xs)", color: colors.text, paddingBottom: 7 }}
-          >
+            className="run-checks-modal__s4"
+            >
             <input type="checkbox" checked={failFast} onChange={(e) => setFailFast(e.target.checked)} />
             Fail fast (stop on first failing check)
           </label>
         </div>
 
         <div>
-          <span style={label}>Checks</span>
-          <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+          <span className="run-checks-modal__s22">Checks</span>
+          <div className="run-checks-modal__s5">
             {sourceTab("builder", "Builder")}
             {sourceTab("config", "Config file")}
             {sourceTab("json", "Advanced JSON")}
           </div>
 
           {source === "builder" && (
-            <div style={{ display: "grid", gap: 8 }}>
+            <div className="run-checks-modal__s6">
               {builderChecks.length === 0 && (
-                <p style={{ margin: 0, fontSize: "var(--text-xs)", color: colors.textMuted }}>
+                <p className="run-checks-modal__s7">
                   Pick checks from the registered catalog — parameters are optional for most checks.
                 </p>
               )}
               {builderChecks.map((c) => (
                 <div
                   key={c.id}
-                  style={{
-                    border: `1px solid ${colors.border}`,
-                    borderRadius: 6,
-                    padding: "8px 10px",
-                    background: colors.bg,
-                    display: "grid",
-                    gap: 6,
-                  }}
-                >
-                  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  className="run-checks-modal__s19"
+                  >
+                  <div className="run-checks-modal__s8">
                     <select
-                      style={{ ...input, flex: 1 }}
+                      className="run-checks-modal__s23"
                       value={c.name}
                       aria-label="Check"
                       onChange={(e) =>
@@ -281,7 +245,7 @@ export function RunChecksModal({
                       ))}
                     </select>
                     <select
-                      style={{ ...input, width: 110 }}
+                      className="run-checks-modal__s24"
                       value={c.severity}
                       onChange={(e) =>
                         updateCheck(c.id, { severity: e.target.value as "error" | "warning" })
@@ -294,14 +258,14 @@ export function RunChecksModal({
                       type="button"
                       onClick={() => setBuilderChecks((cs) => cs.filter((x) => x.id !== c.id))}
                       title="Remove check"
-                      style={{ background: "none", border: "none", cursor: "pointer", color: colors.textMuted, padding: 4 }}
+                      className="run-checks-modal__s9"
                     >
                       <IconTrash size={14} />
                     </button>
                   </div>
 
                   {infoOf(c.name)?.description && (
-                    <div style={{ fontSize: "var(--text-2xs)", color: colors.textMuted }}>{infoOf(c.name)?.description}</div>
+                    <div className="run-checks-modal__s10">{infoOf(c.name)?.description}</div>
                   )}
                   <datalist id={`check-params-${c.id}`}>
                     {Object.entries(infoOf(c.name)?.params ?? {}).map(([name, param]) => (
@@ -312,9 +276,9 @@ export function RunChecksModal({
                   </datalist>
 
                   {c.params.map((p, i) => (
-                    <div key={i} style={{ display: "flex", gap: 6 }}>
+                    <div key={i} className="run-checks-modal__s11">
                       <input
-                        style={{ ...input, width: 160 }}
+                        className="run-checks-modal__s25"
                         list={`check-params-${c.id}`}
                         aria-label="Parameter"
                         value={p.key}
@@ -326,7 +290,7 @@ export function RunChecksModal({
                         placeholder={Object.keys(infoOf(c.name)?.params ?? {})[0] ?? "param"}
                       />
                       <input
-                        style={{ ...input, flex: 1 }}
+                        className="run-checks-modal__s23"
                         aria-label="Value"
                         title={infoOf(c.name)?.params?.[p.key]?.description}
                         value={p.value}
@@ -343,33 +307,23 @@ export function RunChecksModal({
                           updateCheck(c.id, { params: c.params.filter((_, j) => j !== i) })
                         }
                         title="Remove parameter"
-                        style={{ background: "none", border: "none", cursor: "pointer", color: colors.textMuted, padding: 4 }}
+                        className="run-checks-modal__s9"
                       >
                         <IconTrash size={13} />
                       </button>
                     </div>
                   ))}
 
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div className="run-checks-modal__s12">
                     <button
                       type="button"
                       onClick={() => updateCheck(c.id, { params: [...c.params, { key: "", value: "" }] })}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 4,
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        fontSize: "var(--text-2xs)",
-                        color: colors.accent,
-                        padding: 0,
-                      }}
+                      className="run-checks-modal__s13"
                     >
                       <IconPlus size={12} /> Add parameter
                     </button>
                     {Object.keys(infoOf(c.name)?.params ?? {}).length > 0 && (
-                      <span style={{ fontSize: "var(--text-2xs)", color: colors.textDim }}>
+                      <span className="run-checks-modal__s14">
                         params: {Object.keys(infoOf(c.name)?.params ?? {}).join(", ")}
                       </span>
                     )}
@@ -403,7 +357,7 @@ export function RunChecksModal({
           {source === "json" && (
             <textarea
               aria-label="Checks JSON"
-              style={{ ...input, minHeight: 100, resize: "vertical" }}
+              className="run-checks-modal__s26"
               value={checksJson}
               onChange={(e) => setChecksJson(e.target.value)}
               placeholder='{ "row_count": { "min_rows": 1 }, "null_rate": { "threshold": 0.05 } }'
@@ -411,7 +365,7 @@ export function RunChecksModal({
           )}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+        <div className="run-checks-modal__s15">
           <Button variant="ghost" size="sm" onClick={onClose}>
             Close
           </Button>
@@ -427,15 +381,15 @@ export function RunChecksModal({
         </div>
 
         {result && (
-          <div style={{ borderTop: `1px solid ${colors.border}`, paddingTop: 12 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+          <div className="run-checks-modal__s20">
+            <div className="run-checks-modal__s16">
               <StatusBadge status={result.passed ? "success" : "failed"} />
               {typeof result.score === "number" && (
-                <span style={{ fontSize: "var(--text-xs)", color: colors.textMuted }}>
+                <span className="run-checks-modal__s17">
                   score {result.score.toFixed(3)}
                 </span>
               )}
-              <div style={{ flex: 1 }} />
+              <div className="run-checks-modal__s18" />
               <Button
                 variant="secondary"
                 size="sm"
@@ -447,7 +401,7 @@ export function RunChecksModal({
             {result.results && result.results.length > 0 ? (
               <CheckResultsList results={result.results} />
             ) : (
-              <p style={{ fontSize: "var(--text-xs)", color: colors.textMuted }}>
+              <p className="run-checks-modal__s17">
                 No per-check details in this report.
               </p>
             )}

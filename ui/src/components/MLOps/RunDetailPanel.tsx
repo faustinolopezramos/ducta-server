@@ -1,49 +1,28 @@
 import React from "react";
 import { SlidePanel } from "../ui/SlidePanel";
-import { colors } from "../../theme/tokens";
 import { Link } from "react-router-dom";
 import { lastMetricValues, type ExperimentRun, type RunTableRow } from "../../api/mlopsApi";
 import { CertificateState } from "../../pages/MLOpsPage/RunBits";
 import { routes } from "../../utils/routes";
-
-const label: React.CSSProperties = {
-  display: "block",
-  fontSize: "var(--text-2xs)",
-  fontWeight: 600,
-  color: colors.textMuted,
-  textTransform: "uppercase",
-  letterSpacing: "0.04em",
-  margin: "16px 0 6px",
-};
+import "./RunDetailPanel.styles.css";
 
 function kvTable(entries: [string, unknown][]) {
   if (entries.length === 0) {
-    return <p style={{ margin: 0, fontSize: "var(--text-xs)", color: colors.textMuted }}>None recorded.</p>;
+    return <p className="run-detail-panel__s1">None recorded.</p>;
   }
   return (
-    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--text-xs)" }}>
+    <table className="run-detail-panel__s2">
       <tbody>
         {entries.map(([k, v]) => (
-          <tr key={k} style={{ borderTop: `1px solid ${colors.border}` }}>
+          <tr key={k} className="run-detail-panel__s15">
             <td
-              style={{
-                padding: "5px 8px 5px 0",
-                fontFamily: "var(--font-mono)",
-                color: colors.textMuted,
-                whiteSpace: "nowrap",
-                verticalAlign: "top",
-              }}
-            >
+              className="run-detail-panel__s3"
+              >
               {k}
             </td>
             <td
-              style={{
-                padding: "5px 0",
-                fontFamily: "var(--font-mono)",
-                color: colors.text,
-                wordBreak: "break-all",
-              }}
-            >
+              className="run-detail-panel__s4"
+              >
               {typeof v === "number" ? v : String(v ?? "—")}
             </td>
           </tr>
@@ -63,7 +42,7 @@ function Evidence({ row, project }: { row: RunTableRow; project?: string }) {
     [
       "certificate",
       row.certificate_id ? (
-        <span style={{ display: "inline-flex", gap: 8, alignItems: "baseline" }}>
+        <span className="run-detail-panel__s5">
           <CertificateState id={row.certificate_id} ok={row.certificate_ok} />
           <Link to={routes.certificate(project || ".", row.certificate_id)}>
             {row.certificate_id.slice(0, 8)}
@@ -89,14 +68,14 @@ function Evidence({ row, project }: { row: RunTableRow; project?: string }) {
   ];
   return (
     <table
-      className="mlops-evidence"
-      style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--text-xs)" }}
-    >
+      className="mlops-evidence run-detail-panel__s2"
+
+      >
       <tbody>
         {entries.map(([k, v]) => (
-          <tr key={k} style={{ borderTop: `1px solid ${colors.border}` }}>
-            <td style={{ padding: "5px 8px 5px 0", color: colors.textMuted, whiteSpace: "nowrap" }}>{k}</td>
-            <td style={{ padding: "5px 0", fontFamily: "var(--font-mono)", color: colors.text }}>{v}</td>
+          <tr key={k} className="run-detail-panel__s15">
+            <td className="run-detail-panel__s6">{k}</td>
+            <td className="run-detail-panel__s7">{v}</td>
           </tr>
         ))}
       </tbody>
@@ -130,37 +109,37 @@ export function RunDetailPanel({
       onClose={onClose}
       width={440}
       title={
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-xs)", fontWeight: 600, color: colors.text }}>
+        <span className="run-detail-panel__s8">
           Run · {run.name ?? run.run_id.slice(0, 8)}
         </span>
       }
     >
-      <div style={{ padding: "0 4px 24px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4 }}>
-          <span style={{ color: statusColor, fontWeight: 600, fontSize: "var(--text-xs)" }}>{run.status}</span>
+      <div className="run-detail-panel__s9">
+        <div className="run-detail-panel__s10">
+          <span className="run-detail-panel__s16" style={{ color: statusColor }}>{run.status}</span>
           {run.duration_seconds != null && (
-            <span style={{ fontSize: "var(--text-xs)", color: colors.textMuted }}>
+            <span className="run-detail-panel__s11">
               {Number(run.duration_seconds).toFixed(1)}s
             </span>
           )}
-          <span style={{ fontSize: "var(--text-2xs)", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
+          <span className="run-detail-panel__s12">
             {run.run_id}
           </span>
         </div>
 
         {evidence && (
           <>
-            <span style={label}>Evidence</span>
+            <span className="run-detail-panel__s17">Evidence</span>
             <Evidence row={evidence} project={project} />
           </>
         )}
 
-        <span style={label}>Metrics (final values)</span>
+        <span className="run-detail-panel__s17">Metrics (final values)</span>
         {kvTable(
           Object.entries(metrics).map(([k, v]) => [k, Number(v).toFixed(6).replace(/\.?0+$/, "")])
         )}
 
-        <span style={label}>Hyperparameters</span>
+        <span className="run-detail-panel__s17">Hyperparameters</span>
         {kvTable(Object.entries(run.parameters ?? {}))}
 
         {run.internal_parameters && Object.keys(run.internal_parameters).length > 0 && (
@@ -170,15 +149,15 @@ export function RunDetailPanel({
           </details>
         )}
 
-        <span style={label}>Tags</span>
+        <span className="run-detail-panel__s17">Tags</span>
         {kvTable(Object.entries(run.tags ?? {}))}
 
         {run.artifacts && run.artifacts.length > 0 && (
           <>
-            <span style={label}>Artifacts</span>
-            <ul style={{ margin: 0, paddingLeft: 18, fontSize: "var(--text-xs)", color: colors.text }}>
+            <span className="run-detail-panel__s17">Artifacts</span>
+            <ul className="run-detail-panel__s13">
               {run.artifacts.map((a) => (
-                <li key={a} style={{ fontFamily: "var(--font-mono)", wordBreak: "break-all" }}>
+                <li key={a} className="run-detail-panel__s14">
                   {a}
                 </li>
               ))}

@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useRef } from "react";
-import { colors, styles } from "../../theme/tokens";
+import { useEffect, useState, useRef } from "react";
+import "./PerfMonitor.styles.css";
 
 export function PerfMonitor() {
   const [fps, setFps] = useState(0);
@@ -43,25 +43,10 @@ export function PerfMonitor() {
 
   return (
     <div
-      style={{
-        position: "fixed",
-        bottom: 10,
-        right: 10,
-        background: "rgba(0,0,0,0.7)",
-        color: fps < 30 ? colors.red : colors.green,
-        padding: "2px 6px",
-        borderRadius: 4,
-        fontSize: "var(--text-2xs)",
-        ...styles.fontMono,
-        pointerEvents: "none",
-        zIndex: "var(--z-toast)",
-        border: `1px solid ${fps < 30 ? colors.redA30 : colors.greenA30}`,
-        display: "flex",
-        gap: 8,
-      }}
+      className={`perf-monitor__s2 perf-monitor--${fps < 30 ? "slow" : "ok"}`}
     >
       <span>{fps} FPS</span>
-      <span style={{ color: colors.textDim }}>{latency}ms/frame</span>
+      <span className="perf-monitor__s1">{latency}ms/frame</span>
     </div>
   );
 }

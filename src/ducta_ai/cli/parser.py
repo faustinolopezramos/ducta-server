@@ -16,20 +16,28 @@ License for the specific language governing permissions and limitations
 under the License.SPDX-License-Identifier: Apache-2.0
 
 The ``ducta-ai`` command line: what Ducta's ``ducta-ai``, ``ducta-ai ui``,
-``ducta-ai server`` and the model step of ``ducta compile`` were, as one command.
+``ducta-ai server`` and the model step of ``ducta-ai compile`` were, as one command.
 """
 
 from __future__ import annotations
 
 import argparse
 
-from ducta.console.parser import UnifiedArgumentParser
-
 from ducta_ai.server.cli import add_server_options
 
-#: Ducta's own argument helpers, so both commands spell these options the same way.
-_fmt = UnifiedArgumentParser._add_output_format_arg
-_discovery = UnifiedArgumentParser._add_discovery_args
+
+def _fmt(parser: argparse.ArgumentParser, help_text: str) -> None:
+    """``--output-format``: rich (the default) or json, spelled as ``ducta`` spells it."""
+    parser.add_argument("--output-format", choices=["rich", "json"], default="rich", help=help_text)
+
+
+def _discovery(parser: argparse.ArgumentParser) -> None:
+    """``--base-path``: where to look for the project, as ``ducta`` looks for it."""
+    parser.add_argument(
+        "--base-path",
+        help="Project directory (default: the current directory or its nearest parent "
+        "holding ducta.yaml)",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -48,6 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-q", "--quiet", action="store_true", help="Show only errors")
     commands = parser.add_subparsers(dest="ai_command", metavar="<command>")
     _add_ai_commands(commands)
+    _add_intent_command(commands)
     _add_compile_command(commands)
     _add_ui_command(commands)
     _add_server_command(commands)
@@ -68,6 +77,11 @@ def _add_server_command(commands) -> None:
     # Parsed by ducta_ai.server.cli.user_main (main() hands it over before this parser runs).
     sub.add_parser(
         "user", help="Manage the accounts that may sign in (ducta-ai server user --help)"
+    )
+    # Parsed by ducta_ai.server.cli.rotate_main, likewise.
+    sub.add_parser(
+        "rotate-secrets",
+        help="Encrypt stored credentials again with the first key of DUCTA_SECRETS_KEY",
     )
 
 
@@ -142,7 +156,7 @@ def _add_ai_commands(ai_sub):
 
     new = ai_sub.add_parser(
         "new",
-        help="Draft an intent from a description (no code: then ducta compile)",
+        help="Draft an intent from a description (no code: then ducta-ai compile)",
         description=(
             "The model drafts intents/<name>.intent.yaml: what the dataset must be, with "
             "examples. It writes no code. Check the examples (they are the contract), "
@@ -438,8 +452,48 @@ def _add_agent_commands(ai_sub):
         discovery(p_)
 
 
+def _add_intent_command(ai_sub):
+    """``ducta-ai intent new|status``: no model is asked."""
+    intent_parser = ai_sub.add_parser(
+        "intent",
+        help="Write an intent and see whether its code still answers it",
+        description=(
+            "An intent (intents/<name>.intent.yaml) says what one dataset must be: its "
+            "inputs, columns, rules and examples. `ducta-ai compile` turns it into code; "
+            "these commands create one and compare each with its lock. No model is asked."
+        ),
+    )
+    intent_sub = intent_parser.add_subparsers(
+        dest="intent_command", help="Intent commands", required=True
+    )
+    new = intent_sub.add_parser("new", help="Create intents/<name>.intent.yaml to fill in")
+    new.add_argument("name", help="The intent's name: it names the pipeline, node and function")
+    new.add_argument(
+        "--from",
+        dest="sources",
+        nargs="+",
+        metavar="DATASET",
+        help="Input datasets of the catalog (default: a placeholder)",
+    )
+    new.add_argument("--produces", help="The catalog dataset it writes (default: a placeholder)")
+    _discovery(new)
+
+    status = intent_sub.add_parser(
+        "status", help="Show each intent's state: in sync, intent changed, code edited..."
+    )
+    status.add_argument(
+        "--deep",
+        action="store_true",
+        help="Also read the inputs' real schemas (starts Spark) to spot a changed source",
+    )
+    status.add_argument("--env", default="dev", help="Environment for --deep (default: dev)")
+    _fmt(status, "Output format (default: rich)")
+    _discovery(status)
+
+
 def _add_compile_command(ai_sub):
-    """``ducta-ai compile <name>``: the model writes an intent's code; Ducta proves it."""
+    """``ducta-ai compile <name>``: the model writes an intent's code and it is proved;
+    ``--stub`` and ``--verify`` need no model."""
     compile_parser = ai_sub.add_parser(
         "compile",
         help="Compile an intent into code with a model, and prove it",
@@ -447,11 +501,28 @@ def _add_compile_command(ai_sub):
             "Asks the configured model (`ducta-ai setup`) for the function an intent needs; "
             "Ducta writes the pipeline YAML itself and proves every attempt against the "
             "intent's examples, types and rules, without a model. The result is a draft you "
-            "review and apply; applying writes intents/<name>.lock.json. Proving the code on "
-            "disk again needs no model: `ducta compile --verify <name>` (Ducta)."
+            "review and apply; applying writes intents/<name>.lock.json. Without a model: "
+            "--stub writes the pipeline YAML and an empty function for you to fill, and "
+            "--verify proves the code on disk and updates the lock."
         ),
     )
     compile_parser.add_argument("name", help="The intent (intents/<name>.intent.yaml)")
+    compile_parser.add_argument(
+        "--verify",
+        action="store_true",
+        help="Prove the code on disk against the intent, with no model, and update the lock",
+    )
+    compile_parser.add_argument(
+        "--stub",
+        action="store_true",
+        help="Write the pipeline YAML and an empty function, no model: you write the body, "
+        "then run --verify (an existing function is kept; the YAML is refreshed)",
+    )
+    compile_parser.add_argument(
+        "--no-lock",
+        action="store_true",
+        help="With --verify: report only, leave the lock as it is",
+    )
     compile_parser.add_argument(
         "--env",
         default="dev",

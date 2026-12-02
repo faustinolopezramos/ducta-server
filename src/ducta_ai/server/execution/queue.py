@@ -265,11 +265,6 @@ class ExecutionQueue:
         return False
 
     @property
-    def is_over_capacity(self) -> bool:
-        """Return True if we're at or over max concurrency."""
-        return len(self._active) >= self.max_concurrent
-
-    @property
     def queue_depth(self) -> int:
         """Return number of items waiting in queue."""
         return self._queue.qsize()

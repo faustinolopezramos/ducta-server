@@ -7,6 +7,7 @@ import { formatDuration } from "./helpers";
 import { formatDate } from "../../utils/formatDate";
 import { isStuckQueued } from "../../utils/dashboardStats";
 import "./executionTable.css";
+import "./executionColumns.styles.css";
 
 export interface ExecutionListItem {
   id: string;
@@ -95,7 +96,7 @@ function ExecutionActions({
           aria-expanded={detailOpen}
           onClick={() => onToggleDetail(execution.id)}
         >
-          <IconAlertTriangle size={12} />
+          <IconAlertTriangle size={15} stroke={1.75} aria-hidden="true" />
         </button>
       )}
       {active && (
@@ -106,7 +107,7 @@ function ExecutionActions({
           onClick={() => cancel(execution.id)}
           disabled={isCancelling}
         >
-          <IconPlayerStop size={12} />
+          <IconPlayerStop size={15} stroke={1.75} aria-hidden="true" />
         </button>
       )}
       {retryable && (
@@ -117,7 +118,7 @@ function ExecutionActions({
           onClick={() => retry(execution.id)}
           disabled={isRetrying}
         >
-          <IconRefresh size={12} />
+          <IconRefresh size={15} stroke={1.75} aria-hidden="true" />
         </button>
       )}
       {!active && !execution.dry_run && (
@@ -135,7 +136,7 @@ function ExecutionActions({
             )
           }
         >
-          <IconGauge size={12} />
+          <IconGauge size={15} stroke={1.75} aria-hidden="true" />
         </button>
       )}
       {execution.certificate_run_id && execution.project_id && (
@@ -145,7 +146,7 @@ function ExecutionActions({
           aria-label={`View run certificate for execution ${shortId}`}
           onClick={() => onShowCertificate(execution.project_id!, execution.certificate_run_id!)}
         >
-          <IconShieldCheck size={12} />
+          <IconShieldCheck size={15} stroke={1.75} aria-hidden="true" />
         </button>
       )}
     </div>
@@ -166,7 +167,8 @@ export function executionColumns(
       sortable: true,
       cell: (ex) => (
         <span className="exec-status-cell">
-          <StatusBadge status={ex.status} size="sm" />
+          {/* Success is the common case: a dot and a word. Anything else keeps its badge. */}
+          <StatusBadge status={ex.status} size="sm" variant={ex.status === "success" ? "dot" : "subtle"} />
           {isStuckQueued(ex) && (
             <span className="exec-stuck" title="Queued for more than 10 minutes — its worker may be gone. Cancel it and run again.">
               stuck
@@ -188,7 +190,7 @@ export function executionColumns(
         const stats = ex.sweep_id ? sweepStats.get(ex.sweep_id) : undefined;
         return (
           <span className="exec-pipeline">
-            <span className="mono">{ex.pipeline_name}</span>
+            <span>{ex.pipeline_name}</span>
             {ex.node_name && <span className="exec-node">[{ex.node_name}]</span>}
             {ex.sweep_id && (
               <button
@@ -279,22 +281,22 @@ export function ExecutionRowDetail({
     <div
       role="presentation"
       onClick={(e) => e.stopPropagation()}
-      style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-2xs)", display: "flex", flexDirection: "column", gap: 6 }}
+      className="execution-columns__s1"
     >
       {stats && (
-        <div style={{ color: "var(--text-muted)" }}>
+        <div className="execution-columns__s2">
           Sweep {execution.sweep_id} — {stats.total} runs:{" "}
-          <span style={{ color: "var(--success)" }}>{stats.success} success</span>,{" "}
-          <span style={{ color: "var(--danger)" }}>{stats.failed} failed</span>
+          <span className="execution-columns__s3">{stats.success} success</span>,{" "}
+          <span className="execution-columns__s4">{stats.failed} failed</span>
           {stats.running > 0 && (
             <>
-              , <span style={{ color: "var(--primary)" }}>{stats.running} running</span>
+              , <span className="execution-columns__s5">{stats.running} running</span>
             </>
           )}
         </div>
       )}
       {execution.error_message && (
-        <div style={{ color: "var(--danger)", whiteSpace: "pre-wrap" }}>{execution.error_message}</div>
+        <div className="execution-columns__s6">{execution.error_message}</div>
       )}
     </div>
   );

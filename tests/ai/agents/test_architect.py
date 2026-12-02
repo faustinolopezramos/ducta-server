@@ -20,7 +20,9 @@ from ducta_ai.ai.errors import AIConfigError, AIConflictError
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from test_builder import FakeProvider  # noqa: E402
 
-SALES = Path(ducta.__file__).parent / "skills" / "ducta" / "assets" / "examples" / "sales"
+SALES = (
+    Path(ducta.__file__).parent / "console" / "skills" / "ducta" / "assets" / "examples" / "sales"
+)
 
 BLUEPRINT = """\
 name: store_revenue

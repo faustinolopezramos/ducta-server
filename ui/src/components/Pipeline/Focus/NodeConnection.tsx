@@ -82,7 +82,7 @@ export function NodeConnection({
           {test.data.ok ? "Connected" : test.data.message}
         </p>
       )}
-      <Link className="node-connection__manage" to={routes.section(projectId, "connections")}>Manage connections →</Link>
+      <Link className="node-connection__manage" to={routes.data(projectId, "connections")}>Manage connections →</Link>
       {lineage && (
         <div className="node-connection__lineage">
           <h4 className="focus-col-label">Column lineage</h4>

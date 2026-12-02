@@ -47,7 +47,7 @@ router = APIRouter()
 
 
 def _code_entry(svc: Any, project_id: str, node: str) -> Dict[str, Any]:
-    from ducta.project_store.code_index import build_code_index
+    from ducta_ai.engine.edit import build_code_index
 
     index = build_code_index(svc.store(project_id), svc.workspace_path)
     entry = next((n for n in index["nodes"] if n["node"] == node), None)
@@ -81,8 +81,7 @@ async def generate_node_snapshot_test(
     svc: ProjectServiceDep,
     current_user: CurrentUserDep,
 ) -> Dict[str, Any]:
-    from ducta.runs.node_tests import generate_snapshot_test
-
+    from ducta_ai.runs.node_tests import generate_snapshot_test
     from ducta_ai.server.services.data_access import check_can_read_rows
 
     with http_error_on(400):
@@ -131,7 +130,7 @@ async def generate_node_snapshot_test(
 async def list_node_tests(
     project_id: str, node_name: str, svc: ProjectServiceDep
 ) -> Dict[str, Any]:
-    from ducta.runs.node_tests import tests_for
+    from ducta_ai.runs.node_tests import tests_for
 
     entry = await asyncio.to_thread(_code_entry, svc, project_id, node_name)
     return {"files": tests_for(svc.store(project_id).root, node_name, entry["function"])}
@@ -155,7 +154,7 @@ class RunTestsRequest(BaseModel):
 async def run_project_tests(
     project_id: str, body: RunTestsRequest, svc: ProjectServiceDep
 ) -> Dict[str, Any]:
-    from ducta.runs.node_tests import run_tests, tests_for
+    from ducta_ai.runs.node_tests import run_tests, tests_for
 
     root = svc.store(project_id).root
     targets = list(body.paths)

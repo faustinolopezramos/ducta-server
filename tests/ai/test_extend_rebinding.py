@@ -20,7 +20,9 @@ from ducta_ai.ai.extend import _module_changes, existing_changes
 sys.path.insert(0, str(Path(__file__).parent))
 
 
-SALES = Path(ducta.__file__).parent / "skills" / "ducta" / "assets" / "examples" / "sales"
+SALES = (
+    Path(ducta.__file__).parent / "console" / "skills" / "ducta" / "assets" / "examples" / "sales"
+)
 
 
 BEFORE = "import pandas as pd\nCONFIG = {'a': 1}\n\n\ndef clean(df):\n    return df.dropna()\n"

@@ -1,0 +1,32 @@
+/* CertificateDiffView: the styles that were inline objects, on design tokens. */
+
+.certificate-diff-view__s1 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.certificate-diff-view__s2 {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  flex: 1;
+}
+
+.certificate-diff-view__s3 {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.certificate-diff-view__s4 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.certificate-diff-view__s5 {
+  margin-top: var(--space-4);
+}

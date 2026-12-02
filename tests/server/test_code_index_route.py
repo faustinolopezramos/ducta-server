@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ducta.project_store.code_index import top_level_functions
 from fastapi.testclient import TestClient
 
+from ducta_ai.projects.store.code_index import top_level_functions
 from ducta_ai.server.dependencies import get_current_user
 from ducta_ai.server.main import create_app
 from ducta_ai.server.models.auth import User

@@ -11,8 +11,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from ducta.project_store.errors import ProjectNotFoundError, ValidationError
 
+from ducta_ai.projects.store.errors import ProjectNotFoundError, ValidationError
 from ducta_ai.server.models.project import ImportProjectRequest
 from ducta_ai.server.repositories.project_repository import ProjectRepository
 from ducta_ai.server.services.project import ProjectService

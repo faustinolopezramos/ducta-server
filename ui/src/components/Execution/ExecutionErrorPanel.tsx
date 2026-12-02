@@ -1,6 +1,7 @@
 import { IconAlertTriangle, IconX, IconChevronDown } from "@tabler/icons-react";
 import { Button } from "../ui";
 import { useExecutionErrors, type ExecutionErrorDetail } from "../../api/queries";
+import "./ExecutionErrorPanel.styles.css";
 
 const CATEGORY_LABELS: Record<string, string> = {
   temporary: "Temporary",
@@ -31,22 +32,8 @@ function CategoryBadge({ category }: { category: string }) {
   const { fg, bg } = categoryColors(category);
   return (
     <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 4,
-        padding: "1px 8px",
-        borderRadius: "var(--radius-pill)",
-        background: bg,
-        border: `1px solid color-mix(in srgb, ${fg} 32%, transparent)`,
-        color: fg,
-        fontSize: "var(--text-xs)",
-        fontWeight: "var(--weight-semibold)",
-        textTransform: "uppercase",
-        letterSpacing: "0.04em",
-        fontFamily: "var(--font-mono)",
-      }}
-    >
+      className="execution-error-panel__s13" style={{ background: bg, border: `1px solid color-mix(in srgb, ${fg} 32%, transparent)`, color: fg }}
+      >
       {CATEGORY_LABELS[category] ?? category}
     </span>
   );
@@ -57,74 +44,39 @@ function ErrorBlock({ error, index }: { error: ExecutionErrorDetail; index: numb
   const tracebackLines = error.traceback ? error.traceback.trim().split("\n").length : 0;
   return (
     <div
-      style={{
-        border: "1px solid var(--status-failed-border)",
-        borderRadius: "var(--radius-sm)",
-        overflow: "hidden",
-        marginTop: index === 0 ? 0 : "var(--space-2)",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "var(--space-2)",
-          padding: "var(--space-2) var(--space-3)",
-          background: bg,
-          flexWrap: "wrap",
-        }}
+      className="execution-error-panel__s14" style={{ marginTop: index === 0 ? 0 : "var(--space-2)" }}
       >
+      <div
+        className="execution-error-panel__s15" style={{ background: bg }}
+        >
         <CategoryBadge category={error.category} />
         <span
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "var(--text-xs)",
-            color: "var(--text)",
-            fontWeight: "var(--weight-semibold)",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            maxWidth: "55%",
-          }}
-        >
+          className="execution-error-panel__s1"
+          >
           {error.error_type}
           {error.node_id ? ` · ${error.node_id}` : ""}
         </span>
         {error.attempt > 1 && (
           <span
-            style={{
-              fontSize: "var(--text-xs)",
-              color: "var(--text-muted)",
-              fontFamily: "var(--font-mono)",
-            }}
-          >
+            className="execution-error-panel__s2"
+            >
             attempt {error.attempt}
           </span>
         )}
       </div>
 
-      <div style={{ padding: "var(--space-2) var(--space-3)" }}>
+      <div className="execution-error-panel__s3">
         <p
-          style={{
-            margin: "0 0 var(--space-1)",
-            fontSize: "var(--text-sm)",
-            color: "var(--status-failed-fg)",
-            lineHeight: 1.45,
-            wordBreak: "break-word",
-          }}
-        >
+          className="execution-error-panel__s4"
+          >
           {error.message}
         </p>
 
         {error.hint && (
           <p
-            style={{
-              margin: "0 0 var(--space-2)",
-              fontSize: "var(--text-xs)",
-              color: "var(--text-muted)",
-            }}
-          >
-            <span style={{ fontWeight: "var(--weight-semibold)", color: fg }}>Hint</span>
+            className="execution-error-panel__s5"
+            >
+            <span className="execution-error-panel__s16" style={{ color: fg }}>Hint</span>
             {` — ${error.hint}`}
           </p>
         )}
@@ -132,36 +84,14 @@ function ErrorBlock({ error, index }: { error: ExecutionErrorDetail; index: numb
         {error.traceback && (
           <details>
             <summary
-              style={{
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                fontSize: "var(--text-xs)",
-                color: "var(--text-muted)",
-                fontWeight: "var(--weight-medium)",
-              }}
-            >
+              className="execution-error-panel__s6"
+              >
               <IconChevronDown size={12} aria-hidden />
               Full traceback ({tracebackLines} line{tracebackLines !== 1 ? "s" : ""})
             </summary>
             <pre
-              style={{
-                margin: "var(--space-2) 0 0",
-                fontFamily: "var(--font-mono)",
-                fontSize: "var(--text-xs)",
-                lineHeight: 1.5,
-                color: "var(--text)",
-                background: "var(--bg)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius-sm)",
-                padding: "var(--space-2) var(--space-3)",
-                maxHeight: 260,
-                overflowY: "auto",
-                whiteSpace: "pre",
-                wordBreak: "normal",
-              }}
-            >
+              className="execution-error-panel__s7"
+              >
               {error.traceback}
             </pre>
           </details>
@@ -190,33 +120,15 @@ export function ExecutionErrorPanel({
   return (
     <div
       role="alert"
-      style={{
-        position: "absolute",
-        top: "calc(100% + 8px)",
-        left: 0,
-        right: 0,
-        zIndex: "var(--z-popover)",
-        padding: "var(--space-3) var(--space-4)",
-        backgroundColor: "var(--status-failed-bg)",
-        border: "1px solid var(--status-failed-border)",
-        borderRadius: "var(--radius)",
-        boxShadow: "var(--shadow-md)",
-      }}
+      className="execution-error-panel__s8"
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
+      <div className="execution-error-panel__s9">
         <span
-          style={{
-            color: "var(--status-failed-fg)",
-            fontSize: "var(--text-sm)",
-            fontWeight: "var(--weight-semibold)",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "var(--space-1)",
-          }}
-        >
+          className="execution-error-panel__s10"
+          >
           <IconAlertTriangle size={15} aria-hidden /> Execution failed
           {showDetails && errorData!.error_count > 1 && (
-            <span style={{ fontWeight: "var(--weight-regular)", color: "var(--text-muted)" }}>
+            <span className="execution-error-panel__s11">
               · {errorData!.error_count} error{errorData!.error_count !== 1 ? "s" : ""}
             </span>
           )}
@@ -228,7 +140,7 @@ export function ExecutionErrorPanel({
           onClick={onDismiss}
           aria-label="Dismiss error"
           title="Dismiss error"
-          style={{ marginLeft: "auto" }}
+          className="u-ml-auto"
           leftIcon={<IconX size={15} />}
         />
       </div>
@@ -237,21 +149,8 @@ export function ExecutionErrorPanel({
         errors.map((err, i) => <ErrorBlock key={`${err.timestamp}-${i}`} error={err} index={i} />)
       ) : (
         <pre
-          style={{
-            margin: 0,
-            fontFamily: "var(--font-mono)",
-            fontSize: "var(--text-xs)",
-            color: "var(--status-failed-fg)",
-            background: "var(--bg)",
-            border: "1px solid var(--status-failed-border)",
-            borderRadius: "var(--radius-sm)",
-            padding: "var(--space-2) var(--space-3)",
-            maxHeight: 160,
-            overflowY: "auto",
-            whiteSpace: "pre-wrap",
-            wordWrap: "break-word",
-          }}
-        >
+          className="execution-error-panel__s12"
+          >
           {isLoading ? "Loading error details…" : errorMsg}
         </pre>
       )}

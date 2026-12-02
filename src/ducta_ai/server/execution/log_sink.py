@@ -23,9 +23,9 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from ducta.core.execution.node_status import NODE_STATUS_RE
 from ducta.redaction import redact_text
 
+from ducta_ai.engine.run import NODE_STATUS_RE
 from ducta_ai.server.execution.context import execution_id_var, node_id_var
 from ducta_ai.server.models.execution import LogEntry
 

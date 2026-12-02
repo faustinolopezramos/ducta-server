@@ -49,8 +49,8 @@ router = APIRouter()
     dependencies=[Depends(require_permission("project.read"))],
 )
 async def list_node_templates(project_id: str, svc: ProjectServiceDep) -> Dict[str, Any]:
-    from ducta.setting.project.defaults import NODE_TEMPLATES_DIR, template_param_values
-    from ducta.setting.project.files import load
+    from ducta_ai.engine.edit import NODE_TEMPLATES_DIR, template_param_values
+    from ducta_ai.engine.edit import load_file as load
 
     root = svc.store(project_id).root
     out: List[Dict[str, Any]] = []
@@ -88,8 +88,8 @@ async def list_node_templates(project_id: str, svc: ProjectServiceDep) -> Dict[s
     dependencies=[Depends(require_permission("project.read"))],
 )
 async def list_pipeline_templates(project_id: str, svc: ProjectServiceDep) -> Dict[str, Any]:
-    from ducta.setting.project.defaults import PIPELINE_TEMPLATES_DIR, template_param_values
-    from ducta.setting.project.files import load
+    from ducta_ai.engine.edit import PIPELINE_TEMPLATES_DIR, template_param_values
+    from ducta_ai.engine.edit import load_file as load
 
     root = svc.store(project_id).root
     folder = root / PIPELINE_TEMPLATES_DIR

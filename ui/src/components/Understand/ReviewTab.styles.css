@@ -1,0 +1,16 @@
+/* ReviewTab: the styles that were inline objects, on design tokens. */
+
+.review-tab__s1.review-tab__s1 {
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.review-tab__s2.review-tab__s2 {
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.review-tab__s3.review-tab__s3 {
+  font-weight: 600;
+}

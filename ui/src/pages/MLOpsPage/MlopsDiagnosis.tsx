@@ -1,9 +1,9 @@
 import type { ComponentType } from "react";
-import { colors, styles } from "../../theme/tokens";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { DataTable, type DataTableColumn } from "../../components/ui/DataTable";
 import { formatDate } from "../../utils/formatDate";
 import type { MlopsStatus, UnregisteredModel } from "../../api/mlopsApi";
+import "./MlopsDiagnosis.styles.css";
 
 const COLUMNS: DataTableColumn<UnregisteredModel>[] = [
   { key: "name", header: "Model", sortable: true, sortValue: (m) => m.name, cell: (m) => m.name },
@@ -25,21 +25,13 @@ const COLUMNS: DataTableColumn<UnregisteredModel>[] = [
 export function UnregisteredModelsTable({ models }: Readonly<{ models: UnregisteredModel[] }>) {
   if (models.length === 0) return null;
   return (
-    <div style={{ marginTop: 24 }}>
+    <div className="mlops-diagnosis__s1">
       <h3
-        style={{
-          ...styles.fontSans,
-          fontSize: "var(--text-xs)",
-          fontWeight: 600,
-          color: colors.textMuted,
-          textTransform: "uppercase",
-          letterSpacing: "0.06em",
-          margin: "0 0 4px",
-        }}
+        className="mlops-diagnosis__s2"
       >
         Saved without tracking ({models.length})
       </h3>
-      <p style={{ ...styles.fontSans, fontSize: "var(--text-sm)", color: colors.textMuted, margin: "0 0 8px" }}>
+      <p className="mlops-diagnosis__s3">
         These were found as plain files in the storage path. They can still be served, but have no
         stage, metrics or run history.
       </p>

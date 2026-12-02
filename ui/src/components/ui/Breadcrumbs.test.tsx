@@ -24,16 +24,11 @@ function renderAt(path: string) {
               },
               {
                 path: "pipelines/:pipelineId",
-                handle: { breadcrumb: (d: any) => d?.params?.pipelineId ?? "Pipeline" },
+                handle: { breadcrumb: (d: any) => d?.params?.pipelineId ?? "Pipeline", hideTrail: true },
                 element: <Breadcrumbs />,
               },
               { path: "runs", handle: { breadcrumb: () => "Runs" }, element: <Breadcrumbs /> },
             ],
-          },
-          {
-            path: "canvas/:pipelineId",
-            handle: { breadcrumb: (d: any) => d?.params?.pipelineId ?? "Canvas", hideTrail: true },
-            element: <Breadcrumbs />,
           },
           { path: "workspace/quality", handle: { breadcrumb: () => "Quality" }, element: <Breadcrumbs /> },
         ],
@@ -50,11 +45,10 @@ describe("Breadcrumbs", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("shows Projects > resolved project name on a project page", () => {
+  it("names the project, resolved to its name, on a project page", () => {
     renderAt("/p/proj-1");
-
-    expect(screen.getByRole("link", { name: "Projects" })).toHaveAttribute("href", "/projects");
-    expect(screen.getByText("Analytics")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", "/p/proj-1");
+    expect(screen.queryByRole("link", { name: "Projects" })).toBeNull();
   });
 
   it("falls back to the raw id when the project isn't listed yet", () => {
@@ -62,30 +56,21 @@ describe("Breadcrumbs", () => {
     expect(screen.getByText("unknown-id")).toBeInTheDocument();
   });
 
-  it("synthesizes the intermediate project crumb on a pipeline page", () => {
+  it("names a page without its own title (the pipeline canvas) after its project, with a switcher", () => {
     renderAt("/p/proj-1/pipelines/sales_etl");
-
-    expect(screen.getByRole("link", { name: "Projects" })).toBeInTheDocument();
-    const projectLink = screen.getByRole("link", { name: "Analytics" });
-    expect(projectLink).toHaveAttribute("href", "/p/proj-1");
+    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", "/p/proj-1");
     expect(screen.getByText("sales_etl")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Switch pipeline" })).toBeInTheDocument();
   });
 
-  it("puts the project above any page it owns", () => {
+  it("stops at the project on a page that names itself in its h1", () => {
     renderAt("/p/proj-1/runs");
     expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", "/p/proj-1");
-    expect(screen.getByText("Runs")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByText("Runs")).toBeNull();
   });
 
-  it("renders nothing on a page that draws its own trail", () => {
-    const { container } = renderAt("/canvas/sales_etl");
+  it("renders nothing on a workspace page with its own title", () => {
+    const { container } = renderAt("/workspace/quality");
     expect(container).toBeEmptyDOMElement();
-  });
-
-  it("shows Projects > page name on a workspace-scoped page", () => {
-    renderAt("/workspace/quality");
-
-    expect(screen.getByRole("link", { name: "Projects" })).toBeInTheDocument();
-    expect(screen.getByText("Quality")).toHaveAttribute("aria-current", "page");
   });
 });

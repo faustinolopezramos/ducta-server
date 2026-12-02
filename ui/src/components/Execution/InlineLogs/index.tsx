@@ -21,6 +21,7 @@ import { LEVEL_COLOR, LEVEL_LABEL, LEVELS } from "../logUtils";
 import { ResizeHandle } from "./subcomponents";
 import { useInlineLogsState, type FlattenedItem } from "./useInlineLogsState";
 import "../InlineLogs.css";
+import "./index.styles.css";
 
 const DOCKED_MIN_HEIGHT = 160;
 const DOCKED_MAX_HEIGHT = 760;
@@ -282,7 +283,7 @@ export function InlineLogs({
               <IconDownload size={15} stroke={1.75} />
             </button>
 
-            <div className="ilog__divider" style={{ margin: "0 4px" }} />
+            <div className="ilog__divider inline-logs__s1" />
 
             <button
               onClick={() => setIsFullscreen((prev) => !prev)}
@@ -404,7 +405,7 @@ export function InlineLogs({
                   itemContent={renderItem}
                   followOutput={autoScroll ? "smooth" : false}
                   atBottomStateChange={(atBottom) => setAutoScroll(atBottom)}
-                  style={{ height: "100%" }}
+                  className="u-h-full"
                   totalCount={flattenedItems.length}
                   initialTopMostItemIndex={flattenedItems.length - 1}
                 />

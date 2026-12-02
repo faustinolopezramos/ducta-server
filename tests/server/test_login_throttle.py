@@ -95,6 +95,12 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setenv("DUCTA_ADMIN_PASSWORD", "S3cure-pass-123!")
     monkeypatch.setenv("LOGIN_MAX_ATTEMPTS", "3")
     monkeypatch.setenv("DATABASE_URL", "")
+    # A user store or auth service left by an earlier test must not serve this app.
+    from ducta_ai.server.auth import service as service_module
+    from ducta_ai.server.auth import users as users_module
+
+    monkeypatch.setattr(users_module, "_user_store", None)
+    monkeypatch.setattr(service_module, "_auth_service", None)
     get_settings.cache_clear()
     reset_login_throttle()
     with TestClient(create_app()) as c:

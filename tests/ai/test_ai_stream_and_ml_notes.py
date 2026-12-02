@@ -11,11 +11,11 @@ import re  # noqa: E402
 from pathlib import Path
 
 import pytest
-from ducta.project_store.draft_validation import config_problems  # noqa: E402
 
 from ducta_ai.ai.builder import fix, fix_scope
 from ducta_ai.ai.format_notes import ML_NOTES, STREAM_NOTES, notes_for, pipeline_type  # noqa: E402
 from ducta_ai.ai.loop import validate_files
+from ducta_ai.projects.store.draft_validation import config_problems  # noqa: E402
 from tests.ai.test_builder import FakeProvider
 
 

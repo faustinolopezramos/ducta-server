@@ -24,7 +24,6 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ducta.project_store.fileops import safe_path
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
@@ -58,6 +57,7 @@ from ducta_ai.server.models.git_sync import (
     GitWorkingDiffResponse,
 )
 from ducta_ai.server.services.data_access import hidden_data, refuse_protected_data
+from ducta_ai.server.utils.paths import safe_path
 from ducta_ai.server.workspace.manager import SecretFileError
 
 _SHA_RE = re.compile(r"^[0-9a-f]{7,40}$", re.IGNORECASE)

@@ -4,6 +4,7 @@
 @import "./theme/tokens.css";
 @import "./theme/layout.css";
 @import "./theme/pages.css";
+@import "./theme/utilities.css";
 /* The pipeline UI in three files instead of nine: the canvas (nodes, datasets,
    edges, React Flow), the inspectors (node + dataset + project supernode), and
    the chrome around them (page frame, HUD, overlays, error and responsive). */
@@ -56,7 +57,7 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   font-size: var(--text-2xs);
   font-weight: 600;
   text-transform: uppercase;

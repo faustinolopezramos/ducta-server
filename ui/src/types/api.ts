@@ -1,17 +1,3 @@
-export interface WorkspaceInfo {
-  name: string;
-  path?: string;
-  git_remote?: string;
-  warning?: string;
-  workspace?: string;
-  source_type?: string;
-  active_env?: string;
-  available_envs?: string[];
-  has_git: boolean;
-  has_project: boolean;
-  environments: string[];
-}
-
 export interface WorkspaceProject {
   id: string;
   name: string;
@@ -40,12 +26,6 @@ export interface WorkspaceProjectList {
 
 export interface WorkspaceProjectCreateRequest {
   name: string;
-  description?: string;
-  variables?: Record<string, unknown>;
-  metadata?: Record<string, unknown>;
-}
-
-export interface WorkspaceProjectUpdateRequest {
   description?: string;
   variables?: Record<string, unknown>;
   metadata?: Record<string, unknown>;

@@ -93,7 +93,6 @@ class TestTheConcurrencyCap:
             await queue.acquire_slot("a")
             await queue.acquire_slot("b")
             assert queue.active_count == 2
-            assert queue.is_over_capacity
 
             third = asyncio.create_task(queue.acquire_slot("c"))
             await asyncio.sleep(0)

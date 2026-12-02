@@ -4,6 +4,6 @@ export type { Execution, NodeExecution } from './execution';
 
 export type {
   WorkspaceProject, WorkspaceProjectList,
-  WorkspaceProjectCreateRequest, WorkspaceProjectUpdateRequest,
+  WorkspaceProjectCreateRequest,
   ApiError, WsLogEntry,
 } from './api';

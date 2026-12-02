@@ -5,7 +5,7 @@
 .exec-status-badge {
   display: inline-block;
   padding: 4px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-2xs);
   font-weight: 600;
   text-transform: uppercase;

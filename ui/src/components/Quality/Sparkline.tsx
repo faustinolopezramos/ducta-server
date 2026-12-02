@@ -1,5 +1,4 @@
-import React from "react";
-
+import "./Sparkline.styles.css";
 /**
  * Tiny inline SVG sparkline. No chart library — a single polyline plus a dot on
  * the latest point.
@@ -50,7 +49,7 @@ export function Sparkline({
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={ariaLabel ?? `Score trend, latest ${last.toFixed(2)}`}
-      style={{ display: "block", overflow: "visible" }}
+      className="sparkline__s1"
     >
       <polyline
         points={coords.join(" ")}

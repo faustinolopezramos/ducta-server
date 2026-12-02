@@ -19,6 +19,7 @@ import { label } from "./shared";
 import { Panel } from "../../components/ui/Panel";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { qk } from "../../api/queryKeys";
+import "./DatasetDetail.styles.css";
 
 // ─────────────────────────────────────────────
 // DATASET DETAIL (run history + report)
@@ -71,31 +72,15 @@ function RunHistoryRow({
 
   return (
     <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
-        padding: "6px 0",
-        borderTop: `1px solid ${colors.border}`,
-      }}
-    >
+      className="dataset-detail__s7"
+      >
       <button
         onClick={onSelect}
-        style={{
-          background: "none",
-          border: "none",
-          padding: 0,
-          cursor: "pointer",
-          fontFamily: "var(--font-mono)",
-          fontSize: "var(--text-xs)",
-          fontWeight: selected ? 700 : 400,
-          color: selected ? colors.accent : colors.text,
-        }}
-      >
+        className="dataset-detail__s8" style={{ fontWeight: selected ? 700 : 400, color: selected ? colors.accent : colors.text }}
+        >
         {runId}
       </button>
-      <div style={{ display: "flex", gap: 4 }}>
+      <div className="dataset-detail__s1">
         <ActionButton
           variant="ghost"
           size="sm"
@@ -150,9 +135,9 @@ export function DatasetDetail({
 
   return (
     <Panel>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+      <div className="dataset-detail__s2">
         <IconDatabase size={16} color={colors.accent} />
-        <h2 style={{ margin: 0, fontSize: "var(--text-base)", fontWeight: 600, color: colors.text, flex: 1 }}>
+        <h2 className="dataset-detail__s3">
           {pipelineName && pipelineName !== "_adhoc" ? `${pipelineName} / ${dataset}` : dataset}
         </h2>
         <Button variant="ghost" size="sm" onClick={onClose} leftIcon={<IconX size={14} />}>
@@ -161,7 +146,7 @@ export function DatasetDetail({
       </div>
 
       {runIds.length > 0 && (
-        <div style={{ marginBottom: 12 }}>
+        <div className="dataset-detail__s4">
           <span style={label}>Run history</span>
           {runIds.map((id) => (
             <RunHistoryRow
@@ -183,12 +168,12 @@ export function DatasetDetail({
 
       {report.data && (report.data as QualityReportData).results && (
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+          <div className="dataset-detail__s5">
             <StatusBadge
               status={(report.data as QualityReportData).passed ? "success" : "failed"}
             />
             {typeof (report.data as QualityReportData).score === "number" && (
-              <span style={{ fontSize: "var(--text-xs)", color: colors.textMuted }}>
+              <span className="dataset-detail__s6">
                 score {(report.data as QualityReportData).score!.toFixed(3)}
               </span>
             )}

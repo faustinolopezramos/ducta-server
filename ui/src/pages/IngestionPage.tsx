@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { colors } from "../theme/tokens";
 import { PageHeader } from "../components/ui/PageHeader";
 import { PageContainer } from "../components/ui/PageContainer";
 import type { SectionHeader } from "../components/App/SectionTabs";
@@ -34,6 +33,7 @@ import {
   IconCircleX,
 } from "@tabler/icons-react";
 import { routes } from "../utils/routes";
+import "./IngestionPage.styles.css";
 
 interface TestState {
   ok: boolean;
@@ -47,20 +47,8 @@ function TestChip({ state }: { state?: TestState }) {
   return (
     <span
       title={`Last test ${state.ok ? "succeeded" : "failed"} at ${new Date(state.at).toLocaleTimeString("en")}`}
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 4,
-        padding: "1px 7px",
-        borderRadius: 4,
-        fontSize: "var(--text-2xs)",
-        fontWeight: 600,
-        background: `color-mix(in srgb, ${color} 14%, transparent)`,
-        color,
-        textTransform: "uppercase",
-        letterSpacing: "0.04em",
-      }}
-    >
+      className="ingestion-page__s12" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}
+      >
       <Icon size={11} />
       {state.ok ? "OK" : "Failed"}
     </span>
@@ -73,46 +61,34 @@ function ConnectionUsagePanel({ name }: { name: string }) {
 
   if (usage.isLoading) {
     return (
-      <div style={{ marginTop: 6 }}>
+      <div className="ingestion-page__s1">
         <Skeleton variant="text" width="70%" />
       </div>
     );
   }
   if (!usage.data || usage.data.pipelines.length === 0) {
     return (
-      <p style={{ fontSize: "var(--text-2xs)", color: colors.textMuted, margin: "6px 0 0" }}>
+      <p className="ingestion-page__s2">
         No pipeline node source was found referencing this connection name.
       </p>
     );
   }
   if (usage.data.executions.length === 0) {
     return (
-      <p style={{ fontSize: "var(--text-2xs)", color: colors.textMuted, margin: "6px 0 0" }}>
+      <p className="ingestion-page__s2">
         Referenced by pipeline(s) {usage.data.pipelines.join(", ")}, but no executions recorded yet.
       </p>
     );
   }
   return (
-    <div style={{ marginTop: 6, display: "grid", gap: 4 }}>
+    <div className="ingestion-page__s3">
       {usage.data.executions.map((e) => (
         <button
           key={e.execution_id}
           onClick={() =>
             e.project_id && navigate(routes.pipeline(e.project_id, e.pipeline_name))
           }
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            gap: 8,
-            background: "none",
-            border: "none",
-            padding: "2px 0",
-            cursor: e.project_id ? "pointer" : "default",
-            fontFamily: "var(--font-mono)",
-            fontSize: "var(--text-2xs)",
-            color: colors.textMuted,
-            textAlign: "left",
-          }}
+          className="ingestion-page__s13" style={{ cursor: e.project_id ? "pointer" : "default" }}
         >
           <span>{e.pipeline_name}</span>
           <span>{e.status}</span>
@@ -140,19 +116,19 @@ function ConnectionRow({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div style={{ padding: "10px 0", borderTop: `1px solid ${colors.border}` }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: "var(--text-sm)", color: colors.text, fontWeight: 600 }}>{connection.name}</span>
+    <div className="ingestion-page__s11">
+      <div className="ingestion-page__s4">
+        <div className="ingestion-page__s5">
+          <div className="ingestion-page__s6">
+            <span className="ingestion-page__s7">{connection.name}</span>
             <TestChip state={testState} />
           </div>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-2xs)", color: colors.textMuted }}>
+          <div className="ingestion-page__s8">
             {connection.type} · {connection.host}:{connection.port} · {connection.database}
             {connection.description ? ` — ${connection.description}` : ""}
           </div>
         </div>
-        <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+        <div className="ingestion-page__s9">
           <Button
             variant="secondary"
             size="sm"
@@ -184,7 +160,7 @@ function ConnectionRow({
             onClick={() => setExpanded((v) => !v)}
             leftIcon={expanded ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
           >
-            <IconHistory size={13} style={{ marginRight: 4 }} />
+            <IconHistory size={13} className="u-mr-1" />
             Executions
           </Button>
           <ActionButton
@@ -249,7 +225,7 @@ export default function IngestionPage({ header }: { header?: SectionHeader } = {
       <Panel>
 
         {isLoading && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="ingestion-page__s10">
             <Skeleton variant="block" height="48px" />
             <Skeleton variant="block" height="48px" />
           </div>

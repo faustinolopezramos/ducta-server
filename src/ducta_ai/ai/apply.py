@@ -139,13 +139,13 @@ def unwritable(root: Path, draft: Draft) -> List[str]:
     out: List[str] = []
     owned: Dict[str, str] = {}
     if not kind_of(draft.kind).writes_intent_files:
-        from ducta.intent.lock import owned_paths
+        from ducta_ai.engine.compile import owned_paths
 
         owned = owned_paths(root)
     for rel in draft.files:
         why: Optional[str]
         if rel in owned:
-            from ducta.intent.lock import owner_message
+            from ducta_ai.engine.compile import owner_message
 
             why = owner_message(rel, owned[rel])
         elif rel not in draft.base:

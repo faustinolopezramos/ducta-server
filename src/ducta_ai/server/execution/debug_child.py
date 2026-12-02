@@ -33,8 +33,8 @@ import sys
 from pathlib import Path
 
 from ducta.core.certificate import TO_SIGN_ATTR
-from ducta.core.context_utils import get_context_value
-from ducta.core.ledger import RETRAIN_ATTR, RUN_ID_ATTR
+
+from ducta_ai.engine.run import RETRAIN_ATTR, RUN_ID_ATTR, get_context_value
 
 
 def main(argv: list) -> int:
@@ -45,10 +45,9 @@ def main(argv: list) -> int:
     result_path = Path(argv[2])
     spec, ctx = prepare(raw)
 
-    from ducta.console.ux.reporter import ConsoleReporter
     from ducta.core.executors import PipelineExecutor
-    from ducta.reporting import set_reporter
-    from ducta.stream.constants import PipelineType
+
+    from ducta_ai.engine.run import ConsoleReporter, PipelineType, set_reporter
 
     set_reporter(ConsoleReporter())  # the parent streams this process's output to the run log
     engine = PipelineExecutor(ctx)

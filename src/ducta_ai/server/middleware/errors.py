@@ -27,15 +27,16 @@ from __future__ import annotations
 from typing import Any, Dict, Tuple, Type
 
 from ducta.core.errors import DuctaError as EngineError
-from ducta.mlrun import exceptions as mlops_exc
-from ducta.mlrun.validators import ValidationError as MLOpsValidationError
-from ducta.project_store.errors import ErrorCode, StoreError
 from fastapi import FastAPI, HTTPException, Request  # type: ignore
 from fastapi.encoders import jsonable_encoder  # type: ignore
 from fastapi.exceptions import RequestValidationError  # type: ignore
 from fastapi.responses import JSONResponse  # type: ignore
 from loguru import logger  # type: ignore
 
+from ducta_ai.engine.audit import MLOpsValidationError
+from ducta_ai.engine.audit import mlops_exceptions as mlops_exc
+from ducta_ai.engine.edit import ErrorCode, StoreError
+from ducta_ai.error_status import http_status
 from ducta_ai.server.core.git_sync import GitSyncError
 
 # MLOps errors → HTTP status. Anything not listed is a server fault (500) and
@@ -137,11 +138,11 @@ def register_exception_handlers(app: FastAPI) -> None:
             error_code=exc.error_code,
             path=request.url.path,
         ).warning("StoreError: {message}", message=exc.message)
-        return _respond(request, exc.status_code, exc.to_dict())
+        return _respond(request, http_status(exc), exc.to_dict())
 
-    # Engine errors (`ducta.core`) are not StoreError subclasses, but each
-    # already declares the HTTP status its kind of failure deserves (404 for an
-    # unknown pipeline, 400 for bad config, 422 for data that failed its checks).
+    # Engine errors (`ducta.core`) are not StoreError subclasses. Their status is this
+    # platform's (ducta_ai.error_status): 404 for an unknown pipeline, 400 for bad
+    # config, 422 for data that failed its checks.
     @app.exception_handler(EngineError)
     async def _engine(request: Request, exc: EngineError) -> JSONResponse:
         logger.bind(
@@ -149,7 +150,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             error=type(exc).__name__,
             path=request.url.path,
         ).warning("Engine error: {message}", message=exc.message)
-        return _respond(request, exc.http_status, exc.to_dict())
+        return _respond(request, http_status(exc), exc.to_dict())
 
     @app.exception_handler(mlops_exc.MLOpsException)
     async def _mlops(request: Request, exc: mlops_exc.MLOpsException) -> JSONResponse:

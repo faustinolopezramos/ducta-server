@@ -1,0 +1,19 @@
+.ana-layout { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: var(--space-5, 20px); align-items: start; }
+@media (max-width: 960px) { .ana-layout { grid-template-columns: 1fr; } }
+.ana-col { display: grid; gap: var(--space-4, 16px); }
+.ana-card { border: 1px solid var(--border-subtle, var(--color-border, #ddd)); border-radius: var(--radius-md, 8px); padding: var(--space-4, 16px); background: var(--surface-1, transparent); display: grid; gap: var(--space-3, 12px); }
+.ana-h3 { margin: 0; font-size: var(--text-md, 15px); font-weight: 600; }
+.ana-label { display: grid; gap: var(--space-2, 6px); font-weight: 500; }
+.ana-label input, .ana-label select { width: 100%; font: inherit; padding: var(--space-2, 8px); }
+.ana-muted { color: var(--text-muted, var(--color-text-muted, #666)); font-size: var(--text-sm, 13px); }
+.ana-warn { color: var(--warning, #b54708); font-size: var(--text-sm, 13px); }
+.ana-error { color: var(--danger, #b42318); }
+.ana-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2, 8px); }
+.ana-list button { all: unset; cursor: pointer; display: grid; gap: 2px; }
+.ana-list li.is-on button { font-weight: 600; }
+.ana-actions { display: flex; gap: var(--space-3, 12px); flex-wrap: wrap; align-items: center; }
+.ana-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4, 16px); }
+.ana-table-wrap { overflow-x: auto; max-width: 100%; }
+.ana-table { border-collapse: collapse; font-size: var(--text-xs, 12px); }
+.ana-table th, .ana-table td { padding: 2px 8px; border-bottom: 1px solid var(--border-subtle, #eee); text-align: left; white-space: nowrap; }
+.ana-pre { margin: 0; white-space: pre-wrap; font-size: var(--text-xs, 12px); }

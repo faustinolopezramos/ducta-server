@@ -96,7 +96,7 @@ def test_validate_reports_draft_problems_without_writing(root):
 
 
 def test_validate_checks_run_against_the_function(root):
-    from ducta.project_store.store import V2ProjectStore
+    from ducta_ai.projects.store.store import V2ProjectStore
 
     store = V2ProjectStore.detect(root)
     node, spec = next((n, s) for n, s in store.nodes().items() if s.get("module"))

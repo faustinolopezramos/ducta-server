@@ -42,7 +42,7 @@ export function LoginPage() {
   // With authentication off (a local server) there are no credentials to ask
   // for: the server already treats every request as its admin. The page asked
   // anyway and said "contact your administrator" to the only person there.
-  const { data: authConfig } = useQuery<{ auth_enabled: boolean }>({
+  const { data: authConfig } = useQuery<{ auth_enabled: boolean; sso?: boolean; sso_login_url?: string | null }>({
     queryKey: ["auth", "config"],
     queryFn: () => client.get("/auth/config").then((r) => r.data),
     staleTime: Infinity,
@@ -134,6 +134,12 @@ export function LoginPage() {
               {loginMutation.isPending ? "Signing in..." : "Sign in"}
             </button>
           </form>
+          {authConfig?.sso && authConfig.sso_login_url && (
+            // SSO (OpenID Connect): the company's provider signs the person in.
+            <a className="auth-btn auth-btn--secondary auth-sso" href={authConfig.sso_login_url}>
+              Sign in with your company account
+            </a>
+          )}
         </div>
       </div>
     </div>

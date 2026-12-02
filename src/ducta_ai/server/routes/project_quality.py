@@ -97,9 +97,9 @@ _SQL_DIALECTS = {
 async def get_column_lineage(
     project_id: str, pipeline_name: str, node_name: str, svc: ProjectServiceDep
 ) -> Dict[str, Any]:
-    from ducta.setting.connections import IngestionService
     from ducta.setting.project.loader import read_project
 
+    from ducta_ai.engine.edit import IngestionService
     from ducta_ai.server.services.column_lineage import ingest_column_lineage
 
     root = svc.store(project_id).root
@@ -140,8 +140,7 @@ class TryChecksRequest(BaseModel):
 async def try_quality_checks(
     project_id: str, body: TryChecksRequest, svc: ProjectServiceDep, current_user: CurrentUserDep
 ) -> Dict[str, Any]:
-    from ducta.runs.dataset_preview import PreviewUnavailable, dataset_location, read_frame
-
+    from ducta_ai.engine.audit import PreviewUnavailable, dataset_location, read_frame
     from ducta_ai.server.services.data_access import (
         check_can_read_rows,
         hidden_columns,
@@ -168,7 +167,7 @@ async def try_quality_checks(
         except PreviewUnavailable as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
         # A scratch workspace: trying checks must not leave reports behind.
-        from ducta.check.core import QualityChecksFailed
+        from ducta_ai.engine.run import QualityChecksFailed
 
         with tempfile.TemporaryDirectory(prefix="ducta-try-") as tmp:
             runner = ValidationPhaseRunner(workspace_path=tmp, fail_fast=False)
@@ -236,8 +235,7 @@ class FailingRowsRequest(BaseModel):
 async def get_failing_rows(
     project_id: str, body: FailingRowsRequest, svc: ProjectServiceDep, current_user: CurrentUserDep
 ) -> Dict[str, Any]:
-    from ducta.runs.dataset_preview import PreviewUnavailable, dataset_location, read_frame
-
+    from ducta_ai.engine.audit import PreviewUnavailable, dataset_location, read_frame
     from ducta_ai.server.services.data_access import (
         check_can_read_rows,
         hidden_columns,

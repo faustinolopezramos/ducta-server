@@ -25,10 +25,10 @@ Ducta's agents: rules decide, the model proposes.
   safe actions its policy allows outside protected environments, and leaves
   everything else as a proposal.
 
-Intents (compiled once by a model, proved without one) are :mod:`ducta.intent`
-(compiling with a model: :mod:`ducta_ai.ai.intent`).
+Intents (compiled once by a model, proved without one) are :mod:`ducta_ai.intent`
+(compiling with a model: :mod:`ducta_ai.intent`).
 
 None writes a project file on its own: what changes code is a draft,
 applied by a person. The same agents as subagent definitions for other
-assistants are data in :mod:`ducta.skills` (``ducta skill install --agents``).
+assistants are data in :mod:`ducta.console.skills` (``ducta skill install --agents``).
 """

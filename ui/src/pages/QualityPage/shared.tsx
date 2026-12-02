@@ -1,5 +1,6 @@
 import type React from "react";
 import { colors } from "../../theme/tokens";
+import "./shared.styles.css";
 
 // ─────────────────────────────────────────────
 // SHARED STYLES
@@ -29,9 +30,9 @@ export const input: React.CSSProperties = {
 
 export function sectionTitle(icon: React.ReactNode, text: string) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+    <div className="shared__s1">
       {icon}
-      <h2 style={{ margin: 0, fontSize: "var(--text-base)", fontWeight: 600, color: colors.text }}>{text}</h2>
+      <h2 className="shared__s2">{text}</h2>
     </div>
   );
 }

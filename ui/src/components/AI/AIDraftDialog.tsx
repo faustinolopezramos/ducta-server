@@ -42,10 +42,12 @@ import { ArchitectStepLine, BlueprintStep, ModulesList, QuestionsStep } from "./
 import { pipelineOf, splitDiff } from "./diff";
 import { IntentDraftSummary } from "./IntentDraftSummary";
 import "./AIDraftDialog.css";
+import "./AIDraftDialog.styles.css";
 
 /** What the dialog is asked to do: build a pipeline, fix one, propose a node's checks, document. */
 export type AIDraftMode =
-  | { kind: "new" }
+  /** A new intent ("one") or several pipelines designed first ("several"); `request` pre-fills it. */
+  | { kind: "new"; request?: string; scale?: "one" | "several" }
   | { kind: "fix"; pipeline: string; executionId?: string; problems?: number; note?: string }
   | {
       kind: "extend";
@@ -232,7 +234,7 @@ export function AIDraftDialog({
             onClose();
             if (draft.kind === "intent_spec" && draft.target) {
               // A drafted intent: open it where it is compiled, once its examples are checked.
-              navigate(`${routes.section(projectId, "intents")}?intent=${encodeURIComponent(draft.target)}`);
+              navigate(routes.intents(projectId, draft.target));
               return;
             }
             onApplied?.(draft.pipeline ?? pipelineOf(draft.files));
@@ -298,7 +300,11 @@ function DescribeStep({
   onShowDrafts: () => void;
 }) {
   const [text, setText] = useState(
-    mode.kind === "fix" ? (mode.note ?? "") : mode.kind === "extend" ? (mode.request ?? "") : "",
+    mode.kind === "fix"
+      ? (mode.note ?? "")
+      : mode.kind === "extend" || mode.kind === "new"
+        ? (mode.request ?? "")
+        : "",
   );
   const { data: settings, isLoading } = useAISettings();
   const { data: drafts } = useAIDrafts(projectId);
@@ -308,7 +314,7 @@ function DescribeStep({
   const optional = mode.kind !== "new" && mode.kind !== "extend";
   const [env, setEnv] = useState(mode.kind === "quality" || mode.kind === "intent" ? mode.env : "");
   // A new pipeline, or several designed first (Ducta Architect).
-  const [scale, setScale] = useState<"one" | "several">("one");
+  const [scale, setScale] = useState<"one" | "several">(mode.kind === "new" ? (mode.scale ?? "one") : "one");
   const several = mode.kind === "new" && scale === "several";
   const { data: envData } = useEnvironments(projectId);
   const declared: string[] = envData?.environments ?? [];
@@ -533,7 +539,7 @@ const SUBMIT: Record<AIDraftMode["kind"], string> = {
 function ModelLine({ projectId, loading }: { projectId: string; loading: boolean }) {
   const { data: s } = useAISettings();
   const canConfigure = usePermission("ai.configure");
-  const settingsLink = routes.section(projectId, "settings", "ai");
+  const settingsLink = routes.ai(projectId, "settings");
   if (loading || !s) return <div className="ai-model ai-model--muted">Checking the AI model…</div>;
   if (!s.configured || !s.model) {
     return (
@@ -1052,7 +1058,7 @@ function DraftsStep({
   return (
     <div className="ai-step">
       {isLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "8px 0" }}>
+        <div className="a-i-draft-dialog__s1">
           <Skeleton width="100%" height="48px" />
           <Skeleton width="100%" height="48px" />
         </div>

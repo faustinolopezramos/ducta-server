@@ -73,7 +73,8 @@ def get_spark_stack() -> dict:
     3.5, which cannot run Arrow), so the setup wizard shows it. Computed once:
     finding Java runs ``java -version``.
     """
-    from ducta.runtime_check import detect, problems
+    from ducta_ai.engine.run import detect_stack as detect
+    from ducta_ai.engine.run import stack_problems as problems
 
     stack = detect()
     return {

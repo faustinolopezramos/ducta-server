@@ -11,13 +11,13 @@ from pathlib import Path
 
 import pytest
 import yaml
-from ducta.project_store.errors import (
+from ducta.setting.project.loader import compile_project, validate_project
+
+from ducta_ai.projects.store.errors import (
     ProjectAlreadyExistsError,
     ProjectNotFoundError,
     ValidationError,
 )
-from ducta.setting.project.loader import compile_project, validate_project
-
 from ducta_ai.server.models.project import ProjectCreateRequest, ProjectUpdateRequest
 from ducta_ai.server.services.project import ProjectService
 

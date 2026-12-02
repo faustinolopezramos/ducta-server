@@ -46,7 +46,28 @@ export default tseslint.config(
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
       "@typescript-eslint/no-explicit-any": "off",
+
+      // Styling lives in CSS on design tokens (stylelint enforces those). An
+      // inline style is for what is only known at run time — a measured width,
+      // a colour that follows a state; a fixed value written inline bypasses
+      // both, so it is reported. Stories are exempt: they show the tokens.
+      "no-restricted-syntax": [
+        "warn",
+        {
+          selector:
+            "JSXAttribute[name.name='style'] > JSXExpressionContainer > ObjectExpression > Property > :matches(Literal, TemplateLiteral[expressions.length=0], MemberExpression[object.name='colors']).value",
+          message: "A fixed style value belongs in a CSS class on design tokens; keep inline only what changes at run time.",
+        },
+        {
+          selector: "JSXAttribute[name.name='style'] > JSXExpressionContainer > ObjectExpression > SpreadElement > MemberExpression[object.name='styles']",
+          message: "Use a CSS class instead of spreading a style object from theme/tokens.",
+        },
+      ],
     },
+  },
+  {
+    files: ["src/**/*.stories.tsx"],
+    rules: { "no-restricted-syntax": "off" },
   },
   {
     files: ["src/**/*.test.{ts,tsx}", "src/test/**"],

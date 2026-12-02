@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 from ducta.mlrun.model_registry import ModelStage
-from ducta.project_store.errors import ValidationError
 
+from ducta_ai.projects.store.errors import ValidationError
 from ducta_ai.server.routes.mlops import _promotion_policy
 
 

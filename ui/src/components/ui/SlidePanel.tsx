@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from "react";
-import { colors, styles } from "../../theme/tokens";
 import { ICONS } from "../icons";
 import { useDialogA11y } from "../../hooks/useDialogA11y";
+import "./SlidePanel.styles.css";
 
 interface SlidePanelProps {
   title?: ReactNode;
@@ -40,56 +40,24 @@ export function SlidePanel({
       aria-modal="true"
       aria-label={typeof title === "string" ? title : "Panel"}
       tabIndex={-1}
-      style={{
-        position: "fixed",
-        right: 0,
-        top: 0,
-        bottom: 0,
-        width: widthValue,
-        background: colors.bg,
-        borderLeft: `1px solid ${colors.border}`,
-        display: "flex",
-        flexDirection: "column",
-        zIndex: "var(--z-drawer)",
-        boxShadow: "-4px 0 20px rgba(0,0,0,0.15)",
-        animation: "slideInRight 0.2s ease-out",
-        outline: "none",
-      }}
+      className="slide-panel__s6 slide-panel__panel" style={{ width: widthValue }}
     >
       <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "12px 16px",
-          background: colors.surface,
-          borderBottom: `1px solid ${colors.border}`,
-          gap: 8,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>{title}</div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+        className="slide-panel__s5"
+        >
+        <div className="slide-panel__s1">{title}</div>
+        <div className="slide-panel__s2">
           {headerActions}
           <button
             onClick={onClose}
             aria-label="Close panel"
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              color: colors.textDim,
-              fontSize: "var(--text-lg)",
-              display: "flex",
-              alignItems: "center",
-              padding: 4,
-              ...styles.fontMono,
-            }}
+            className="slide-panel__s3"
           >
             {ICONS.CLOSE}
           </button>
         </div>
       </div>
-      <div style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+      <div className="slide-panel__s4">
         {children}
       </div>
     </div>
@@ -104,7 +72,7 @@ export function SlidePanel({
       <div
         role="presentation"
         onClick={onClose}
-        style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", zIndex: "calc(var(--z-drawer) - 1)" }}
+        className="slide-panel__s7 slide-panel__scrim"
       />
       {panel}
     </>

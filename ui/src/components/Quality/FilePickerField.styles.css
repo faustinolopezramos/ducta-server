@@ -1,0 +1,98 @@
+/* FilePickerField: the styles that were inline objects, on design tokens. */
+
+.file-picker-field__s1 {
+  display: flex;
+  gap: 6px;
+}
+
+.file-picker-field__s2 {
+  display: flex;
+  align-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.file-picker-field__s3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-picker-field__s4 {
+  padding: 8px 10px;
+}
+
+.file-picker-field__s5 {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+}
+
+/* FilePickerField: the styles that were inline objects, on design tokens. */
+
+.file-picker-field__s6 {
+  margin-top: 6px;
+  border: 1px solid none;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.file-picker-field__s7 {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-bottom: 1px solid none;
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+}
+
+/* FilePickerField: the styles that were inline objects, on design tokens. */
+
+.file-picker-field__s8 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  flex-shrink: 0;
+}
+
+.file-picker-field__s9 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 10px;
+  background: none;
+  border: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-align: left;
+}
+
+/* FilePickerField: the styles that were inline objects, on design tokens. */
+
+.file-picker-field__s10 {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid none;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  outline: none;
+}

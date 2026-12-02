@@ -38,22 +38,32 @@
 
 .exec-actions {
   display: flex;
-  gap: var(--space-1);
+  gap: 2px;
   justify-content: flex-end;
 }
 
+/* Row actions: 28px targets, quiet until the row is hovered or focused. */
 .exec-action {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   background: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 2px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
   cursor: pointer;
   color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease, background var(--dur-fast) ease;
 }
+tr:hover .exec-action,
+tr:focus-within .exec-action,
+.exec-action:focus-visible,
+.exec-action--danger { opacity: 1; }
+@media (hover: none) { .exec-action { opacity: 1; } }
 
-.exec-action:hover:not(:disabled) { border-color: var(--border-hover); }
+.exec-action:hover:not(:disabled) { background: var(--surface-hover); color: var(--text); }
 
 .exec-action:disabled {
   opacity: 0.5;
@@ -72,13 +82,8 @@
 .exec-status-cell { display: inline-flex; align-items: center; gap: var(--space-2); }
 /* A run known from its certificate only (started with ducta start). */
 .exec-origin {
-  font-size: var(--text-2xs);
-  font-family: var(--font-mono);
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 4px);
-  padding: 0 4px;
-  line-height: 1.5;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
 }
 .exec-stuck {
   font-size: var(--text-2xs);

@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
-import { IconPlus } from "@tabler/icons-react";
+import { IconPlus, IconSparkles } from "@tabler/icons-react";
+import { Link } from "react-router-dom";
+import { routes } from "../utils/routes";
 import { useDeleteServerProject, useExecutionList } from "../api/queries";
 import { useBulkCancelExecutions } from "../api/mutations";
 import { useSchedules } from "../api/schedulesApi";
@@ -84,13 +86,22 @@ export function ProjectsList({ projects, loading, error, onRetry }: ProjectsList
         // With no projects the board's empty state carries the one "New project".
         actions={
           canWrite && projects.length > 0 && (
-            <Button
-              variant="primary"
-              onClick={() => setNewProjectOpen(true)}
-              leftIcon={<IconPlus size={16} stroke={1.75} />}
-            >
-              New project
-            </Button>
+            <>
+              {/* The model starts it: from a goal, a model to train, data or an intent. */}
+              <Link className="tui-btn tui-btn--secondary tui-btn--md" to={routes.newAIProject()}>
+                <span className="tui-btn__content">
+                  <span className="tui-btn__icon" aria-hidden="true"><IconSparkles size={16} stroke={1.75} /></span>
+                  <span className="tui-btn__label">Create with AI</span>
+                </span>
+              </Link>
+              <Button
+                variant="primary"
+                onClick={() => setNewProjectOpen(true)}
+                leftIcon={<IconPlus size={16} stroke={1.75} />}
+              >
+                New project
+              </Button>
+            </>
           )
         }
       />

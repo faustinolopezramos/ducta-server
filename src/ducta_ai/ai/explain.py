@@ -19,7 +19,7 @@ SPDX-License-Identifier: Apache-2.0
 
 Why a run failed, in plain words.
 
-Ducta's diagnosis (:mod:`ducta.runs.diagnosis`) already knows the kind
+Ducta's diagnosis (:mod:`ducta_ai.runs.diagnosis`) already knows the kind
 of failure, the line of the project's code it was raised on, and what changed
 since the last good run. The model only turns those facts — with the error and
 the code around that line — into an explanation and next steps. It changes
@@ -33,11 +33,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from ducta import state
 from ducta.redaction import find_secrets, redact, redact_code, redact_config
 
 from ducta_ai.ai.config import output_limit_hint
 from ducta_ai.ai.context import node_function
+from ducta_ai.ai.paths import ai_dir
 from ducta_ai.ai.providers import LLMProvider
 from ducta_ai.ai.store import now, read_json, safe_name, write_json
 
@@ -191,7 +191,7 @@ def explain_failure(
 
 
 def _path(root: Path, run_id: str) -> Path:
-    return state.ai_dir(root, "explanations", f"{safe_name(run_id, keep='-_')}.json")
+    return ai_dir(root, "explanations", f"{safe_name(run_id, keep='-_')}.json")
 
 
 def save_explanation(root: Path, run_id: str, explanation: Explanation) -> Path:

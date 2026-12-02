@@ -322,7 +322,7 @@ describe("NodeFocus", () => {
       const onStartStream = vi.fn();
       renderFocus({ isStreamPipeline: true, isStreamNode: true, streamStatus: null, streamPlanNode: planNode, onStartStream, onRunSample: vi.fn() });
       expect(screen.queryByRole("button", { name: "Run node" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "Sample" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Run on a sample" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Start stream" }));
       expect(onStartStream).toHaveBeenCalledTimes(1);
     });

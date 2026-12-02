@@ -27,8 +27,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ducta.project_store.errors import ConfigFileNotFoundError, ValidationError
-from ducta.project_store.store import DOC_FILES, V2ProjectStore, workspace_stores
+from ducta_ai.engine.edit import (
+    DOC_FILES,
+    ConfigFileNotFoundError,
+    V2ProjectStore,
+    ValidationError,
+    workspace_stores,
+)
 
 
 class ConfigRepository:

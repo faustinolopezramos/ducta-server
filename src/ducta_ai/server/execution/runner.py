@@ -29,12 +29,16 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
 from ducta import state
-from ducta.core.context_utils import get_context_value
 from ducta.core.errors import DuctaError
-from ducta.core.ledger import RETRAIN_ATTR, RUN_ID_ATTR
-from ducta.runs.context import normalize_execution_context_paths, select_execution_cwd
 from loguru import logger  # type: ignore
 
+from ducta_ai.engine.run import (
+    RETRAIN_ATTR,
+    RUN_ID_ATTR,
+    get_context_value,
+    normalize_execution_context_paths,
+    select_execution_cwd,
+)
 from ducta_ai.server.execution.output_capture import ProcessOutputCapture
 
 _stdout_capture_lock = threading.Lock()
@@ -137,7 +141,7 @@ def _run_sanity_checks(ctx: Any, pipeline_name: str) -> None:
 
     Mirrors the CLI ``--sanity-only`` path (see cli/commands/execution_cmds.py).
     """
-    from ducta.check.engine import QualityReporter, SanityPhaseRunner
+    from ducta_ai.engine.run import QualityReporter, SanityPhaseRunner
 
     logger.info("Running sanity checks only for pipeline '{}'", pipeline_name)
     runner = SanityPhaseRunner(fail_fast=False)
@@ -209,6 +213,20 @@ def _resolve_execution_context(
     return ctx, env_dir
 
 
+def _check_intent(engine: Any, spec: RunSpec, ctx: Any) -> None:
+    """Stale compiled code does not run in a protected environment (the platform's check:
+    :func:`ducta_ai.intent.guard.check_run`)."""
+    from ducta_ai.intent.guard import check_run
+
+    check_run(
+        ctx,
+        spec.pipeline_name,
+        engine.settings.env,
+        node_name=spec.node_name,
+        node_names=spec.node_names,
+    )
+
+
 def _dispatch_pipeline_type(
     engine: Any, pipeline_type: str, spec: RunSpec, ctx: Any
 ) -> Optional[Dict[str, Any]]:
@@ -218,7 +236,7 @@ def _dispatch_pipeline_type(
     (missing upstream inputs) instead of running — ``None`` for a normal
     completion.
     """
-    from ducta.stream.constants import PipelineType
+    from ducta_ai.engine.run import PipelineType
 
     chain_kwargs: Dict[str, Any] = {
         "pipeline_name": spec.pipeline_name,
@@ -251,8 +269,10 @@ def _dispatch_pipeline_type(
             engine.register_streaming_transforms(list(_transform_modules))
 
         # Force sync mode so the execution blocks the worker thread while queries are active
+        _check_intent(engine, spec, ctx)
         engine.run_pipeline_chain(**chain_kwargs, execution_mode="sync")
     else:
+        _check_intent(engine, spec, ctx)
         run_result = engine.run_pipeline_chain(**chain_kwargs)
         # Skipped nodes and a blocked quality gate both let
         # run_pipeline return instead of raising, so without this
@@ -349,13 +369,12 @@ def print_run_header(spec: RunSpec) -> None:
     """What a run's log starts with, in this process or a run's own."""
     logger.info("Starting Ducta pipeline execution")
     # The run log is what the engine prints: give it the CLI's reporter.
-    from ducta.console.ux.reporter import ConsoleReporter
-    from ducta.reporting import get_reporter, set_reporter
+    from ducta_ai.engine.run import ConsoleReporter, get_reporter, set_reporter
 
     if not isinstance(get_reporter(), ConsoleReporter):
         set_reporter(ConsoleReporter())
     try:
-        from ducta.console.ux.rich_logger import print_execution_header
+        from ducta_ai.engine.run import print_execution_header
 
         print_execution_header(
             pipeline=spec.pipeline_name,
@@ -372,7 +391,7 @@ def print_run_finished(outcome: Optional[Dict[str, Any]], pipeline_name: str) ->
     """What a run's log ends with when the pipeline returned (not raised)."""
     finished = (outcome or {}).get("status")
     try:
-        from ducta.console.ux.rich_logger import RichLoggerManager, print_process_separator
+        from ducta_ai.engine.run import RichLoggerManager, print_process_separator
 
         console = RichLoggerManager.get_console()
         console.print()
@@ -405,7 +424,7 @@ def redirect_to_scratch(ctx: Any, env: str, rows: int, pipeline_name: Optional[s
     So a sample run cannot overwrite a real dataset, and is never the "last
     successful run" staleness and "what changed" compare against.
     """
-    from ducta.core.scratch import redirect_writes
+    from ducta_ai.engine.run import redirect_writes
 
     original = Path(str(getattr(ctx, "output_path", None) or ctx.global_config.get("output_path")))
     scratch = state.scratch_dir(original, env)
@@ -442,7 +461,8 @@ def redirect_run_writes(ctx: Any, spec: "RunSpec") -> None:
         )
     elif spec.reproduce_of:
         from ducta.core.certificate import certificate_dir, load_certificate
-        from ducta.core.scratch import pin_served_models, prepare_reproduction
+
+        from ducta_ai.engine.run import pin_served_models, prepare_reproduction
 
         # Read before the run's paths move: it names the model versions to serve.
         cert_path = certificate_dir(ctx, spec.reproduce_of) / "certificate.json"
@@ -512,8 +532,11 @@ def _run_debug_child(
         # executor thread stopped where pydevd could not find the thread again
         # (no variables, no evaluate).
         # The same environment as any run's process: without the server's secrets.
+        from ducta_ai.server.services.live_credentials import env_for_root
+
         env = {
             **child_environment(),
+            **env_for_root(source_path, getattr(spec, "started_by", None)),
             "PYDEVD_DISABLE_FILE_VALIDATION": "1",
             "PYDEVD_USE_SYS_MONITORING": "0",
         }
@@ -653,7 +676,8 @@ def run_pipeline_sync(
                         timeout_handler.verify()
 
                     from ducta.core.executors import PipelineExecutor
-                    from ducta.stream.constants import PipelineType
+
+                    from ducta_ai.engine.run import PipelineType
 
                     engine = PipelineExecutor(ctx)
                     pipeline = engine.batch_executor.get_pipeline_config(pipeline_name)
@@ -677,7 +701,7 @@ def run_pipeline_sync(
                     return outcome
                 except DuctaError:
                     # Engine errors already carry the pipeline, the failed nodes and
-                    # an http_status. Re-wrapping them in a RuntimeError threw all of
+                    # their class (the API maps it to a status). Re-wrapping them in a RuntimeError threw all of
                     # that away and left the caller with a string to parse.
                     raise
                 except Exception as exc:

@@ -18,7 +18,7 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 
 Alerts the server sends on its own: after a run it executed, on a stream event,
-and from its SLA watch. The rules and the delivery are in :mod:`ducta.runs.alerts`.
+and from its SLA watch. The rules and the delivery are in :mod:`ducta_ai.runs.alerts`.
 """
 
 from __future__ import annotations
@@ -26,8 +26,10 @@ from __future__ import annotations
 import os
 from typing import Any, Dict, List, Optional
 
-from ducta.runs.alerts import AlertEvent, Poster, deliver, events_for_run, post_json
 from loguru import logger
+
+from ducta_ai.project_sections import sections_of
+from ducta_ai.runs.alerts import AlertEvent, Poster, deliver, events_for_run, post_json
 
 
 def notify_run_finished(
@@ -37,20 +39,20 @@ def notify_run_finished(
     try:
         from pathlib import Path
 
-        from ducta.project_store.store import V2ProjectStore
+        from ducta_ai.engine.edit import V2ProjectStore
 
         store = V2ProjectStore.detect(Path(source_path))
         if store is None:
             return
-        rules = store.project().project.alerts
+        rules = sections_of(store.project()).alerts
         if not rules:
             return
         pipeline = str(record.get("pipeline_name") or "")
         env = str(record.get("env") or "")
         p95 = None
         if record.get("status") == "success" and any("slow" in r.when for r in rules):
-            from ducta.runs.certificates import certificates
-            from ducta.runs.metrics import project_metrics
+            from ducta_ai.engine.audit import certificates
+            from ducta_ai.runs.metrics import project_metrics
 
             history = [
                 c
@@ -106,12 +108,12 @@ def notify_stream_event(
     try:
         from pathlib import Path
 
-        from ducta.project_store.store import V2ProjectStore
+        from ducta_ai.engine.edit import V2ProjectStore
 
         store = V2ProjectStore.detect(Path(source_path))
         if store is None:
             return []
-        rules = store.project().project.alerts
+        rules = sections_of(store.project()).alerts
         if not rules:
             return []
         return deliver(
@@ -142,11 +144,11 @@ def check_sla(
     *already* (pipeline → the last success it was alerted for) makes repeated
     checks quiet: one alert per late streak, not one per check.
     """
-    from ducta.runs.certificates import certificates
-    from ducta.runs.metrics import project_metrics
+    from ducta_ai.engine.audit import certificates
+    from ducta_ai.runs.metrics import project_metrics
 
     project = store.project()
-    rules = project.project.alerts
+    rules = sections_of(project).alerts
     slas = {n: (p.metadata or {}).get("sla") for n, p in project.pipelines.items()}
     certs = [c for _e, c in certificates(store.root, env)]
     late = [
@@ -190,7 +192,7 @@ async def sla_watch(workspace: Any, env: str, interval_seconds: float) -> None:
                         continue
                     try:
                         store = svc.store(item.id)  # noqa: B023 — run_all is awaited in this iteration
-                        if store is not None and store.project().project.alerts:
+                        if store is not None and sections_of(store.project()).alerts:
                             check_sla(item.id, store, env, alerted)
                     except Exception as e:  # noqa: BLE001 — one project must not stop the others
                         logger.warning("SLA check of {} failed: {}", item.id, e)

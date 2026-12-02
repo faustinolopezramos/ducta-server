@@ -23,26 +23,34 @@ from __future__ import annotations
 from fastapi import FastAPI  # type: ignore
 
 from ducta_ai.server.routes.ai import router as ai_router
+from ducta_ai.server.routes.analyst import router as analyst_router
 from ducta_ai.server.routes.auth import router as auth_router
 from ducta_ai.server.routes.certificates import router as certificates_router
 from ducta_ai.server.routes.certificates_standalone import router as certificates_standalone_router
 from ducta_ai.server.routes.configs import router as configs_router
+from ducta_ai.server.routes.connections import router as connections_router
+from ducta_ai.server.routes.dashboards import router as dashboards_router
+from ducta_ai.server.routes.data_products import router as data_products_router
 from ducta_ai.server.routes.editor import router as editor_router
 from ducta_ai.server.routes.editor import ws_router as editor_ws_router
 from ducta_ai.server.routes.environments import router as environments_router
 from ducta_ai.server.routes.execution import router as execution_router
 from ducta_ai.server.routes.execution import ws_router as execution_ws_router
 from ducta_ai.server.routes.git import router as git_router
+from ducta_ai.server.routes.goals import router as goals_router
 from ducta_ai.server.routes.health import router as health_router
 from ducta_ai.server.routes.ingestion import router as ingestion_router
 from ducta_ai.server.routes.intents import router as intents_router
+from ducta_ai.server.routes.members import router as members_router
 from ducta_ai.server.routes.mlops import router as mlops_router
 from ducta_ai.server.routes.nodes import router as nodes_router
 from ducta_ai.server.routes.projects import router as projects_router
 from ducta_ai.server.routes.quality import router as quality_router
 from ducta_ai.server.routes.schedules import router as schedules_router
 from ducta_ai.server.routes.sentinel import router as sentinel_router
+from ducta_ai.server.routes.sources import router as sources_router
 from ducta_ai.server.routes.templates import router as templates_router
+from ducta_ai.server.routes.understand import router as understand_router
 from ducta_ai.server.routes.workspace import router as workspace_router
 from ducta_ai.server.routes.workspace_files import router as workspace_files_router
 
@@ -75,6 +83,20 @@ def register_routes(app: FastAPI) -> None:
 
     # Domain hierarchy: Project → Pipeline → Node
     app.include_router(projects_router, prefix=API_PREFIX)
+    # CONNECT: a project's data sources
+    app.include_router(sources_router, prefix=API_PREFIX)
+    # UNDERSTAND: profiles, relationships, the data dictionary and the semantic model
+    app.include_router(understand_router, prefix=API_PREFIX)
+    app.include_router(analyst_router, prefix=API_PREFIX)
+    # Agents: goals carried through the journey by the Director (ADR 0006)
+    app.include_router(goals_router, prefix=API_PREFIX)
+    # Per-project roles (ADR 0004 A)
+    app.include_router(members_router, prefix=API_PREFIX)
+    # Connections managed apart from projects (ADR 0003)
+    app.include_router(connections_router, prefix=API_PREFIX)
+    # Horizon 2: analysis on certified data products (ADR 0008)
+    app.include_router(data_products_router, prefix=API_PREFIX)
+    app.include_router(dashboards_router, prefix=API_PREFIX)
     app.include_router(nodes_router, prefix=API_PREFIX)
     app.include_router(editor_router, prefix=API_PREFIX)
     app.include_router(editor_ws_router, prefix=API_PREFIX)
@@ -87,7 +109,7 @@ def register_routes(app: FastAPI) -> None:
     app.include_router(execution_router, prefix=API_PREFIX)
     app.include_router(execution_ws_router, prefix=API_PREFIX)
     app.include_router(certificates_router, prefix=API_PREFIX)
-    # Intents (ADR-0002): their state, and proving their code without a model.
+    # Intents (Ducta's ADR 0002): their state, and proving their code without a model.
     app.include_router(intents_router, prefix=API_PREFIX)
     # Standalone certificate verification: no project/workspace scope and
     # deliberately no `Depends(require_permission(...))` — this is meant to be

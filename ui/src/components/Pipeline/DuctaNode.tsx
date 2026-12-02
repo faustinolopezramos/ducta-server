@@ -63,16 +63,9 @@ function PortHandles({
           type={type}
           position={position}
           isConnectable={false}
-          style={{
-            [across]: `${((i + 1) / (Math.max(count, 1) + 1)) * 100}%`,
-            width: 1,
-            height: 1,
-            minWidth: 0,
-            minHeight: 0,
-            background: "transparent",
-            border: "none",
-            opacity: 0,
-          }}
+          // Invisible anchors edges land on; only the offset is computed.
+          className="ducta-node__anchor"
+          style={{ [across]: `${((i + 1) / (Math.max(count, 1) + 1)) * 100}%` }}
         />
       ))}
     </>

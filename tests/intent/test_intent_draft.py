@@ -9,15 +9,15 @@ import sys
 from pathlib import Path
 
 import yaml
-from ducta.intent.spec import load_intent, project_problems
 
-from ducta_ai.ai.intent.draft import (
+from ducta_ai.intent.draft import (
     draft_intent,
     first_message,
     input_columns,
     next_step,
     spec_scope,
 )
+from ducta_ai.intent.spec import load_intent, project_problems
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai"))
 from test_builder import FakeProvider  # noqa: E402

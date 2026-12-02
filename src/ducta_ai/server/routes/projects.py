@@ -26,10 +26,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from ducta.project_store.errors import NodeNotFoundError
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from ducta_ai.engine.edit import NodeNotFoundError
 from ducta_ai.server.config import get_settings
 from ducta_ai.server.dependencies import (
     CurrentUserDep,
@@ -88,17 +88,25 @@ router = APIRouter(prefix="/projects", tags=["Projects"])
 # ═══════════════════════════════════════════════════════════
 
 
-@router.get(
-    "",
-    response_model=ProjectListResponse,
-    dependencies=[Depends(require_permission("project.read"))],
-)
+@router.get("", response_model=ProjectListResponse)
 async def list_projects(
     svc: ProjectServiceDep,
+    user: CurrentUserDep,
     skip: int = 0,
     limit: int = 50,
 ) -> ProjectListResponse:
-    return svc.list_projects_paginated(skip=skip, limit=limit)
+    """The projects this person may read: every one with a global role that reads
+    projects, else only those they hold a role in (ADR 0004 A)."""
+    if user.has_permission("project.read"):
+        return svc.list_projects_paginated(skip=skip, limit=limit)
+    if not user.project_roles:
+        raise HTTPException(status_code=403, detail="Permission 'project.read' required")
+    listed = svc.list_projects_paginated(skip=0, limit=10_000)
+    mine = [p for p in listed.projects if user.has_permission("project.read", p.id)]
+    page = mine[skip : skip + limit]
+    return ProjectListResponse(
+        projects=page, count=len(page), total=len(mine), skip=skip, limit=limit
+    )
 
 
 @router.post(
@@ -158,10 +166,12 @@ async def delete_project(project_id: str, svc: ProjectServiceDep, force: bool = 
     dependencies=[Depends(require_permission("project.read"))],
 )
 async def get_project_schema(project_id: str, svc: ProjectServiceDep) -> Dict[str, Any]:
-    from ducta.setting.project.schema import json_schema
+    from ducta_ai.engine.edit import json_schema
+    from ducta_ai.project_sections import with_section_schemas
 
     svc.get_project(project_id)  # 404 for an unknown project
-    return json_schema()
+    # Ducta's schema, with this platform's own sections (alerts, sentinel, ai) described.
+    return with_section_schemas(json_schema())
 
 
 # ═══════════════════════════════════════════════════════════
@@ -401,7 +411,7 @@ class ValidateResponse(BaseModel):
 def _pipeline_file(svc: ProjectService, project_id: str, name: str) -> Path:
     """The file itself — found without loading the project, so a project whose
     configuration is broken can still be opened and fixed."""
-    from ducta.project_store.errors import PipelineNotFoundError
+    from ducta_ai.engine.edit import PipelineNotFoundError
 
     with http_error_on(400):
         validate_identifier(name, field="pipeline")
@@ -428,7 +438,7 @@ def _relative(path: Path, base: Path) -> str:
 async def get_pipeline_source(
     project_id: str, name: str, svc: ProjectServiceDep
 ) -> PipelineSourceResponse:
-    from ducta.project_store.fileops import content_version
+    from ducta_ai.engine.edit import content_version
 
     path = _pipeline_file(svc, project_id, name)
     store = svc.store(project_id)
@@ -480,12 +490,17 @@ async def put_pipeline_source(
 async def validate_project_draft(
     project_id: str, body: ValidateRequest, svc: ProjectServiceDep
 ) -> ValidateResponse:
-    from ducta.project_store.draft_validation import validate_draft
+    from ducta_ai.engine.compile import validate_draft
 
     # Not get_project(): that loads the configuration, and a project whose
     # configuration is broken is exactly the one that needs validating.
     with http_error_on(400):
         problems = await asyncio.to_thread(validate_draft, svc.store(project_id), body.files)
+    # The platform's sections (alerts, sentinel, ai), which Ducta keeps and ignores.
+    from ducta_ai.project_sections import file_problems
+
+    store = svc.store(project_id)
+    problems = list(problems) + await asyncio.to_thread(file_problems, store.root, body.files)
     models = [ProblemModel.from_problem(p) for p in problems]
     return ValidateResponse(ok=not any(m.severity == "error" for m in models), problems=models)
 
@@ -516,8 +531,7 @@ class NodeFreshnessModel(BaseModel):
 async def get_staleness(
     project_id: str, svc: ProjectServiceDep, manager: WorkspaceManagerDep, env: str = "dev"
 ) -> List[NodeFreshnessModel]:
-    from ducta.project_store.staleness import freshness_dicts, node_freshness
-    from ducta.runs.certificates import latest_successful
+    from ducta_ai.engine.audit import freshness_dicts, latest_successful, node_freshness
 
     with http_error_on(400):
         validate_environment_name(env)
@@ -556,8 +570,8 @@ class EffectiveConfigResponse(BaseModel):
 async def get_node_effective_config(
     project_id: str, name: str, node: str, svc: ProjectServiceDep
 ) -> EffectiveConfigResponse:
-    from ducta.project_store.errors import NodeNotFoundError as _NodeNotFound
-    from ducta.setting.node_effective_config import effective_node_config
+    from ducta_ai.engine.edit import NodeNotFoundError as _NodeNotFound
+    from ducta_ai.engine.edit import effective_node_config
 
     store = svc.store(project_id)
     try:
@@ -607,8 +621,7 @@ async def preview_dataset(
     limit: int = Query(default=100, ge=1, le=1000),
     scratch: bool = Query(default=False, description="Read what the last sample run wrote"),
 ) -> DatasetPreviewResponse:
-    from ducta.runs.dataset_preview import PreviewUnavailable, dataset_location, preview
-
+    from ducta_ai.engine.audit import PreviewUnavailable, dataset_location, preview
     from ducta_ai.server.services.data_access import check_can_read_rows, hidden_columns, mask_rows
 
     with http_error_on(400):
@@ -684,7 +697,7 @@ class LastSuccessResponse(BaseModel):
 async def get_last_success(
     project_id: str, name: str, manager: WorkspaceManagerDep, env: str = "dev"
 ) -> LastSuccessResponse:
-    from ducta.runs.certificates import latest_successful
+    from ducta_ai.engine.audit import latest_successful
 
     with http_error_on(400):
         validate_environment_name(env)
@@ -723,8 +736,8 @@ async def get_project_metrics(
     env: str = "dev",
     days: int = Query(default=30, ge=1, le=365),
 ) -> Dict[str, Any]:
-    from ducta.runs.certificates import certificates
-    from ducta.runs.metrics import project_metrics
+    from ducta_ai.engine.audit import certificates
+    from ducta_ai.runs.metrics import project_metrics
 
     with http_error_on(400):
         validate_environment_name(env)
@@ -794,7 +807,8 @@ async def get_locations(project_id: str, svc: ProjectServiceDep) -> Dict[str, An
 async def get_governance(
     project_id: str, svc: ProjectServiceDep, current_user: CurrentUserDep
 ) -> Dict[str, Any]:
-    from ducta.project_store.governance import PROTECTED_PERMISSION, protected_environments
+    from ducta_ai.engine.edit import protected_environments
+    from ducta_ai.server.models.auth import PROTECTED_PERMISSION
 
     protected = await asyncio.to_thread(protected_environments, svc.store(project_id).root)
     return {
@@ -921,7 +935,7 @@ class EnvironmentsCompareResponse(BaseModel):
 async def compare_project_environments(
     project_id: str, svc: ProjectServiceDep
 ) -> EnvironmentsCompareResponse:
-    from ducta.setting.environment_compare import compare_environments
+    from ducta_ai.engine.edit import compare_environments
 
     svc.get_project(project_id)
     result = await asyncio.to_thread(compare_environments, svc.store(project_id).root)
@@ -970,7 +984,7 @@ class CodeIndexResponse(BaseModel):
     dependencies=[Depends(require_permission("node.read"))],
 )
 async def get_code_index(project_id: str, svc: ProjectServiceDep) -> CodeIndexResponse:
-    from ducta.project_store.code_index import build_code_index
+    from ducta_ai.engine.edit import build_code_index
 
     svc.get_project(project_id)
     index = await asyncio.to_thread(build_code_index, svc.store(project_id), svc.workspace_path)
@@ -1072,8 +1086,7 @@ def _scope_nodes(
     members = list((store.pipelines().get(name) or {}).get("nodes") or [])
     not_fresh = None
     if body.scope == "stale":
-        from ducta.project_store.staleness import node_freshness
-        from ducta.runs.certificates import latest_successful
+        from ducta_ai.engine.audit import latest_successful, node_freshness
 
         last_ok = latest_successful(manager.for_project(project_id).root, body.env)
         not_fresh = [n for n, f in node_freshness(store, last_ok).items() if f.state != "fresh"]

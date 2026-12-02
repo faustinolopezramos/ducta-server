@@ -20,8 +20,8 @@ SPDX-License-Identifier: Apache-2.0
 ``ducta-ai compile <name>``: the model writes the function an intent needs, Ducta
 proves every attempt without a model, and the person applies the draft.
 
-Proving code that is already on disk (``ducta compile --verify``) and writing the
-stub (``ducta compile --stub``) need no model and stay in Ducta.
+Proving code that is already on disk (``--verify``) and writing the stub (``--stub``)
+need no model: :mod:`ducta_ai.intent.commands`.
 """
 
 from __future__ import annotations
@@ -32,13 +32,13 @@ from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
-from ducta.console.commands.intent_cmds import print_result
-from ducta.console.core import ExitCode
-from ducta.intent.verify import VerifyResult
 from loguru import logger
 
 from ducta_ai.ai.errors import AIError
 from ducta_ai.cli.commands.ai_cmds import _console, _project_root
+from ducta_ai.engine.compile import print_verify_result as print_result
+from ducta_ai.engine.run import ExitCode
+from ducta_ai.intent.verify import VerifyResult
 
 
 def handle_compile(parsed_args) -> int:
@@ -48,8 +48,8 @@ def handle_compile(parsed_args) -> int:
 def _compile(parsed_args) -> int:
     from ducta_ai.ai.config import load_config
     from ducta_ai.ai.drafts import save_draft
-    from ducta_ai.ai.intent.compile import compile_intent
     from ducta_ai.ai.providers import make_provider
+    from ducta_ai.intent.compile import compile_intent
 
     try:
         root = _project_root(parsed_args)
@@ -114,7 +114,7 @@ def _compile(parsed_args) -> int:
             "\n[red]✗[/] Not proved. Ask for a change with "
             f'[bold]ducta-ai revise {draft.id} --note "…"[/], try more [bold]--attempts[/], '
             "or apply it with [bold]ducta-ai apply "
-            f"{draft.id} --force[/], fix it by hand and run [bold]ducta compile --verify {name}[/]."
+            f"{draft.id} --force[/], fix it by hand and run [bold]ducta-ai compile --verify {name}[/]."
         )
         return ExitCode.VALIDATION_ERROR.value
     return _review(console, root, draft, parsed_args)

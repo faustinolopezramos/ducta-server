@@ -92,7 +92,7 @@
 .ilog__resize-handle-bar {
   width: 40px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--border);
   transition: all 0.15s;
 }
@@ -234,7 +234,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   padding: 4px 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   border: none;
   background: transparent;
   color: var(--text-dim);
@@ -320,7 +320,7 @@
   cursor: pointer;
   padding: 2px;
   display: flex;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .ilog__search-clear:hover {
@@ -451,6 +451,6 @@
 
 .ilog__file-link { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
 .ilog__unfold { display: block; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--text-muted); font-family: var(--font-sans); font-size: var(--text-2xs); cursor: pointer; text-decoration: underline; }
-.ilog__repeat { margin-left: 8px; padding: 0 5px; border-radius: 999px; background: var(--surface-hover); color: var(--text-muted); font-family: var(--font-sans); font-size: var(--text-2xs); }
+.ilog__repeat { margin-left: 8px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--surface-hover); color: var(--text-muted); font-family: var(--font-sans); font-size: var(--text-2xs); }
 .ilog__link-btn { position: absolute; right: 72px; top: 1px; z-index: 10; padding: 2px 7px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-hover); color: var(--text-dim); font-size: var(--text-xs); cursor: pointer; }
 .ilog__search-input[aria-invalid="true"] { color: var(--danger); }

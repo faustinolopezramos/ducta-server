@@ -37,7 +37,7 @@ describe("logsStore incremental aggregates", () => {
   it("resets aggregates on clear", () => {
     useLogsStore.getState().addLogsBatch([entry("WARNING", "bronze")]);
     useLogsStore.getState().clearCurrentLogs();
-    const { levelCounts, nodeLogCounts, currentLogs } = useLogsStore.getState();
+    const { nodeLogCounts, currentLogs } = useLogsStore.getState();
     expect(currentLogs).toHaveLength(0);
     expect(nodeLogCounts).toEqual({});
     expect(sumLevels()).toBe(0);

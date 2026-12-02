@@ -1,0 +1,25 @@
+/* ExecutionControls: the styles that were inline objects, on design tokens. */
+
+.execution-controls__s1 {
+  position: relative;
+}
+
+.execution-controls__s2 {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* ExecutionControls: the styles that were inline objects, on design tokens. */
+
+.execution-controls__s3 {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  padding: 4px 8px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+}

@@ -104,7 +104,7 @@ def test_like_is_linear_on_the_pattern_that_took_21_seconds():
 @pytest.fixture
 def project(tmp_path, monkeypatch):
     from ducta.console.templates import TemplateGenerator, TemplateType
-    from ducta.project_store.governance import FLOOR_ENV
+    from ducta.setting.governance import FLOOR_ENV
 
     monkeypatch.delenv(FLOOR_ENV, raising=False)
     monkeypatch.chdir(tmp_path)

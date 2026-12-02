@@ -155,7 +155,7 @@ class TestTheRunTableChecksCertificates:
     """A run's certificate is looked up where the certificate routes look for it."""
 
     def _certify(self, project, run_id):
-        from ducta.runs.certificates import _configured_runs_dir
+        from ducta_ai.trust.certificates import _configured_runs_dir
 
         runs_dir = project / _configured_runs_dir(project, "dev")
         cert = RunCertificate(

@@ -24,7 +24,7 @@ import ast
 import re
 from urllib.parse import ParseResult, urlparse
 
-from ducta.project_store.errors import SyntaxValidationError
+from ducta_ai.engine.edit import SyntaxValidationError
 
 
 def validate_python_syntax(code: str, source_label: str = "<string>") -> None:

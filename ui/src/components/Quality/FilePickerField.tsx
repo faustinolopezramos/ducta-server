@@ -9,18 +9,7 @@ import {
   IconFolderOpen,
   IconX,
 } from "@tabler/icons-react";
-
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  padding: "6px 8px",
-  borderRadius: 6,
-  border: `1px solid ${colors.border}`,
-  background: colors.bg,
-  color: colors.text,
-  fontFamily: "var(--font-mono)",
-  fontSize: "var(--text-xs)",
-  outline: "none",
-};
+import "./FilePickerField.styles.css";
 
 /**
  * Workspace file input with an inline browser (backed by GET /workspace/files)
@@ -58,11 +47,11 @@ export function FilePickerField({
 
   return (
     <div>
-      <div style={{ display: "flex", gap: 6 }}>
+      <div className="file-picker-field__s1">
         <input
           id={inputId}
           aria-label={id ? undefined : label}
-          style={inputStyle}
+          className="file-picker-field__s10"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
@@ -71,19 +60,7 @@ export function FilePickerField({
           type="button"
           onClick={() => setBrowsing((b) => !b)}
           title={browsing ? "Close browser" : "Browse workspace files"}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-            padding: "6px 10px",
-            borderRadius: 6,
-            border: `1px solid ${browsing ? colors.accent : colors.border}`,
-            background: browsing ? `${colors.accent}12` : colors.bg,
-            color: browsing ? colors.accent : colors.textMuted,
-            cursor: "pointer",
-            fontSize: "var(--text-xs)",
-            flexShrink: 0,
-          }}
+          className="file-picker-field__s8" style={{ border: `1px solid ${browsing ? colors.accent : colors.border}`, background: browsing ? `${colors.accent}12` : colors.bg, color: browsing ? colors.accent : colors.textMuted }}
         >
           {browsing ? <IconX size={14} /> : <IconFolderOpen size={14} />}
           Browse
@@ -92,60 +69,33 @@ export function FilePickerField({
 
       {browsing && (
         <div
-          style={{
-            marginTop: 6,
-            border: `1px solid ${colors.border}`,
-            borderRadius: 6,
-            background: colors.bg,
-            maxHeight: 200,
-            overflowY: "auto",
-          }}
-        >
-          <div
-            style={{
-              position: "sticky",
-              top: 0,
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "5px 8px",
-              borderBottom: `1px solid ${colors.border}`,
-              background: colors.surface,
-              fontFamily: "var(--font-mono)",
-              fontSize: "var(--text-2xs)",
-              color: colors.textMuted,
-            }}
+          className="file-picker-field__s6"
           >
+          <div
+            className="file-picker-field__s7"
+            >
             {dir && (
               <button
                 type="button"
                 onClick={() => setDir(parentDir)}
                 title="Up one level"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  cursor: "pointer",
-                  color: colors.textMuted,
-                }}
+                className="file-picker-field__s2"
               >
                 <IconArrowUp size={13} />
               </button>
             )}
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span className="file-picker-field__s3">
               /{dir}
             </span>
           </div>
 
           {isLoading && (
-            <div style={{ padding: "8px 10px" }}>
+            <div className="file-picker-field__s4">
               <Skeleton variant="text" width="50%" />
             </div>
           )}
           {!isLoading && (data?.entries ?? []).length === 0 && (
-            <p style={{ margin: 0, padding: "8px 10px", fontSize: "var(--text-2xs)", color: colors.textMuted }}>
+            <p className="file-picker-field__s5">
               Empty directory.
             </p>
           )}
@@ -164,27 +114,14 @@ export function FilePickerField({
                     setBrowsing(false);
                   }
                 }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  width: "100%",
-                  padding: "4px 10px",
-                  background: "none",
-                  border: "none",
-                  cursor: selectable ? "pointer" : "default",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "var(--text-xs)",
-                  color: selectable ? colors.text : colors.textDim,
-                  textAlign: "left",
-                }}
+                className="file-picker-field__s9" style={{ cursor: selectable ? "pointer" : "default", color: selectable ? colors.text : colors.textDim }}
               >
                 {isDir ? (
-                  <IconFolder size={13} color={colors.accent} style={{ flexShrink: 0 }} />
+                  <IconFolder size={13} color={colors.accent} className="u-shrink-0" />
                 ) : (
-                  <IconFile size={13} style={{ flexShrink: 0 }} />
+                  <IconFile size={13} className="u-shrink-0" />
                 )}
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span className="file-picker-field__s3">
                   {entry.name}
                 </span>
               </button>

@@ -23,17 +23,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Optional, Set
 
-from ducta.setting.connections import ConnectionSpec, IngestionService, IngestionServiceError
 from fastapi import APIRouter, Depends, HTTPException, Query
 from loguru import logger
 
+from ducta_ai.engine.edit import ConnectionSpec, IngestionService, IngestionServiceError
 from ducta_ai.server.dependencies import (
     ExecutionManagerDep,
     WorkspaceManagerDep,
     require_permission,
 )
 from ducta_ai.server.models.ingestion import (
-    ConnectionCreateRequest,
     ConnectionInfo,
     ConnectionListResponse,
     ConnectionTestRequest,
@@ -156,7 +155,7 @@ async def get_connection_credentials(name: str, manager: ProjectManagerDep) -> D
     environment or the project's `.env` — the way the engine looks them up."""
     import os
 
-    from ducta.gate.gateway.credentials import read_dotenv
+    from ducta_ai.engine.edit import read_dotenv
 
     service = _service(manager)
     try:
@@ -266,41 +265,32 @@ async def test_connection(
     return _test_response(ok)
 
 
+#: Where connections are made now (ADR 0003 §4): one connection system, no secret on disk.
+_RETIRED = (
+    "Connections are no longer written to sources.yaml and .env from here. Register one with "
+    "POST /api/connections (or Data › Sources › Add a source), bind it to the project with "
+    "POST /api/projects/{project_id}/sources/bind, and read tables live with "
+    "POST /api/projects/{project_id}/sources/{source_id}/live: the server keeps the "
+    "credential encrypted and gives it to each run. Existing .env logins move with "
+    "`ducta-ai server import-env-credentials`."
+)
+
+
 @router.post(
     "/connections",
-    response_model=ConnectionInfo,
-    status_code=201,
+    status_code=410,
     dependencies=[Depends(require_permission("ingestion.write"))],
-    summary="Create or overwrite a database connection",
+    summary="Retired: use /api/connections and project source bindings",
 )
-async def create_connection(
-    body: ConnectionCreateRequest, manager: ProjectManagerDep
-) -> ConnectionInfo:
-    spec = ConnectionSpec(
-        name=body.name,
-        source_type=body.type,
-        host=body.host,
-        port=body.port,
-        database=body.database,
-        username=body.username,
-        password=body.password,
-        description=body.description,
-    )
-    try:
-        info = _service(manager).create_connection(spec, overwrite=body.overwrite)
-    except IngestionServiceError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return ConnectionInfo(**info)
+async def create_connection(manager: ProjectManagerDep) -> None:
+    raise HTTPException(status_code=410, detail=_RETIRED)
 
 
 @router.delete(
     "/connections/{name}",
-    status_code=204,
+    status_code=410,
     dependencies=[Depends(require_permission("ingestion.write"))],
-    summary="Remove a database connection",
+    summary="Retired: revoke the project's source binding instead",
 )
 async def delete_connection(name: str, manager: ProjectManagerDep) -> None:
-    try:
-        _service(manager).delete_connection(name)
-    except IngestionServiceError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    raise HTTPException(status_code=410, detail=_RETIRED)

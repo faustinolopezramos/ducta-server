@@ -1,0 +1,82 @@
+/* ExperimentsTab: the styles that were inline objects, on design tokens. */
+
+.experiments-tab__s1 {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.experiments-tab__s2 {
+  cursor: pointer;
+}
+
+.experiments-tab__s3 {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  user-select: none;
+}
+
+.experiments-tab__s4 {
+  font-weight: 600;
+  color: var(--text);
+  flex: 1;
+}
+
+.experiments-tab__s5 {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.experiments-tab__s6 {
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.experiments-tab__s7 {
+  margin-top: var(--space-3);
+}
+
+.experiments-tab__s8 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.experiments-tab__s9 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.experiments-tab__s10 {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.experiments-tab__s11 {
+  display: flex;
+  gap: 8px;
+}
+
+.experiments-tab__s12 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.experiments-tab__s13 {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}

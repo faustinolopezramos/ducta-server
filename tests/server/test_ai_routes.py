@@ -602,7 +602,7 @@ def test_a_review_needs_its_node(home, project):
 class _AiOnly(User):
     """Holds ai.use and nothing about reading pipelines."""
 
-    def has_permission(self, permission: str) -> bool:
+    def has_permission(self, permission: str, project_id: object = None) -> bool:
         return permission in ("ai.use", "project.read")
 
 

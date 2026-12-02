@@ -1,7 +1,7 @@
 /* Ducta UI — Button primitive. Token-driven; no hardcoded colors. */
 
 .tui-btn {
-  --_h: 36px;
+  --_h: var(--control-h-md);
   --_px: var(--space-4);
   --_fs: var(--text-base);
 
@@ -47,8 +47,8 @@
 }
 
 /* ── Sizes ───────────────────────────────────────────────────────────────── */
-.tui-btn--sm { --_h: 28px; --_px: var(--space-3); --_fs: var(--text-sm); }
-.tui-btn--md { --_h: 36px; --_px: var(--space-4); --_fs: var(--text-base); }
+.tui-btn--sm { --_h: var(--control-h-sm); --_px: var(--space-3); --_fs: var(--text-sm); }
+.tui-btn--md { --_h: var(--control-h-md); --_px: var(--space-4); --_fs: var(--text-base); }
 .tui-btn--lg { --_h: 44px; --_px: var(--space-5); --_fs: var(--text-lg); }
 
 .tui-btn--block { width: 100%; }

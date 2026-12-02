@@ -1,3 +1,4 @@
+import type { SectionHeader } from "../../components/App/SectionTabs";
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { colors } from "../../theme/tokens";
@@ -29,6 +30,7 @@ import { DatasetDetail } from "./DatasetDetail";
 import { ScoreSection, scorePercent } from "./ScoreSection";
 import { ChecksCard } from "./ChecksCard";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
+import "./index.styles.css";
 
 // ─────────────────────────────────────────────
 // PAGE
@@ -38,7 +40,7 @@ const ADHOC_LABEL = "Manual run";
 /** `?env=` value for the ad-hoc bucket (reports with no environment). */
 const ADHOC_ENV = "_adhoc";
 
-export default function QualityPage() {
+export default function QualityPage({ header }: { header?: SectionHeader } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   // Under a project the rail already names it: no second project picker.
   const { projectId: routeProject } = useParams<{ projectId?: string }>();
@@ -78,7 +80,9 @@ export default function QualityPage() {
   // reports (a pipeline listed below), until another is picked — a run's page
   // links here with ?run_id=, which wins.
   const reported = new Set((summary.data ?? []).map((d) => d.pipeline_name));
-  const latestRun = recentRuns.find((r) => reported.has(r.pipeline_name)) ?? recentRuns[0];
+  // Only a run whose pipeline wrote reports: falling back to any run asked the
+  // server for a score that cannot exist.
+  const latestRun = recentRuns.find((r) => reported.has(r.pipeline_name));
   const shownRunId = scoreRunId || (latestRun ? latestRun.certificate_run_id ?? latestRun.id : "");
   const runWords = (r: (typeof recentRuns)[number]) =>
     `${r.pipeline_name} · ${(statusMetaFor(r.status)?.label ?? r.status).toLowerCase()} · ${r.env ?? ""} · ${formatRelative(r.started_at) ?? ""}`;
@@ -131,9 +135,9 @@ export default function QualityPage() {
       sortable: true,
       cell: (r) =>
         r.passed == null ? (
-          <span style={{ color: colors.textMuted }}>—</span>
+          <span className="quality-page__s1">—</span>
         ) : (
-          <StatusBadge status={r.passed ? "success" : "failed"} size="sm" />
+          <StatusBadge status={r.passed ? "success" : "failed"} size="sm" variant={r.passed ? "dot" : "subtle"} />
         ),
     },
     {
@@ -171,8 +175,8 @@ export default function QualityPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Quality"
-        description="Dataset health at a glance — drill into reports, run checks, validate node configs."
+        title={header?.title ?? "Quality"}
+        tabs={header?.tabs}
         actions={
           <>
             <Button
@@ -209,7 +213,7 @@ export default function QualityPage() {
               <Select
                 size="sm"
                 fullWidth={false}
-                style={{ maxWidth: 320 }}
+                className="quality-page__run-picker"
                 value=""
                 onChange={(e) => e.target.value && setParam({ run_id: e.target.value })}
                 aria-label="Show the score of another run"
@@ -228,14 +232,14 @@ export default function QualityPage() {
 
       {/* ── Dataset overview ── */}
       <Panel>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+        <div className="quality-page__s2">
           {sectionTitle(<IconDatabase size={16} color={colors.accent} />, "Datasets")}
-          <div style={{ flex: 1 }} />
+          <div className="quality-page__s3" />
           {!routeProject && (
             <Select
               size="sm"
               fullWidth={false}
-              style={{ minWidth: 160 }}
+              className="quality-page__project-picker"
               value={project}
               onChange={(e) => handleProjectChange(e.target.value)}
               aria-label="Quality reports project"

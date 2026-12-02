@@ -37,6 +37,7 @@ The choice belongs to the machine, not the project, so it is kept in
    # Remote, with an API key
    ducta-ai setup --provider anthropic            # claude-opus-5-5 by default
    ducta-ai setup --provider openai --model <model>
+   ducta-ai setup --provider gemini --model <model>
 
    ducta-ai doctor                                # configuration, key source, connection
 
@@ -62,6 +63,9 @@ The choice belongs to the machine, not the project, so it is kept in
    * - ``anthropic``
      - ``https://api.anthropic.com``
      - ``ANTHROPIC_API_KEY``
+   * - ``gemini``
+     - ``https://generativelanguage.googleapis.com/v1beta/openai``
+     - ``GEMINI_API_KEY``
 
 ``DUCTA_AI_PROVIDER``, ``DUCTA_AI_MODEL`` and ``DUCTA_AI_BASE_URL`` override the
 file for one shell. Other keys in ``ai.toml``: ``timeout_seconds`` (default 300
@@ -129,7 +133,7 @@ lives.
 
    ! The examples are the contract and the model proposed them: check every row.
 
-**Check the examples before compiling**: ``ducta compile`` writes code until
+**Check the examples before compiling**: ``ducta-ai compile`` writes code until
 those rows come out, so a wrong example becomes wrong code that is proved.
 
 .. code-block:: bash
@@ -139,7 +143,7 @@ those rows come out, so a wrong example becomes wrong code that is proved.
    ducta-ai new "..." --write              # write the intent right away (it is not compiled)
    ducta-ai new "..." --output-format json
 
-You can also write the intent yourself (``ducta intent new``) and compile it.
+You can also write the intent yourself (``ducta-ai intent new``) and compile it.
 Several pipelines designed together are Ducta Architect (``ducta-ai architect``).
 
 Drafts are kept in ``.ducta/ai/drafts/`` (ignored by git). Drafts made by Ducta

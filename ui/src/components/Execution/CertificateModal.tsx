@@ -18,6 +18,7 @@ import {
 } from "../../api/certificatesApi";
 import { ProofLadder } from "../Certificate/ProofLadder";
 import { StatusBadge } from "../ui/StatusBadge";
+import "./CertificateModal.styles.css";
 
 export function CertificateModal({
   projectId,
@@ -49,23 +50,23 @@ export function CertificateModal({
   return (
     <Modal open title={`Run Certificate — ${runId.slice(0, 12)}`} onClose={onClose} width={520}>
       {isLoading && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <div className="certificate-modal__s1">
           <Skeleton variant="text" width="60%" />
           <Skeleton variant="text" width="40%" />
         </div>
       )}
       {error != null &&
         (isMissingCertificate(error) ? (
-          <p style={{ color: "var(--text-muted)" }}>There is no certificate for this run in this workspace.</p>
+          <p className="certificate-modal__s2">There is no certificate for this run in this workspace.</p>
         ) : (
-          <p style={{ color: "var(--danger)" }}>Could not load certificate.</p>
+          <p className="certificate-modal__s3">Could not load certificate.</p>
         ))}
       {cert && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", fontFamily: "var(--font-sans)", fontSize: "var(--text-sm)" }}>
+        <div className="certificate-modal__s4">
+          <div className="certificate-modal__s5">
             <StatusBadge status={cert.status} size="sm" />
-            <span style={{ color: "var(--text)" }}>{cert.pipeline}</span>
-            <span style={{ color: "var(--text-muted)" }}>{cert.environment_name}</span>
+            <span className="certificate-modal__s6">{cert.pipeline}</span>
+            <span className="certificate-modal__s2">{cert.environment_name}</span>
           </div>
 
           <ProofLadder compact verify={verdict} verifying={verifying} reproduce={{ status: "unavailable" }} />

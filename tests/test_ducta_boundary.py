@@ -1,14 +1,13 @@
-"""ducta_ai's contract with Ducta, its engine (ADR 0001, point 5).
+"""ducta_ai's contract with Ducta, its engine.
 
-ducta_ai should import only Ducta's public API. Today it also imports internal
-modules — the price of moving the AI layer and the server out of Ducta's tree
-(2026-11-27). This test makes that debt visible instead of letting it grow:
+ducta_ai reaches Ducta in three ways only: Ducta's public API (``ducta`` and the modules
+it exports from), the utilities ``ducta.fsio``/``locking``/``redaction``, and its
+engine-side folders (``engine/``, the adapter, and ``projects/``, ``intent/``, ``data/``,
+``trust/``, ``connect/``), the only places that may import Ducta's internal modules.
 
-* every internal Ducta module ducta_ai imports is listed in
-  ``tests/ducta_internal_imports.txt``; a new one fails here. Either use Ducta's
-  public API, or make the module public in Ducta (documented, tested there) and
-  list it in ``PUBLIC`` below, or — knowingly — add it to the file;
-* a module that is no longer imported must leave the file, so the list only shrinks;
+* an internal module imported anywhere else fails here. Go through the adapter, or make
+  the module public in Ducta (documented, tested there);
+* ``tests/ducta_internal_imports.txt`` lists the known exceptions: it only shrinks;
 * no private name (``_x``) of Ducta is imported at all.
 """
 
@@ -20,11 +19,19 @@ from typing import Dict, Iterator, Set, Tuple
 
 import ducta
 
+from ducta_ai.engine import UTILITIES
+
 SRC = Path(__file__).resolve().parents[1] / "src" / "ducta_ai"
+#: The folders that may import Ducta's internal modules: the engine adapter, and the code
+#: that came out of Ducta's tree and works on its internals.
+ENGINE_SIDE = tuple(
+    f"ducta_ai/{name}/" for name in ("engine", "projects", "intent", "data", "trust", "connect")
+)
 ALLOWLIST = Path(__file__).resolve().parent / "ducta_internal_imports.txt"
 
-#: Ducta's public API: the package itself and the modules ``ducta.__init__`` exports from.
-PUBLIC: Set[str] = {"ducta", *ducta._PUBLIC_API.values()}
+#: Ducta's public API: the package itself and the modules ``ducta.__init__`` exports
+#: from, with the utilities.
+PUBLIC: Set[str] = {"ducta", *ducta._PUBLIC_API.values(), *UTILITIES}
 
 
 def _imports() -> Iterator[Tuple[str, str, str]]:
@@ -45,7 +52,7 @@ def _imports() -> Iterator[Tuple[str, str, str]]:
 def _internal() -> Dict[str, Set[str]]:
     used: Dict[str, Set[str]] = {}
     for file, module, _ in _imports():
-        if module not in PUBLIC:
+        if module not in PUBLIC and not file.startswith(ENGINE_SIDE):
             used.setdefault(module, set()).add(file)
     return used
 

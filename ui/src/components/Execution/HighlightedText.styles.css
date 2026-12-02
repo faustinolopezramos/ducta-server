@@ -1,0 +1,8 @@
+/* HighlightedText: the styles that were inline objects, on design tokens. */
+
+.highlighted-text__s1 {
+  background: color-mix(in srgb, var(--warning) 30%, transparent);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0 1px;
+}

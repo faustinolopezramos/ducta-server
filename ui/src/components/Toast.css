@@ -2,23 +2,27 @@
 
 .toast {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: 6px;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--_tone, var(--primary));
+  background: var(--surface-elevated);
+  color: var(--text);
   box-shadow: var(--shadow-md);
-  animation: slideInRight 0.3s ease;
-  min-width: 300px;
-  max-width: 500px;
-  /* Text on a status colour: white on the deep light-theme hues, near-black on
-     the bright dark-theme ones (--text was 2.3:1 on the dark error red). */
-  color: var(--on-accent);
+  animation: slideInRight var(--dur-slow) var(--ease-out);
+  min-width: 280px;
+  max-width: 420px;
 }
 
-.toast--success { background: var(--success); }
-.toast--error   { background: var(--danger); }
-.toast--warn    { background: var(--warning-strong, var(--warning)); }
-.toast--info    { background: var(--primary); }
+/* Status is the edge and the icon, not a saturated fill: a calm surface reads
+   as a notice, a pink slab reads as an alarm. */
+.toast--success { --_tone: var(--success); }
+.toast--error   { --_tone: var(--danger); }
+.toast--warn    { --_tone: var(--warning); }
+.toast--info    { --_tone: var(--primary); }
+.toast .toast__icon { color: var(--_tone, var(--primary)); }
 
 .toast__icon {
   font-size: var(--text-lg);
@@ -28,24 +32,27 @@
 
 .toast__body {
   flex: 1;
-  font-size: var(--text-base);
-  font-weight: 500;
+  min-width: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
 }
 
 .toast__close {
-  background: var(--overlay-light);
+  background: transparent;
   border: none;
-  color: inherit;
+  color: var(--text-muted);
   cursor: pointer;
-  border-radius: 4px;
-  padding: 4px 8px;
-  font-size: var(--text-lg);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-base);
   line-height: 1;
-  transition: background 0.2s;
+  transition: background var(--dur-fast);
 }
 
 .toast__close:hover {
-  background: var(--overlay-light-strong);
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 /* ── Toast Container ──────────────────────────── */

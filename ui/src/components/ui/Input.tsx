@@ -18,6 +18,8 @@ export interface InputProps {
   ariaDescribedBy?: string;
   style?: CSSProperties;
   mono?: boolean;
+  /** Control height: md (36px, default) or sm (28px) for dense toolbars. */
+  size?: "sm" | "md";
 }
 
 /**
@@ -41,6 +43,7 @@ export function Input({
   ariaDescribedBy,
   style = {},
   mono = false,
+  size = "md",
 }: InputProps) {
   const generatedId = useId();
   const inputId = id || `input-${generatedId}`;
@@ -64,7 +67,7 @@ export function Input({
         placeholder={placeholder}
         disabled={disabled}
         required={required}
-        className={`input-field ${error ? "input-error" : ""} ${mono ? "input-mono" : ""}`}
+        className={`input-field ${size === "sm" ? "input-field--sm" : ""} ${error ? "input-error" : ""} ${mono ? "input-mono" : ""}`}
         aria-describedby={resolvedAriaDescribedBy}
         aria-invalid={error || undefined}
       />

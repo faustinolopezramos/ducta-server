@@ -34,12 +34,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import yaml  # type: ignore[import-untyped]
-from ducta.project_store.errors import (
-    ProjectAlreadyExistsError,
-    ProjectNotFoundError,
-    ValidationError,
-)
-from ducta.project_store.store import V2ProjectStore, dump_round_trip, load_round_trip, sync_mapping
 from ducta.setting.project.loader import (
     CATALOG_FILE,
     PIPELINES_DIR,
@@ -48,6 +42,15 @@ from ducta.setting.project.loader import (
 )
 from loguru import logger
 
+from ducta_ai.engine.edit import (
+    ProjectAlreadyExistsError,
+    ProjectNotFoundError,
+    V2ProjectStore,
+    ValidationError,
+    dump_round_trip,
+    load_round_trip,
+    sync_mapping,
+)
 from ducta_ai.server.utils.validators import validate_identifier
 
 _PROJECTS_DIR = "projects"

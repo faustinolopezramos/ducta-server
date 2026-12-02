@@ -1,0 +1,25 @@
+/* PerfMonitor: the styles that were inline objects, on design tokens. */
+
+.perf-monitor__s1 {
+  color: var(--text-dim);
+}
+
+/* PerfMonitor: the styles that were inline objects, on design tokens. */
+
+.perf-monitor__s2 {
+  position: fixed;
+  bottom: 10px;
+  right: 10px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-2xs);
+  font-family: var(--font-mono);
+  pointer-events: none;
+  z-index: var(--z-toast);
+  display: flex;
+  gap: 8px;
+}
+
+.perf-monitor__s2 { background: var(--overlay-dark); }
+.perf-monitor--ok { color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 30%, transparent); }
+.perf-monitor--slow { color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); }

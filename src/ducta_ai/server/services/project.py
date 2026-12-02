@@ -24,9 +24,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, cast
 
-from ducta.project_store.errors import PipelineNotFoundError, ProjectNotFoundError, ValidationError
 from loguru import logger  # type: ignore
 
+from ducta_ai.engine.edit import PipelineNotFoundError, ProjectNotFoundError, ValidationError
 from ducta_ai.server.models.project import (
     ImportProjectRequest,
     ProjectCreateRequest,
@@ -37,7 +37,7 @@ from ducta_ai.server.models.project import (
 from ducta_ai.server.repositories.project_repository import ProjectRepository
 
 if TYPE_CHECKING:
-    from ducta.project_store.store import V2ProjectStore
+    from ducta_ai.engine.edit import V2ProjectStore
 from ducta_ai.server.utils.git_utils import commit_files
 from ducta_ai.server.utils.pagination import paginate
 from ducta_ai.server.utils.validators import validate_project_name
@@ -106,7 +106,7 @@ def _git_commit_files(workspace_path: Path, message: str, files: List[Path]) -> 
 
 class ProjectService:
     def __init__(self, workspace_path: Path) -> None:
-        from ducta.setting.workspace import normalize_workspace_path
+        from ducta_ai.engine.edit import normalize_workspace_path
 
         normalized_path = normalize_workspace_path(workspace_path)
         self._workspace_path = normalized_path

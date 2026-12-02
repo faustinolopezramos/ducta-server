@@ -68,7 +68,7 @@ def test_snapshot_fixtures_take_the_rows_permission_and_hide_pii(project):
 
 
 def test_mask_pii_keeps_each_values_kind_so_tests_still_run():
-    from ducta.runs.node_tests import mask_pii
+    from ducta_ai.runs.node_tests import mask_pii
 
     df = pd.DataFrame(
         {
@@ -91,8 +91,8 @@ def test_mask_pii_keeps_each_values_kind_so_tests_still_run():
 
 def test_deleting_prod_quality_reports_takes_the_write_permission(project):
     from ducta.check.engine import ValidationPhaseRunner
-    from ducta.runs.context import normalize_execution_context_paths
 
+    from ducta_ai.projects.context import normalize_execution_context_paths
     from ducta_ai.server.workspace.manager import WorkspaceManager
 
     ctx = WorkspaceManager(project).load_context("prod")

@@ -22,10 +22,10 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from ducta.project_store.errors import WorkspaceNotFoundError
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+from ducta_ai.engine.edit import WorkspaceNotFoundError
 from ducta_ai.server.dependencies import WorkspaceManagerDep, require_permission
 
 router = APIRouter(prefix="/environments", tags=["Environments"])

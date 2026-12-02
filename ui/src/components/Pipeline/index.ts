@@ -1,6 +1,6 @@
 export { DagCanvas, edgePath } from "./DagCanvas";
 export { DatasetChip } from "./DatasetChip";
-export { HUDToolbar } from "./HUDToolbar";
+export { HUDToolbar, LensTabs } from "./HUDToolbar";
 export { ConnectionModal } from "./ConnectionModal";
 export { NodeCard } from "./NodeCard";
 export { ContractList } from "./ContractList";

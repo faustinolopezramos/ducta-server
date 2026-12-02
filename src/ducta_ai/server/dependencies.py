@@ -254,8 +254,41 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
+    user = await _with_project_roles(user)
     request.state.current_user = user
     return user
+
+
+async def _with_project_roles(user: User) -> User:
+    """*user* with the roles they hold in single projects (none when the server runs
+    without a database, or nobody has a project role)."""
+    if "*" in user.permissions:
+        return user
+    try:
+        from ducta_ai.server.db.stores.member_store import MemberStore
+
+        roles = await MemberStore().roles_of(user.id)
+    except Exception:  # noqa: BLE001 — no database: global roles only, as before
+        return user
+    return user.model_copy(update={"project_roles": roles}) if roles else user
+
+
+def project_of_request(request: Request) -> Optional[str]:
+    """The project a request is about: its ``project_id`` path parameter, a ``project``
+    or ``project_id`` query parameter, or a workspace path under ``projects/<id>/``."""
+    params = request.path_params
+    if params.get("project_id"):
+        return str(params["project_id"])
+    for name in ("project_id", "project"):
+        if request.query_params.get(name):
+            return str(request.query_params[name])
+    for name in ("path", "file_path", "directory"):
+        raw = params.get(name) or request.query_params.get(name)
+        if raw:
+            parts = str(raw).replace("\\", "/").strip("/").split("/")
+            if len(parts) >= 2 and parts[0] == "projects" and parts[1]:
+                return parts[1]
+    return None
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
@@ -331,11 +364,28 @@ async def authenticate_websocket(
     return user
 
 
+def require_either_permission(first: str, second: str):  # noqa: ANN201
+    """A FastAPI dependency that lets through a user holding *first* or *second* (a route
+    whose own checks then decide which applies, such as a goal's gates)."""
+
+    def _check(user: CurrentUserDep, request: Request):
+        project = project_of_request(request)
+        if not (user.has_permission(first, project) or user.has_permission(second, project)):
+            raise HTTPException(
+                status_code=403,
+                detail=f"Permission '{first}' or '{second}' required",
+            )
+        return user
+
+    return _check
+
+
 def require_permission(permission: str):  # noqa: ANN201
     """Return a FastAPI dependency that enforces a specific permission."""
 
-    def _check(user: CurrentUserDep):
-        if not user.has_permission(permission):
+    def _check(user: CurrentUserDep, request: Request):
+        # In a project, the user's role there counts too (ADR 0004 A).
+        if not user.has_permission(permission, project_of_request(request)):
             raise HTTPException(
                 status_code=403,
                 detail=f"Permission '{permission}' required",

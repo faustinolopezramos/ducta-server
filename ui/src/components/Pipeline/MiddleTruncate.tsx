@@ -2,9 +2,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 /**
  * The end of a name that tells it apart from its neighbours: from the last "_"
- * or "." when that is short ("_student"), else its last few characters.
+ * or "." when that is short ("_student", "_transactions"), else its last few characters.
  */
-export function distinctiveTail(text: string, maxTail = 12): string {
+export function distinctiveTail(text: string, maxTail = 16): string {
   const cut = Math.max(text.lastIndexOf("_"), text.lastIndexOf("."));
   if (cut > 0 && text.length - cut <= maxTail) return text.slice(cut);
   return text.length > maxTail ? text.slice(-Math.min(8, maxTail)) : "";

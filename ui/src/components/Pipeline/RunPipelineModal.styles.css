@@ -1,0 +1,12 @@
+/* RunPipelineModal: the styles that were inline objects, on design tokens. */
+
+.run-pipeline-modal__s1 {
+  display: grid;
+  gap: 14px;
+}
+
+.run-pipeline-modal__s2 {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

@@ -8,28 +8,7 @@ import { useServerProjects, useServerProjectPipelines } from "../../api/queries"
 import { useUpdateNode, useUpdatePipeline, apiErrorMessage } from "../../api/mutations";
 import { IconPlus } from "@tabler/icons-react";
 import { routes } from "../../utils/routes";
-
-const label: React.CSSProperties = {
-  display: "block",
-  fontSize: "var(--text-2xs)",
-  fontWeight: 600,
-  color: colors.textMuted,
-  textTransform: "uppercase",
-  letterSpacing: "0.04em",
-  marginBottom: 4,
-};
-
-const input: React.CSSProperties = {
-  width: "100%",
-  padding: "6px 8px",
-  borderRadius: 6,
-  border: `1px solid ${colors.border}`,
-  background: colors.bg,
-  color: colors.text,
-  fontFamily: "var(--font-mono)",
-  fontSize: "var(--text-xs)",
-  outline: "none",
-};
+import "./UseInPipelineModal.styles.css";
 
 const NODE_NAME_RE = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 
@@ -112,18 +91,18 @@ export function UseInPipelineModal({
 
   return (
     <Modal title={`Use '${connectionName}' in a pipeline`} onClose={onClose} width={560}>
-      <div style={{ display: "grid", gap: 14 }}>
-        <p style={{ margin: 0, fontSize: "var(--text-xs)", color: colors.textMuted }}>
+      <div className="use-in-pipeline-modal__s1">
+        <p className="use-in-pipeline-modal__s2">
           Creates a declarative <code>type: ingestion</code> node — Ducta owns the JDBC
           connection and Spark read, no Python needed. Wire its <code>output</code> dataset
           later from the node's I/O tab if you want the result persisted.
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div className="use-in-pipeline-modal__s3">
           <div>
-            <span style={label}>Project</span>
+            <span className="use-in-pipeline-modal__s9">Project</span>
             <select
-              style={input}
+              className="use-in-pipeline-modal__s10"
               value={projectId}
               onChange={(e) => {
                 setProjectId(e.target.value);
@@ -140,9 +119,9 @@ export function UseInPipelineModal({
             </select>
           </div>
           <div>
-            <span style={label}>Pipeline</span>
+            <span className="use-in-pipeline-modal__s9">Pipeline</span>
             <select
-              style={input}
+              className="use-in-pipeline-modal__s10"
               value={pipelineName}
               onChange={(e) => setPipelineName(e.target.value)}
               disabled={!projectId || pipelinesLoading}
@@ -160,31 +139,22 @@ export function UseInPipelineModal({
         </div>
 
         <div>
-          <span style={label}>Node name</span>
-          <input style={input} value={nodeName} onChange={(e) => setNodeName(e.target.value)} />
+          <span className="use-in-pipeline-modal__s9">Node name</span>
+          <input className="use-in-pipeline-modal__s10" value={nodeName} onChange={(e) => setNodeName(e.target.value)} />
           {nameError && (
-            <span style={{ fontSize: "var(--text-2xs)", color: colors.danger }}>{nameError}</span>
+            <span className="use-in-pipeline-modal__s4">{nameError}</span>
           )}
         </div>
 
         <div>
-          <span style={label}>Read from</span>
-          <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+          <span className="use-in-pipeline-modal__s9">Read from</span>
+          <div className="use-in-pipeline-modal__s5">
             {(["table", "query"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setMode(m)}
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: 5,
-                  border: `1px solid ${mode === m ? colors.accent : colors.border}`,
-                  background: mode === m ? `${colors.accent}12` : "transparent",
-                  color: mode === m ? colors.accent : colors.textMuted,
-                  cursor: "pointer",
-                  fontSize: "var(--text-2xs)",
-                  fontWeight: mode === m ? 600 : 400,
-                }}
+                className="use-in-pipeline-modal__s8" style={{ border: `1px solid ${mode === m ? colors.accent : colors.border}`, background: mode === m ? `${colors.accent}12` : "transparent", color: mode === m ? colors.accent : colors.textMuted, fontWeight: mode === m ? 600 : 400 }}
               >
                 {m === "table" ? "Table" : "SQL query"}
               </button>
@@ -192,15 +162,15 @@ export function UseInPipelineModal({
           </div>
 
           {mode === "table" ? (
-            <div style={{ display: "grid", gap: 8 }}>
+            <div className="use-in-pipeline-modal__s6">
               <input
-                style={input}
+                className="use-in-pipeline-modal__s10"
                 value={table}
                 onChange={(e) => setTable(e.target.value)}
                 placeholder="schema.table_name"
               />
               <input
-                style={input}
+                className="use-in-pipeline-modal__s10"
                 value={where}
                 onChange={(e) => setWhere(e.target.value)}
                 placeholder="WHERE filter (optional), e.g. country = 'US'"
@@ -208,7 +178,7 @@ export function UseInPipelineModal({
             </div>
           ) : (
             <textarea
-              style={{ ...input, minHeight: 80, resize: "vertical" }}
+              className="use-in-pipeline-modal__s11"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="SELECT id, amount FROM sales WHERE created_at >= '2026-01-01'"
@@ -216,7 +186,7 @@ export function UseInPipelineModal({
           )}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+        <div className="use-in-pipeline-modal__s7">
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>

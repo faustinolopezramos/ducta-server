@@ -31,7 +31,9 @@ from ducta_ai.ai.pipeline_review import (
 sys.path.insert(0, str(Path(__file__).parent))
 from test_builder import FakeProvider  # noqa: E402
 
-SALES = Path(ducta.__file__).parent / "skills" / "ducta" / "assets" / "examples" / "sales"
+SALES = (
+    Path(ducta.__file__).parent / "console" / "skills" / "ducta" / "assets" / "examples" / "sales"
+)
 NEW_NODE = """  latest_customers:
     description: One row per customer, latest order wins
     run: pipelines.sales:latest_customers

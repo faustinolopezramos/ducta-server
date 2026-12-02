@@ -79,8 +79,39 @@ _DATASET_KEYS = {
     "pii",
     "owner",
 }
-_PIPELINE_KEYS = {"description", "owner", "sla", "tags", "requires_dates", "nodes"}
-_NODE_KEYS = {"description", "kind", "inputs", "outputs", "logic", "ingest"}
+_PIPELINE_KEYS = {
+    "description",
+    "owner",
+    "sla",
+    "tags",
+    "requires_dates",
+    "nodes",
+    "type",
+    "split",
+    "hyperparams",
+    "model_version",
+}
+_NODE_KEYS = {
+    "description",
+    "kind",
+    "inputs",
+    "outputs",
+    "logic",
+    "ingest",
+    "ml_stage",
+    "hyperparams",
+}
+
+#: Pipeline types a blueprint may design (streaming and hybrid are written by hand).
+PIPELINE_TYPES = ("batch", "ml")
+#: ``ml_stage`` of a node in an ML pipeline, as the engine's schema names them.
+ML_STAGES = ("feature_engineering", "training", "evaluation", "serving")
+#: The stages whose function receives ``ml_context`` and must split with it.
+SPLIT_STAGES = ("training", "evaluation")
+#: ``split.method`` values the engine accepts (ducta.mlrun.split.VALID_METHODS).
+SPLIT_METHODS = ("random", "stratified", "temporal", "group")
+#: The column each split method needs.
+_SPLIT_COLUMN = {"stratified": "stratify_col", "temporal": "time_col", "group": "group_col"}
 
 
 @dataclass
@@ -106,6 +137,10 @@ class NodeSpec:
     outputs: List[str] = field(default_factory=list)
     logic: str = ""
     ingest: Dict[str, Any] = field(default_factory=dict)
+    #: ML pipelines only: feature_engineering | training | evaluation | serving.
+    ml_stage: str = ""
+    #: ML pipelines only: merged over the pipeline's ``hyperparams``.
+    hyperparams: Dict[str, Any] = field(default_factory=dict)
 
     @property
     def function(self) -> str:
@@ -123,6 +158,17 @@ class PipelineSpec:
     tags: List[str] = field(default_factory=list)
     requires_dates: bool = False
     nodes: Dict[str, NodeSpec] = field(default_factory=dict)
+    #: ``batch`` or ``ml``.
+    type: str = "batch"
+    #: ML: how rows are split (``{method, test_size, stratify_col|time_col|group_col, seed}``).
+    split: Dict[str, Any] = field(default_factory=dict)
+    #: ML: the pipeline's hyperparameters; code reads them from ``ml_context``.
+    hyperparams: Dict[str, Any] = field(default_factory=dict)
+    model_version: Optional[str] = None
+
+    @property
+    def is_ml(self) -> bool:
+        return self.type == "ml"
 
     @property
     def module(self) -> str:
@@ -155,7 +201,14 @@ class Blueprint:
             "datasets": {n: clean(asdict(d)) for n, d in self.datasets.items()},
             "pipelines": {
                 p.name: {
-                    **clean({k: v for k, v in asdict(p).items() if k != "nodes"}),
+                    **clean(
+                        {
+                            k: v
+                            for k, v in asdict(p).items()
+                            # batch is the default type: a batch blueprint reads as before.
+                            if k != "nodes" and not (k == "type" and v == "batch")
+                        }
+                    ),
                     "nodes": {n.name: clean(asdict(n)) for n in p.nodes.values()},
                 }
                 for p in self.pipelines.values()
@@ -221,6 +274,16 @@ def _unknown(data: Dict[str, Any], allowed: Set[str], where: str) -> List[str]:
         if extra
         else []
     )
+
+
+def _mapping(value: Any, where: str, problems: List[str]) -> Dict[str, Any]:
+    """A mapping field (split, hyperparams): ``{}`` when absent, a problem when not a mapping."""
+    if value in (None, ""):
+        return {}
+    if not isinstance(value, dict):
+        problems.append(f"{where} must be a mapping")
+        return {}
+    return {str(k): v for k, v in value.items()}
 
 
 def parse_blueprint(data: Any) -> Tuple[Optional[Blueprint], List[str]]:
@@ -295,6 +358,10 @@ def parse_blueprint(data: Any) -> Tuple[Optional[Blueprint], List[str]]:
                 outputs=_strings(nspec.get("outputs")),
                 logic=str(nspec.get("logic") or "").strip(),
                 ingest=dict(ingest) if isinstance(ingest, dict) else {},
+                ml_stage=str(nspec.get("ml_stage") or "").strip(),
+                hyperparams=_mapping(
+                    nspec.get("hyperparams"), f"node {nname}: hyperparams", problems
+                ),
             )
         pipelines[str(pname)] = PipelineSpec(
             name=str(pname),
@@ -304,6 +371,12 @@ def parse_blueprint(data: Any) -> Tuple[Optional[Blueprint], List[str]]:
             tags=_strings(pspec.get("tags")),
             requires_dates=bool(pspec.get("requires_dates", False)),
             nodes=nodes,
+            type=str(pspec.get("type") or "batch").strip().lower(),
+            split=_mapping(pspec.get("split"), f"pipeline {pname}: split", problems),
+            hyperparams=_mapping(
+                pspec.get("hyperparams"), f"pipeline {pname}: hyperparams", problems
+            ),
+            model_version=str(pspec["model_version"]) if pspec.get("model_version") else None,
         )
 
     first = next(iter(pipelines), "blueprint")
@@ -390,6 +463,7 @@ def check_blueprint(root: Path, bp: Blueprint, existing: Existing) -> Tuple[List
     folder: Optional[str] = None
 
     for pname, pipe in bp.pipelines.items():
+        errors += _check_ml(pname, pipe)
         transforms = [n for n in pipe.nodes.values() if n.kind == "transform"]
         if transforms:
             folder = folder or _code_folder(root)
@@ -409,6 +483,51 @@ def check_blueprint(root: Path, bp: Blueprint, existing: Existing) -> Tuple[List
         warnings += dataset_warnings
     errors += _check_writers(bp, existing, writers)
     return errors, warnings
+
+
+def _check_ml(pname: str, pipe: PipelineSpec) -> List[str]:
+    """An ML pipeline's type, stages and split; and no ML fields on a batch one."""
+    errors: List[str] = []
+    if pipe.type not in PIPELINE_TYPES:
+        return [f"pipeline {pname}: type is one of {', '.join(PIPELINE_TYPES)}, not `{pipe.type}`"]
+    if not pipe.is_ml:
+        if pipe.split or pipe.hyperparams or pipe.model_version:
+            errors.append(f"pipeline {pname}: split, hyperparams and model_version need `type: ml`")
+        errors += [
+            f"node {n.name}: ml_stage needs the pipeline to be `type: ml`"
+            for n in pipe.nodes.values()
+            if n.ml_stage
+        ]
+        return errors
+    stages = []
+    for node in pipe.nodes.values():
+        if node.kind != "transform":
+            continue
+        if node.ml_stage not in ML_STAGES:
+            errors.append(
+                f"node {node.name}: in an ML pipeline every code node has an ml_stage "
+                f"({', '.join(ML_STAGES)})"
+            )
+        stages.append(node.ml_stage)
+    if "training" not in stages:
+        errors.append(f"pipeline {pname}: an ML pipeline has a node with `ml_stage: training`")
+    if any(s in SPLIT_STAGES for s in stages):
+        method = str(pipe.split.get("method") or "")
+        if not pipe.split:
+            errors.append(
+                f"pipeline {pname}: training and evaluation split the data the pipeline "
+                "declares — add `split: {method: …, test_size: …}`"
+            )
+        elif method not in SPLIT_METHODS:
+            errors.append(f"pipeline {pname}: split.method is one of {', '.join(SPLIT_METHODS)}")
+        elif method in _SPLIT_COLUMN and not pipe.split.get(_SPLIT_COLUMN[method]):
+            errors.append(
+                f"pipeline {pname}: split.method {method} needs `{_SPLIT_COLUMN[method]}`"
+            )
+        size = pipe.split.get("test_size")
+        if size is not None and not (isinstance(size, (int, float)) and 0 < float(size) < 1):
+            errors.append(f"pipeline {pname}: split.test_size is a fraction between 0 and 1")
+    return errors
 
 
 def _check_pipeline_code(
@@ -438,7 +557,11 @@ def _check_pipeline_code(
             "only adds new modules — rename the pipeline"
         )
     functions: Dict[str, str] = {}
-    reserved = {"kwargs"} | ({"start_date", "end_date"} if pipe.requires_dates else set())
+    reserved = (
+        {"kwargs"}
+        | ({"start_date", "end_date"} if pipe.requires_dates else set())
+        | ({"ml_context"} if pipe.is_ml else set())
+    )
     for node in transforms:
         if node.function in functions:
             errors.append(
@@ -646,7 +769,7 @@ def _code_folder(root: Path) -> Optional[str]:
 
 
 def code_folder_of(root: Path) -> str:
-    from ducta.project_store.code_index import code_folder
+    from ducta_ai.engine.edit import code_folder
 
     return code_folder(root)
 
@@ -655,18 +778,25 @@ def module_path(root: Path, pipe: PipelineSpec) -> str:
     return f"{code_folder_of(root)}/{pipe.module}.py"
 
 
+def function_params(pipe: PipelineSpec, node: NodeSpec) -> List[str]:
+    """A node function's parameters: its inputs, the dates, ``ml_context``, ``**kwargs``."""
+    params = list(node.inputs)
+    if pipe.requires_dates:
+        params += ["start_date", "end_date"]
+    if pipe.is_ml and node.ml_stage in SPLIT_STAGES:
+        params.append("ml_context=None")
+    return params + ["**kwargs"]
+
+
 def stub_module(pipe: PipelineSpec) -> str:
     """A module whose functions have the right signatures and no body yet."""
     parts = [f'"""{pipe.description or pipe.name} — written by Ducta Architect."""', ""]
     for node in pipe.nodes.values():
         if node.kind != "transform":
             continue
-        params = list(node.inputs)
-        if pipe.requires_dates:
-            params += ["start_date", "end_date"]
         parts += [
             "",
-            f"def {node.function}({', '.join(params + ['**kwargs'])}):",
+            f"def {node.function}({', '.join(function_params(pipe, node))}):",
             f"    {_STUB}",
             "",
         ]
@@ -678,6 +808,8 @@ def pipeline_yaml(bp: Blueprint, pipe: PipelineSpec, folder: str) -> str:
     doc: Dict[str, Any] = {}
     if pipe.description:
         doc["description"] = pipe.description
+    if pipe.is_ml:
+        doc["type"] = "ml"
     doc["requires_dates"] = pipe.requires_dates
     deps = bp.depends_on(pipe.name, producers)
     if deps:
@@ -691,6 +823,13 @@ def pipeline_yaml(bp: Blueprint, pipe: PipelineSpec, folder: str) -> str:
         metadata["tags"] = list(pipe.tags)
     if metadata:
         doc["metadata"] = metadata
+    if pipe.is_ml:
+        if pipe.model_version:
+            doc["model_version"] = pipe.model_version
+        if pipe.hyperparams:
+            doc["hyperparams"] = dict(pipe.hyperparams)
+        if pipe.split:
+            doc["split"] = dict(pipe.split)
     nodes: Dict[str, Any] = {}
     for node in pipe.nodes.values():
         spec: Dict[str, Any] = {}
@@ -701,6 +840,10 @@ def pipeline_yaml(bp: Blueprint, pipe: PipelineSpec, folder: str) -> str:
             spec["ingest"] = dict(node.ingest)
         else:
             spec["run"] = f"{folder}.{pipe.module}:{node.function}"
+            if pipe.is_ml and node.ml_stage:
+                spec["ml_stage"] = node.ml_stage
+                if node.hyperparams:
+                    spec["hyperparams"] = dict(node.hyperparams)
             spec["inputs"] = dict(node.inputs)
         spec["outputs"] = list(node.outputs)
         out = bp.datasets.get(node.outputs[0]) if node.outputs else None

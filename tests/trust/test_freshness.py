@@ -1,0 +1,53 @@
+"""dataset_freshness: the newest run that wrote a dataset, and the newest certified one."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import ducta
+
+from ducta_ai.trust.certification import certify_run
+from ducta_ai.trust.freshness import dataset_freshness
+
+SRC = Path(__file__).resolve().parents[2] / "src"
+
+
+def _ducta(*args, cwd):
+    env = {**os.environ, "PYTHONPATH": str(SRC), "MLFLOW_DISABLE_AGENT_HINT": "1"}
+    env.pop("DUCTA_CERTIFICATE_KEY", None)
+    env.pop("DUCTA_CERTIFICATE_PRIVATE_KEY", None)
+    return subprocess.run([sys.executable, "-m", "ducta", *args], cwd=cwd, env=env,
+                          capture_output=True, text=True, timeout=300)  # fmt: skip
+
+
+def test_freshness_names_the_certified_run_and_a_newer_uncertified_one(tmp_path):
+    assert _ducta("init", "project", "--name", "shop", cwd=tmp_path).returncode == 0
+    project = tmp_path / "shop"
+    config = project / "ducta.yaml"
+    config.write_text(
+        config.read_text().replace("  mode: local", "  engine: pandas\n  mode: local", 1)
+    )
+    assert _ducta("start", "-p", "etl", "-e", "dev", cwd=project).returncode == 0
+    (cert,) = (project / "data" / "dev" / ".ducta" / "runs").glob("*/certificate.json")
+    first = json.loads(cert.read_text())
+    dataset = next(iter(first["outputs"]))
+
+    before = dataset_freshness(project, "dev", dataset)
+    assert before["latest"]["run_id"] == first["run_id"] and before["certified"] is None
+
+    certify_run(project, "dev", first["run_id"], {"id": "u1", "username": "ana"})
+    certified = dataset_freshness(project, "dev", dataset)
+    assert certified["certified"]["run_id"] == first["run_id"]
+    assert certified["certified"]["certified_by"]["username"] == "ana"
+    assert certified["newer_uncertified"] is False and certified["stale_hours"] >= 0
+
+    assert _ducta("start", "-p", "etl", "-e", "dev", cwd=project).returncode == 0
+    after = dataset_freshness(project, "dev", dataset)
+    assert after["latest"]["run_id"] != first["run_id"]
+    assert after["certified"]["run_id"] == first["run_id"] and after["newer_uncertified"] is True
+
+    assert dataset_freshness(project, "dev", "no.such.dataset")["latest"] is None

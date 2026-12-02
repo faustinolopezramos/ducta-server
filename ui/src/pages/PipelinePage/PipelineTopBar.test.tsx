@@ -35,10 +35,10 @@ describe("PipelineTopBar", () => {
     expect(run).toHaveAttribute("title", "prod is protected: running there takes an operator");
   });
 
-  it("links back through the project to the pipeline it is on", () => {
+  it("leaves the project and pipeline names to the header trail", () => {
     renderBar();
-    expect(screen.getByRole("link", { name: "Batch project" })).toHaveAttribute("href", "/p/batch");
-    expect(screen.getByText("silver.clean")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Batch project" })).toBeNull();
   });
 
   it("shows the pipeline type as a tag, not a control", () => {
@@ -61,9 +61,11 @@ describe("PipelineTopBar", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("names the environment it will run in — chosen once, in the header", () => {
+  it("leaves the environment to the header, naming it on Run only in production", () => {
     renderBar();
-    expect(screen.getByRole("button", { name: /Run/ })).toHaveTextContent("base");
+    const run = screen.getByRole("button", { name: /Run/ });
+    expect(run).not.toHaveTextContent("base");
+    expect(run).toHaveAttribute("title", "Run pipeline in base");
     expect(screen.queryByRole("combobox", { name: "Environment" })).toBeNull();
   });
 });

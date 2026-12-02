@@ -30,7 +30,7 @@ class ConfigService:
     """Orchestrates read, write and validation of workspace config files."""
 
     def __init__(self, root: Path) -> None:
-        from ducta.setting.workspace import normalize_workspace_path
+        from ducta_ai.engine.edit import normalize_workspace_path
 
         # Normalize path in case user provided a project path instead of workspace path
         normalized_root = normalize_workspace_path(root)

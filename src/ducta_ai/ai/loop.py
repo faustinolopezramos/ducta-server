@@ -111,8 +111,8 @@ class Scope:
     #: :data:`ADD`, :data:`REWRITE` or :data:`LISTED`.
     access: str = ADD
     editable: FrozenSet[str] = frozenset()
-    #: The draft's kind (:mod:`ducta_ai.ai.kinds`): ``new``, ``fix``, ``extend``, ``quality``…
-    draft_kind: str = "new"
+    #: The draft's kind (:mod:`ducta_ai.ai.kinds`): ``architect``, ``fix``, ``extend``, ``quality``…
+    draft_kind: str = "architect"
     #: The pipeline it is about, and the node or intent, if one.
     pipeline: Optional[str] = None
     target: Optional[str] = None
@@ -140,8 +140,8 @@ class Assembled:
 
 def validate_files(root: Path, files: Dict[str, str]) -> List[Dict[str, Any]]:
     try:
-        from ducta.project_store.draft_validation import validate_draft
-        from ducta.project_store.store import V2ProjectStore
+        from ducta_ai.engine.compile import validate_draft
+        from ducta_ai.engine.edit import V2ProjectStore
     except ImportError as e:
         raise AIEnvironmentError(
             "Validating drafts needs ducta-ai's dependencies: pip install ducta-ai"

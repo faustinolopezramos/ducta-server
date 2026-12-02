@@ -1,11 +1,9 @@
 import type { ReactNode } from "react";
-import { colors } from "../../theme/tokens";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { StatusBadge, type Status } from "../../components/ui/StatusBadge";
 import { useQualityScore } from "../../api/qualityApi";
 import { IconGauge, IconX } from "@tabler/icons-react";
-import { label } from "./shared";
 import { Panel } from "../../components/ui/Panel";
 import { Skeleton } from "../../components/ui/Skeleton";
 
@@ -23,11 +21,11 @@ const GATE_ACTION_STATUS: Record<string, Status> = {
   block: "failed",
 };
 
-function metricCard(title: string, value: string) {
+function metric(title: string, value: string) {
   return (
-    <div style={{ flex: 1, minWidth: 100, padding: "10px 12px", borderRadius: 6, border: `1px solid ${colors.border}`, background: colors.bg }}>
-      <div style={label}>{title}</div>
-      <div style={{ fontSize: "var(--text-lg)", fontWeight: 600, color: colors.text, fontFamily: "var(--font-mono)" }}>{value}</div>
+    <div className="quality-stat">
+      <dt>{title}</dt>
+      <dd>{value}</dd>
     </div>
   );
 }
@@ -65,13 +63,10 @@ export function ScoreSection({
 
   return (
     <Panel>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-        <IconGauge size={16} color={colors.accent} />
-        <h2 style={{ margin: 0, fontSize: "var(--text-base)", fontWeight: 600, color: colors.text, flex: 1 }}>
+      <div className="quality-score-head">
+        <h2 className="quality-section-title">
           {title}
-          <span style={{ fontFamily: runLabel ? "var(--font-sans)" : "var(--font-mono)", fontWeight: 400, fontSize: "var(--text-xs)", color: colors.textMuted, marginLeft: 8 }}>
-            {runLabel ?? runId}
-          </span>
+          <span className={`quality-score-run${runLabel ? "" : " mono"}`}>{runLabel ?? runId}</span>
         </h2>
         {picker}
         {onClear && (
@@ -83,7 +78,7 @@ export function ScoreSection({
 
       {score.isLoading && <Skeleton variant="text" width="50%" />}
 
-      {!score.isLoading && score.isError && (
+      {!score.isLoading && (score.isError || score.data === null) && (
         <EmptyState
           icon={IconGauge}
           title="No quality data for this run"
@@ -94,15 +89,15 @@ export function ScoreSection({
 
       {score.data && (
         <div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-            {metricCard("Health index", scorePercent(score.data.health_index))}
-            {metricCard("Sanity score", scorePercent(score.data.sanity_score))}
-            {metricCard("DQ score", scorePercent(score.data.dq_score))}
-          </div>
+          <dl className="quality-stats">
+            {metric("Health index", scorePercent(score.data.health_index))}
+            {metric("Sanity score", scorePercent(score.data.sanity_score))}
+            {metric("DQ score", scorePercent(score.data.dq_score))}
+          </dl>
           {score.data.nodes_blocked?.length > 0 && (
-            <div style={{ marginBottom: 10 }}>
-              <span style={label}>Nodes blocked</span>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <div className="quality-score-group">
+              <span className="quality-label">Nodes blocked</span>
+              <div className="quality-chips">
                 {score.data.nodes_blocked.map((n: string) => (
                   <StatusBadge key={n} status="failed" label={n} size="sm" />
                 ))}
@@ -110,9 +105,9 @@ export function ScoreSection({
             </div>
           )}
           {score.data.gate_actions && Object.keys(score.data.gate_actions).length > 0 && (
-            <div>
-              <span style={label}>Gate actions</span>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <div className="quality-score-group">
+              <span className="quality-label">Gate actions</span>
+              <div className="quality-chips">
                 {Object.entries(score.data.gate_actions as Record<string, string>).map(([node, action]) => (
                   <StatusBadge
                     key={node}

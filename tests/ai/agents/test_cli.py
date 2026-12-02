@@ -85,7 +85,7 @@ def test_sentinel_watch_once_runs_due_reruns(sales, capsys, monkeypatch):
     monkeypatch.setattr(
         "ducta_ai.ai.agents.sentinel.actions.CliExecutor", lambda *a, **k: Recorder()
     )
-    monkeypatch.setattr("ducta.runs.certificates.certificates", lambda root, env: iter([]))
+    monkeypatch.setattr("ducta_ai.trust.certificates.certificates", lambda root, env: iter([]))
     assert _run("sentinel", "watch", "--once", "--env", "dev", "--output-format", "json") == 0
     assert Recorder.calls == ["bronze.sales"]
     assert [i.status for i in Incidents(sales).list()] == ["resolved"]

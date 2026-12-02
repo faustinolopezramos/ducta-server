@@ -135,7 +135,7 @@ class FileLogStore:
                     pass
             # Sync logs and meta to active StorageBackend (S3/Local)
             try:
-                from ducta.core.storage import get_storage_backend
+                from ducta_ai.engine.run import get_storage_backend
 
                 storage = get_storage_backend()
                 meta_path = self._run_dir(record.id) / _META_FILENAME

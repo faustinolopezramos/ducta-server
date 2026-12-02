@@ -1,0 +1,18 @@
+/* ── Utilities ─────────────────────────────────────────────────────────────
+   A handful of one-property helpers, on tokens, for the cases a component's
+   own stylesheet would be overkill for: an icon that must not shrink, a push
+   to the right, a state colour on an icon. Keep this list short. */
+
+.u-shrink-0 { flex-shrink: 0; }
+.u-flex-1 { flex: 1; }
+.u-ml-auto { margin-left: auto; }
+.u-mr-1 { margin-right: var(--space-1); }
+.u-mb-4 { margin-bottom: var(--space-4); }
+.u-h-full { height: 100%; }
+.u-self-start { align-self: flex-start; margin-top: 2px; }
+.u-transition { transition: all var(--dur-fast) ease; }
+
+.u-text-success { color: var(--success); }
+.u-text-danger { color: var(--danger); }
+.u-text-primary { color: var(--primary); }
+.u-text-muted { color: var(--text-muted); }

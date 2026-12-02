@@ -4,7 +4,6 @@ import { Button } from "../ui/Button";
 import { PermittedButton } from "../ui/PermittedButton";
 import { Field } from "../ui/Field";
 import "../ui/Input.css"; // .input-field, reused on the bare <input>/<select> below
-import { colors, styles } from "../../theme/tokens";
 import { toastStore } from "../../hooks/useModalStack";
 import {
   useCreateConnection,
@@ -13,6 +12,7 @@ import {
   type ConnectionInfo,
 } from "../../api/ingestionApi";
 import { IconPlugConnected, IconDeviceFloppy } from "@tabler/icons-react";
+import "./ConnectionModal.styles.css";
 
 export const DB_TYPES = ["postgresql", "mysql", "mariadb", "sqlserver", "oracle", "snowflake"] as const;
 export const DEFAULT_PORTS: Record<string, number> = {
@@ -117,80 +117,37 @@ export function ConnectionModal({
     <Modal title={editing ? `Edit connection · ${existing!.name}` : "New connection"} onClose={onClose} width={600}>
       {/* Stepper Header */}
       <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          marginBottom: 16,
-          padding: "8px 12px",
-          background: "var(--surface)",
-          border: "1px solid var(--border)",
-          borderRadius: 6,
-          fontSize: "var(--text-xs)",
-          fontWeight: 600,
-        }}
-      >
+        className="ingestion-connection-modal__s1"
+        >
         <button
           type="button"
           onClick={() => setStep(1)}
           aria-current={step === 1 ? "step" : undefined}
-          style={{
-            ...styles.resetButton,
-            width: "auto",
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            color: step === 1 ? "var(--primary)" : "var(--text-muted)",
-          }}
+          className="ingestion-connection-modal__s6" style={{ color: step === 1 ? "var(--primary)" : "var(--text-muted)" }}
         >
           <span
-            style={{
-              width: 18,
-              height: 18,
-              borderRadius: "50%",
-              background: step === 1 ? "var(--primary)" : "var(--border)",
-              color: step === 1 ? "var(--primary-foreground)" : "var(--text-muted)",
-              display: "grid",
-              placeItems: "center",
-              fontSize: "var(--text-2xs)",
-            }}
-          >
+            className="ingestion-connection-modal__s7" style={{ background: step === 1 ? "var(--primary)" : "var(--border)", color: step === 1 ? "var(--primary-foreground)" : "var(--text-muted)" }}
+            >
             1
           </span>
           1. Connection & Credentials
         </button>
-        <span style={{ color: "var(--border)" }}>→</span>
+        <span className="ingestion-connection-modal__s2">→</span>
         <button
           type="button"
           onClick={() => setStep(2)}
           aria-current={step === 2 ? "step" : undefined}
-          style={{
-            ...styles.resetButton,
-            width: "auto",
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            color: step === 2 ? "var(--primary)" : "var(--text-muted)",
-          }}
+          className="ingestion-connection-modal__s6" style={{ color: step === 2 ? "var(--primary)" : "var(--text-muted)" }}
         >
           <span
-            style={{
-              width: 18,
-              height: 18,
-              borderRadius: "50%",
-              background: step === 2 ? "var(--primary)" : "var(--border)",
-              color: step === 2 ? "var(--primary-foreground)" : "var(--text-muted)",
-              display: "grid",
-              placeItems: "center",
-              fontSize: "var(--text-2xs)",
-            }}
-          >
+            className="ingestion-connection-modal__s7" style={{ background: step === 2 ? "var(--primary)" : "var(--border)", color: step === 2 ? "var(--primary-foreground)" : "var(--text-muted)" }}
+            >
             2
           </span>
           2. Test & Save
         </button>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div className="ingestion-connection-modal__s3">
         <Field label="Name" required error={attemptedSave && !form.name ? "Required" : undefined}>
           <input
             className="input-field"
@@ -245,11 +202,11 @@ export function ConnectionModal({
           />
         </Field>
       </div>
-      <p style={{ fontSize: "var(--text-2xs)", color: colors.textMuted, marginTop: 12 }}>
+      <p className="ingestion-connection-modal__s4">
         Credentials are written to the workspace <code>.env</code> (force-added to{" "}
         <code>.gitignore</code>) and never returned by the API.
       </p>
-      <div style={{ display: "flex", gap: 8, marginTop: 8, justifyContent: "flex-end" }}>
+      <div className="ingestion-connection-modal__s5">
         <Button variant="ghost" size="sm" onClick={onClose}>
           Cancel
         </Button>

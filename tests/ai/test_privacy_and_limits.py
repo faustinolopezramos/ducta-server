@@ -36,7 +36,7 @@ from test_config_and_providers import (  # noqa: E402,F401
     fake_sdk,
 )
 
-SKILL = Path(ducta.__file__).parent / "skills" / "ducta"
+SKILL = Path(ducta.__file__).parent / "console" / "skills" / "ducta"
 INLINE = "      options: {user: etl, password: Hunter2Hunter2}\n"
 
 
@@ -174,9 +174,8 @@ def test_a_review_masks_the_nodes_settings():
 
 
 def test_why_a_dataset_was_not_measured_is_masked(tmp_path, monkeypatch):
-    from ducta.runs import dataset_preview
-
     from ducta_ai.ai.proposals import quality_facts
+    from ducta_ai.data import dataset_preview
 
     root = tmp_path / "sales"
     shutil.copytree(SKILL / "assets" / "examples" / "sales", root)

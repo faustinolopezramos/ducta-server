@@ -57,6 +57,13 @@ PRESETS: Dict[str, Preset] = {
     "anthropic": Preset(
         ANTHROPIC, None, "ANTHROPIC_API_KEY", model="claude-opus-5-5", label="Anthropic (Claude)"
     ),
+    # Google's OpenAI-compatible endpoint: Gemini through the same wire protocol.
+    "gemini": Preset(
+        OPENAI_COMPATIBLE,
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+        "GEMINI_API_KEY",
+        label="Google Gemini",
+    ),
     # Anything else that serves /v1/chat/completions: vLLM, llama.cpp, a gateway.
     OPENAI_COMPATIBLE: Preset(OPENAI_COMPATIBLE, None, None, label="OpenAI-compatible endpoint"),
 }
@@ -75,20 +82,12 @@ MAX_OUTPUT_TOKENS = 200_000
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0", "host.docker.internal"}
 
 
-_METADATA_NAMES = {"metadata.google.internal", "metadata", "instance-data"}
-
-
 def _is_metadata_host(host: str) -> bool:
-    """Whether *host* is a link-local address (``169.254.x.x``, ``fe80::``) or a cloud's
-    metadata name: where a server holds credentials, never a model."""
-    import ipaddress
+    """Whether *host* is a link-local address or a cloud's metadata name: where a server
+    holds credentials, never a model (:func:`ducta.is_metadata_host`)."""
+    from ducta import is_metadata_host
 
-    if host.lower() in _METADATA_NAMES:
-        return True
-    try:
-        return ipaddress.ip_address(host).is_link_local
-    except ValueError:
-        return False
+    return is_metadata_host(host)
 
 
 def config_path() -> Path:

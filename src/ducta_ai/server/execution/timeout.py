@@ -45,11 +45,6 @@ class TimeoutHandler:
         return (datetime.now(tz=timezone.utc) - self.start_time).total_seconds()
 
     @property
-    def remaining_seconds(self) -> float:
-        """Return seconds until timeout."""
-        return max(0, self.timeout_seconds - self.elapsed_seconds)
-
-    @property
     def has_timed_out(self) -> bool:
         """Return True if timeout has been exceeded."""
         return self._timed_out

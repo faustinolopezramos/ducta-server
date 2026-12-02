@@ -127,3 +127,58 @@ def test_a_streaming_intent_reads_with_its_stream_and_lookups(workspace: Path, p
     )
     detail = client.get("/api/projects/shop/intents/events_clean").json()
     assert detail["input_intents"] == {"silver.crm.customers": "customers_dim"}
+
+
+NEW_INTENT = """\
+intent: 1
+want: Orders per store and day.
+from: [raw_sales]
+produces: gold.store_orders
+grain: [store_id, sale_date]
+columns:
+  store_id: {type: string, not_null: true}
+  sale_date: {type: date, not_null: true}
+  orders: {type: bigint, min: 0}
+examples:
+  - name: two sales of one store on one day are two orders
+    given:
+      raw_sales:
+        - {store_id: s1, sale_date: 2026-01-01, amount: 10}
+        - {store_id: s1, sale_date: 2026-01-01, amount: 5}
+    expect: [{store_id: s1, sale_date: 2026-01-01, orders: 2}]
+"""
+
+
+def test_a_new_intent_is_checked_then_written(workspace: Path, project: Path):
+    client = _client(workspace, ["admin"])
+    resp = client.post(
+        "/api/projects/shop/intents", json={"name": "store_orders", "text": NEW_INTENT}
+    )
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["name"] == "store_orders"
+    assert resp.json()["state"] == "not_compiled"
+    assert (project / "intents" / "store_orders.intent.yaml").read_text().startswith("intent: 1")
+
+
+def test_a_new_intent_never_replaces_one(workspace: Path):
+    resp = _client(workspace, ["admin"]).post(
+        "/api/projects/shop/intents", json={"name": "daily_store_sales", "text": NEW_INTENT}
+    )
+    assert resp.status_code == 409
+
+
+def test_a_malformed_intent_lists_its_problems(workspace: Path, project: Path):
+    resp = _client(workspace, ["admin"]).post(
+        "/api/projects/shop/intents",
+        json={"name": "bad_one", "text": "intent: 1\nwant: x\nbogus: 1\n"},
+    )
+    assert resp.status_code == 422
+    assert resp.json()["detail"]["problems"]
+    assert not (project / "intents" / "bad_one.intent.yaml").exists()
+
+
+def test_writing_an_intent_needs_pipeline_write(workspace: Path):
+    resp = _client(workspace, ["viewer"]).post(
+        "/api/projects/shop/intents", json={"name": "store_orders", "text": NEW_INTENT}
+    )
+    assert resp.status_code == 403

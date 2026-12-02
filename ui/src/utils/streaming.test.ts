@@ -4,7 +4,6 @@ import {
   backpressureText,
   computeStreamMetrics,
   endpointKind,
-  formatIdle,
   formatIdleLong,
   formatLatency,
   formatRate,
@@ -17,7 +16,6 @@ import {
   streamChip,
   streamNodeDot,
   streamNodeFact,
-  streamNodeSentence,
   streamNodeStateWord,
   streamSummary,
   throughputTrend,
@@ -42,12 +40,9 @@ const data: StreamingStatusResponse = {
 };
 
 describe("streaming helpers", () => {
-  it("formats rates and idle spans coarsely", () => {
+  it("formats rates coarsely", () => {
     expect(formatRate(null)).toBe("—");
     expect(formatRate(2345)).toBe("2.3k/s");
-    expect(formatIdle(45)).toBe("45s");
-    expect(formatIdle(185)).toBe("3m");
-    expect(formatIdle(3900)).toBe("1h 5m");
   });
 
   it("keys a badge by node name", () => {
@@ -197,12 +192,6 @@ describe("one way to say how a stream node is", () => {
     expect(streamNodeStateWord({ state: "active", health: "idle", idle_seconds: 185 })).toBe("Idle for 3 min");
     expect(streamNodeStateWord({ state: "active", health: "stalled" })).toBe("Stalled");
     expect(streamNodeStateWord({ state: "failed" })).toBe("Failed");
-  });
-
-  it("writes the sentence of a row", () => {
-    expect(streamNodeSentence({ node: "n", state: "active", source: "file_stream json x", sink: "delta y" })).toEqual({ text: "file_stream → delta", tone: "muted" });
-    expect(streamNodeSentence({ node: "n", state: "failed", error: "boom" })).toEqual({ text: "failed — boom", tone: "bad" });
-    expect(streamNodeSentence({ node: "n", state: "active", health: "stalled" }).tone).toBe("warn");
   });
 });
 

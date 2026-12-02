@@ -4,7 +4,6 @@ import type {
   WorkspaceProject,
   WorkspaceProjectList,
   WorkspaceProjectCreateRequest,
-  WorkspaceProjectUpdateRequest,
 } from "../../types";
 import { qk } from "../queryKeys";
 
@@ -36,21 +35,6 @@ export const useServerProject = (projectId: string) =>
   });
 
 /**
- * POST /projects/import — import an existing directory as a project.
- * The directory must already exist inside workspace/projects/.
- * Invalidates the project list on success.
- */
-export const useImportServerProject = () => {
-  const qc = useQueryClient();
-  return useMutation<WorkspaceProject, Error, { path: string; name?: string; description?: string }>({
-    mutationFn: (body) => client.post("/projects/import", body).then((r) => r.data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.projects.all() });
-    },
-  });
-};
-
-/**
  * POST /projects — create a server project.
  * Invalidates the project list on success.
  */
@@ -58,19 +42,6 @@ export const useCreateServerProject = () => {
   const qc = useQueryClient();
   return useMutation<WorkspaceProject, Error, WorkspaceProjectCreateRequest>({
     mutationFn: (body) => client.post("/projects", body).then((r) => r.data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.projects.all() });
-    },
-  });
-};
-
-/**
- * PATCH /projects/{id} — update project metadata.
- */
-export const useUpdateServerProject = (projectId: string) => {
-  const qc = useQueryClient();
-  return useMutation<WorkspaceProject, Error, WorkspaceProjectUpdateRequest>({
-    mutationFn: (body) => client.patch(`/projects/${projectId}`, body).then((r) => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.projects.all() });
     },

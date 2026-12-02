@@ -4,6 +4,7 @@ import type {
   Execution,
 } from "../../types";
 import { qk } from "../queryKeys";
+import { extractError } from "../mutations/errors";
 
 // ── API Response types ────────────────────────────────────────────────
 
@@ -105,7 +106,16 @@ export const useExecutionStatus = (executionId: string) => {
 export const useExecutionLogs = (executionId: string) =>
   useQuery({
     queryKey: qk.executions.logs(executionId),
-    queryFn: () => client.get(`/executions/${executionId}/logs`).then((r) => r.data),
+    // A run the server keeps no logs for (started with `ducta start`, or pruned)
+    // is a 404: that is "no logs", shown as such, not an error toast.
+    queryFn: async () => {
+      try {
+        return (await client.get(`/executions/${executionId}/logs`, { expectedStatuses: [404] })).data;
+      } catch (e) {
+        if (extractError(e).status === 404) return [];
+        throw e;
+      }
+    },
     enabled: !!executionId,
     // Logs for a finished execution are immutable — use a long staleTime to
     // avoid unnecessary re-fetches. Active executions use WebSocket streaming
@@ -115,9 +125,9 @@ export const useExecutionLogs = (executionId: string) =>
 
 /**
  * GET /executions/{id}/errors
- * Returns categorized failures: { execution_id, error_count, warning_count,
- * has_critical_errors, errors: [{ error_type, message, category, traceback,
- * traceback_lines, node_id, attempt, hint }], warnings }.
+ * Returns categorized failures: { execution_id, error_count, has_critical_errors,
+ * errors: [{ error_type, message, category, traceback, traceback_lines, node_id,
+ * attempt, hint }] }.
  * Only meaningful for failed executions; empty counts otherwise.
  */
 export interface ExecutionErrorDetail {
@@ -132,15 +142,6 @@ export interface ExecutionErrorDetail {
   traceback_lines: string[];
   /** What to look at first for this category of failure. Advice only: nothing retries a run. */
   hint: string | null;
-}
-
-export interface ExecutionErrorsResponse {
-  execution_id: string;
-  error_count: number;
-  warning_count: number;
-  has_critical_errors: boolean;
-  errors: ExecutionErrorDetail[];
-  warnings: Array<{ timestamp: string; message: string }>;
 }
 
 export const useExecutionErrors = (executionId: string | null | undefined) =>

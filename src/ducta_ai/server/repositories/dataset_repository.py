@@ -71,7 +71,7 @@ class DatasetRepository:
 
     def _list_side(self, key: str) -> Dict[str, Any]:
         """The ``input``/``output`` view of every project's catalog in the workspace."""
-        from ducta.project_store.store import workspace_stores
+        from ducta_ai.engine.edit import workspace_stores
 
         registry: Dict[str, Any] = {}
         for store in workspace_stores(self._root):

@@ -16,9 +16,9 @@ git = pytest.importorskip("git")
 pytest.importorskip("ruamel.yaml")
 
 from ducta.console.templates import TemplateGenerator, TemplateType  # noqa: E402
-from ducta.project_store.errors import ConcurrencyError, ValidationError  # noqa: E402
-from ducta.project_store.store import V2ProjectStore  # noqa: E402
 
+from ducta_ai.projects.store.errors import ConcurrencyError, ValidationError  # noqa: E402
+from ducta_ai.projects.store.store import V2ProjectStore  # noqa: E402
 from ducta_ai.server.repositories.config_repository import ConfigRepository  # noqa: E402
 from ducta_ai.server.repositories.dataset_repository import DatasetRepository  # noqa: E402
 from ducta_ai.server.repositories.node_repository import NodeRepository  # noqa: E402

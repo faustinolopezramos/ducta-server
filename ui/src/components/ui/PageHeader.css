@@ -4,13 +4,13 @@
    re-reading. */
 
 .page-header {
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-6);
 }
 
 /* With tabs the header owns the rule they sit on, so it needs no gap of its
    own below — the tab strip is the bottom edge. */
 .page-header--tabbed {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
 }
 
 .page-header__back {
@@ -19,30 +19,26 @@
 
 .page-header__content {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  min-height: 36px;
 }
 
 .page-header__copy {
   min-width: 0;
 }
 
+/* Quiet and compact: the page's content is what should draw the eye. */
 .page-header__title {
   font-family: var(--font-sans);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-tight);
   line-height: var(--leading-tight);
   color: var(--text);
   margin: 0;
   text-wrap: balance;
-  /* Melon rule under the title, as wide as the text: the brand signature on
-     every page (same as the docs' h1). */
-  width: fit-content;
-  max-width: 100%;
-  padding-bottom: 4px;
-  border-bottom: 3px solid var(--brand);
 }
 
 .page-header__description {
@@ -50,9 +46,7 @@
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--text-muted);
-  margin: 6px 0 0;
-  /* Keeps the orientation line readable rather than running the width of a
-     wide table page. */
+  margin: var(--space-1) 0 0;
   max-width: 76ch;
 }
 
@@ -64,7 +58,7 @@
 }
 
 .page-header__tabs {
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
 }
 
 @media (max-width: 900px) {

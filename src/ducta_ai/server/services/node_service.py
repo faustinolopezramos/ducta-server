@@ -42,7 +42,7 @@ class NodeService:
     """Orchestrates node CRUD and Python source management."""
 
     def __init__(self, root: Path) -> None:
-        from ducta.setting.workspace import normalize_workspace_path
+        from ducta_ai.engine.edit import normalize_workspace_path
 
         # Normalize path in case user provided a project path instead of workspace path
         normalized_root = normalize_workspace_path(root)
@@ -86,8 +86,7 @@ class NodeService:
         Looked up in each project of the workspace (modules resolve from the
         project root, where the node runs); the workspace root otherwise.
         """
-        from ducta.project_store.store import workspace_stores
-
+        from ducta_ai.engine.edit import workspace_stores
         from ducta_ai.server.workspace.utils import resolve_module_path
 
         for store in workspace_stores(self._root):

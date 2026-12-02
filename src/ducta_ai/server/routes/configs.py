@@ -22,14 +22,10 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from ducta.project_store.errors import (
-    ConcurrencyError,
-    ConfigFileNotFoundError,
-    ConfigValidationError,
-)
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from ducta_ai.engine.edit import ConcurrencyError, ConfigFileNotFoundError, ConfigValidationError
 from ducta_ai.server.dependencies import ConfigServiceDep, require_permission
 from ducta_ai.server.exceptions import http_error_on
 from ducta_ai.server.models.config import ConfigFileResponse, ConfigValidationResponse

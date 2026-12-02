@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
 The governance check the server enforces on a run request: protected
 environments take the ``pipeline.execute.protected`` permission (operators and
 admins have it, developers do not). The rules themselves live in
-:mod:`ducta.project_store.governance`.
+:mod:`ducta.setting.governance`.
 """
 
 from __future__ import annotations
@@ -28,7 +28,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
-from ducta.project_store.governance import PROTECTED_PERMISSION, is_protected
+from ducta_ai.engine.edit import is_protected
+from ducta_ai.server.models.auth import PROTECTED_PERMISSION
 
 
 def check_can_run(user: Any, env: str, project_root: Optional[Path]) -> None:
