@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   ContractList,
   DagCanvas,
@@ -11,11 +11,7 @@ import {
   ConnectionModal,
 } from "../../components/Pipeline";
 import { useDatasetPreview, useMlPlan } from "../../api/queries";
-import { useExecutionStreaming } from "../../api/queries/executions";
-import { useStreamPlan } from "../../api/queries/streamPlan";
-import type { StreamPlan } from "../../api/queries/streamPlan";
 import { StreamStartCheck } from "../../components/Execution/StreamStartCheck";
-import { streamBadges, streamSummary } from "../../utils/streaming";
 import { NodeCodePane } from "../../components/Pipeline/NodeCodePane";
 import { externalEnds } from "./canvasExternals";
 import { RunNodeConfirm } from "./RunNodeConfirm";
@@ -28,9 +24,6 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { AIDraftDialog } from "../../components/AI/AIDraftDialog";
 import { PipelineReview } from "../../components/AI/PipelineReview";
-import { usePermission } from "../../hooks/usePermission";
-import { IconChecklist, IconChevronDown, IconPlus, IconSparkles } from "@tabler/icons-react";
-import { Menu } from "../../components/ui/Menu";
 import { IconFolderOff, IconSitemap, IconCircleDotted } from "@tabler/icons-react";
 import { colors } from "../../theme/tokens";
 import { lensEdgeClass } from "../../utils/lineage";
@@ -41,7 +34,6 @@ import { countBySeverity, nodesWithProblems, useProblemsStore } from "../../stor
 import { usePreflightPipeline } from "../../api/certificatesApi";
 import type { Problem } from "../../api/queries/problems";
 import { useApplyFix } from "../../hooks/useApplyFix";
-import { useStreamHistory } from "../../hooks/useStreamHistory";
 import { BreakpointBanner } from "../../components/Pipeline/BreakpointBanner";
 import { DebugPanel } from "../../components/Debug/DebugPanel";
 import { PipelineDock } from "./PipelineDock";
@@ -49,7 +41,7 @@ import { PipelineDialogs } from "./PipelineDialogs";
 import { useCanvasEditing } from "./useCanvasEditing";
 import { aliasFor, datasetForParam, datasetsToConnect, moduleOf, suggestNodeName } from "./canvasEdits";
 import { DATASET_DRAG_TYPE, FUNCTION_DRAG_TYPE } from "../../components/Explorer/PipelineExplorer";
-import { useCodeIndex, useComments, useDebugger, useGovernance, useNodeTemplates, usePipelineTemplates, useProjectDatasets, useStaleness } from "../../api/queries";
+import { useDebugger, useGovernance, useStaleness } from "../../api/queries";
 import type { NewNode } from "./AddNodeForm";
 import { ProjectConfigErrors } from "../../components/Problems/ProjectConfigErrors";
 import { AddNodeForm } from "./AddNodeForm";
@@ -57,19 +49,21 @@ import { LogsStatusBar } from "./LogsStatusBar";
 import { PipelineTopBar, type RunOption } from "./PipelineTopBar";
 import { CanvasFilterBar } from "../../components/Pipeline/CanvasFilterBar";
 import { PIPELINE_FIT_MIN_ZOOM } from "../../components/Pipeline/canvasFit";
-import { EMPTY_FILTER, matchNodes, type CanvasFilterState } from "../../components/Pipeline/canvasFilter";
-import { medallionLayer } from "../../utils/nodePresentation";
 import { usePipelineKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { usePipelineEditing } from "./usePipelineEditing";
 import { usePipelineGraph } from "./usePipelineGraph";
 import { usePipelineRun } from "./usePipelineRun";
+import { usePipelineStreaming } from "./usePipelineStreaming";
+import { useCanvasFilter, useCanvasGroups } from "./useCanvasView";
+import { usePipelineAIActions } from "./usePipelineAIActions";
+import { useAddNodeSuggestions, useCommentCounts } from "./useAddNodeSuggestions";
 import { usePipelineView } from "./usePipelineView";
 import { routes } from "../../utils/routes";
-import { apiErrorMessage, useExtractNodeTemplate, useExtractSubpipeline, useRestartStreamingNode } from "../../api/mutations";
+import { apiErrorMessage, useExtractNodeTemplate, useExtractSubpipeline } from "../../api/mutations";
 import { ExtractSubpipelineDialog } from "./ExtractSubpipelineDialog";
 import { toastStore } from "../../hooks/useModalStack";
 import { ExtractTemplateDialog } from "./ExtractTemplateDialog";
-import { collapseGroups, GROUP_PREFIX, groupsOf, worstState } from "../../components/Pipeline/canvasGroups";
+import { GROUP_PREFIX } from "../../components/Pipeline/canvasGroups";
 import { envKind } from "../../components/Shell/envKind";
 import "./index.styles.css";
 
@@ -146,80 +140,8 @@ export function PipelinePage() {
   const { bottomPanelTab, setBottomPanelTab } = useUIStore();
   const [yamlReveal, setYamlReveal] = useState<number | undefined>(undefined);
   const counts = countBySeverity(problems);
-  // "Fix with AI": offered when this pipeline (its file, its nodes) has errors.
-  const canUseAI = usePermission("ai.use");
-  const [aiFixOpen, setAiFixOpen] = useState(false);
-  const pipelineErrors = useMemo(
-    () =>
-      problems.filter(
-        (p) =>
-          p.severity === "error" &&
-          (p.pipeline === pipelineId || (p.file ?? "").replace(/\.ya?ml$/, "") === `pipelines/${pipelineId}`),
-      ),
-    [problems, pipelineId],
-  );
-  const fixWithAI =
-    canUseAI && pipelineId && pipelineErrors.length > 0 ? (
-      <Button size="sm" variant="secondary" leftIcon={<IconSparkles size={14} />} onClick={() => setAiFixOpen(true)}>
-        Fix with AI
-      </Button>
-    ) : null;
-  const aiFixDialog =
-    aiFixOpen && projectId && pipelineId ? (
-      <AIDraftDialog
-        projectId={projectId}
-        mode={{ kind: "fix", pipeline: pipelineId, problems: pipelineErrors.length }}
-        onClose={() => setAiFixOpen(false)}
-      />
-    ) : null;
-  // "Review pipeline" (a drawer; ?review=1 opens it, as a newly built pipeline
-  // does) and "Add nodes with AI" (the draft dialog, from scratch or from an idea).
-  const [searchParams, setSearchParams] = useSearchParams();
-  const reviewOpen = searchParams.get("review") === "1";
-  const setReviewOpen = useCallback(
-    (open: boolean) => {
-      const next = new URLSearchParams(searchParams);
-      if (open) next.set("review", "1");
-      else next.delete("review");
-      setSearchParams(next, { replace: true });
-    },
-    [searchParams, setSearchParams],
-  );
-  const [extendRequest, setExtendRequest] = useState<string | null>(null);
-  // One entry for the AI: two ghost buttons side by side ("Review pipeline",
-  // "Add nodes with AI") were the widest part of an already crowded top bar.
-  const aiActions =
-    canUseAI && pipelineId ? (
-      <Menu
-        align="end"
-        triggerClassName="tui-btn tui-btn--ghost tui-btn--sm pipeline-ai-trigger"
-        triggerLabel="AI: review this pipeline or add nodes"
-        triggerTitle="AI"
-        trigger={
-          <>
-            <IconSparkles size={15} stroke={1.75} aria-hidden="true" />
-            <span className="pipeline-action-label">AI</span>
-            <IconChevronDown size={13} stroke={1.75} aria-hidden="true" />
-          </>
-        }
-        items={[
-          {
-            key: "review",
-            label: "Review pipeline",
-            hint: "What to fix or improve, with a reason for each",
-            icon: <IconChecklist size={15} stroke={1.75} />,
-            onSelect: () => setReviewOpen(true),
-          },
-          {
-            key: "extend",
-            label: "Add nodes with AI",
-            hint: "Describe what to add; you review the draft",
-            icon: <IconPlus size={15} stroke={1.75} />,
-            onSelect: () => setExtendRequest(""),
-          },
-        ]}
-      />
-    ) : null;
+  const { fixWithAI, aiFixDialog, reviewOpen, setReviewOpen, extendRequest, setExtendRequest, aiActions } =
+    usePipelineAIActions({ projectId, pipelineId, problems });
   const openProblems = useCallback(() => {
     setBottomPanelTab("problems");
     setLogsOpen(true);
@@ -350,162 +272,35 @@ export function PipelinePage() {
   ];
 
   // ── Groups: a namespace collapsed into one box ──
-  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() => new Set());
-  const canvasGroups = useMemo(() => groupsOf(dagItems), [dagItems]);
-  const toggleGroup = useCallback((key: string) => {
-    setCollapsedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }, []);
-  const canvasItems = useMemo(() => collapseGroups(dagItems, collapsedGroups), [dagItems, collapsedGroups]);
+  const { collapsedGroups, setCollapsedGroups, canvasGroups, toggleGroup, canvasItems, canvasStates } =
+    useCanvasGroups({ dagItems, nodeStates });
 
-  // A streaming (or hybrid) run: the top bar says how many queries are up, and each
-  // stream node on the canvas shows its own query. Same poll as the status panel's.
-  const pipelineKind = (rawPipelineSpec?.type ?? "batch").toLowerCase();
-  const { data: streamingData, dataUpdatedAt: streamingUpdatedAt } = useExecutionStreaming(
-    activeExecutionId ?? "",
-    isExecuting && (pipelineKind === "streaming" || pipelineKind === "hybrid"),
-  );
-  // Kept here, not in the Stream tab: closing the tab must not forget the last minutes.
-  const streamHistory = useStreamHistory(streamingData, streamingUpdatedAt, activeExecutionId ?? "");
-  // The queries this stream starts (the canvas may also draw an upstream chain): named while it starts.
-  const ownNodeNames = useMemo(
-    () =>
-      (pipelineNodes as Array<{ id: string; name?: string; pipeline?: string }>)
-        .filter((n) => !n.pipeline || n.pipeline === pipelineId)
-        .map((n) => n.name ?? n.id),
-    [pipelineNodes, pipelineId],
-  );
-  const streamStates = useMemo(() => streamBadges(streamingData), [streamingData]);
-  const runStreamSummary = useMemo(() => streamSummary(streamingData), [streamingData]);
-  const isStreamPipeline = pipelineKind === "streaming" || pipelineKind === "hybrid";
-  // What the stream would do, per node, before it starts (`ducta stream plan`). Only for a pure
-  // stream: a hybrid pipeline's batch phase may be what creates its streams' sources.
-  const isPlainStream = pipelineKind === "streaming";
-  const { data: streamPlan, refetch: refetchStreamPlan, isFetching: streamPlanChecking } = useStreamPlan(
-    projectId ?? "",
-    pipelineId ?? "",
-    activeEnv || "base",
-    isPlainStream,
-  );
-  // Start asks the plan first: a stream that cannot start says why instead of failing after it.
-  const [startCheck, setStartCheck] = useState<StreamPlan | null>(null);
-  const startStream = useCallback(async () => {
-    if (isPlainStream) {
-      const { data: fresh } = await refetchStreamPlan();
-      if (fresh && !fresh.ok) {
-        setStartCheck(fresh);
-        return;
-      }
-    }
-    handleExecute();
-  }, [isPlainStream, refetchStreamPlan, handleExecute]);
-  const restartStreamingNode = useRestartStreamingNode();
-  const streamNodeStatus = useMemo(
-    () =>
-      selectedNodeId
-        ? streamingData?.pipelines
-            .flatMap((p) => p.nodes)
-            .find((n) => n.node === selectedNodeId) ?? null
-        : null,
-    [selectedNodeId, streamingData],
-  );
-  const streamPlanNode = useMemo(
-    () => (selectedNodeId && isPlainStream ? streamPlan?.nodes.find((n) => n.name === (schemaById.get(selectedNodeId)?.name ?? selectedNodeId)) ?? null : null),
-    [selectedNodeId, isPlainStream, streamPlan, schemaById],
-  );
-  const streamPipelineStatus = useMemo(
-    () =>
-      selectedNodeId
-        ? streamingData?.pipelines.find((p) => p.nodes.some((n) => n.node === selectedNodeId)) ?? null
-        : null,
-    [selectedNodeId, streamingData],
-  );
-  const canvasStates = useMemo(() => {
-    if (collapsedGroups.size === 0) return nodeStates;
-    const out: Record<string, string> = { ...(nodeStates ?? {}) };
-    for (const item of canvasItems) {
-      if (item.type === "group") out[item.id] = worstState(item.members.map((m: string) => nodeStates?.[m])) ?? "";
-    }
-    return out;
-  }, [canvasItems, collapsedGroups, nodeStates]);
+  // A streaming (or hybrid) run, and a stream's plan before it starts.
+  const {
+    streamHistory, ownNodeNames, streamStates, runStreamSummary, isStreamPipeline, isPlainStream,
+    streamPlan, refetchStreamPlan, streamPlanChecking, startCheck, setStartCheck, startStream,
+    restartStreamingNode, streamNodeStatus, streamPlanNode, streamPipelineStatus,
+  } = usePipelineStreaming({
+    projectId, pipelineId, activeEnv, activeExecutionId, isExecuting, rawPipelineSpec,
+    pipelineNodes, selectedNodeId, schemaById, handleExecute,
+  });
 
   // ── Find on the canvas (`/`) ──
-  const [canvasFilter, setCanvasFilter] = useState<CanvasFilterState>(EMPTY_FILTER);
-  const filterInputRef = useRef<HTMLInputElement>(null);
-  const highlight = useMemo(
-    () =>
-      matchNodes(dagItems, canvasFilter, {
-        problems: designStates,
-        freshness,
-        runState: nodeStates,
-        layerOf: (item) => medallionLayer((item.outputs ?? []).map((o) => o.name)),
-      }),
-    [dagItems, canvasFilter, designStates, freshness, nodeStates],
-  );
-  // The filter matches nodes; a collapsed group is drawn as one box, which
-  // stays lit when any of its members matches (it was dimmed whatever matched).
-  const canvasHighlight = useMemo(() => {
-    if (!highlight || collapsedGroups.size === 0) return highlight;
-    const out = new Set(highlight);
-    for (const item of canvasItems) {
-      if (item.type === "group" && item.members.some((m: string) => highlight.has(m))) out.add(item.id);
-    }
-    return out;
-  }, [highlight, collapsedGroups, canvasItems]);
-
-  // Only the medallion layers this graph has get a filter chip.
-  const presentLayers = useMemo(
-    () => new Set(dagItems.map((item) => medallionLayer((item.outputs ?? []).map((o) => o.name))).filter(Boolean) as string[]),
-    [dagItems],
-  );
+  const { canvasFilter, setCanvasFilter, filterInputRef, highlight, canvasHighlight, presentLayers } =
+    useCanvasFilter({ dagItems, canvasItems, collapsedGroups, designStates, freshness, nodeStates });
 
   // ── Canvas edits: small ops on the pipeline file, undoable ──
   const editing = useCanvasEditing({
     projectId, pipelineId, version: pipelinesData?.commit_sha, itemById, parentsMap,
   });
   // What Add node suggests: functions no node runs yet, and the catalog.
-  const { data: codeIndex } = useCodeIndex(projectId ?? "");
-  const { data: projectDatasets } = useProjectDatasets(projectId ?? "");
-  const { data: nodeTemplates } = useNodeTemplates(projectId ?? "");
-  const { data: pipelineTemplates } = usePipelineTemplates(projectId ?? "");
-  const allTemplates = useMemo(
-    () => [
-      ...(nodeTemplates?.templates ?? []),
-      ...(pipelineTemplates?.templates ?? []).map((t) => ({ ...t, name: `pipeline:${t.name}` })),
-    ],
-    [nodeTemplates, pipelineTemplates],
-  );
-  const { data: commentData } = useComments(projectId ?? "", {}, !!projectId);
-  const commentCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const t of commentData?.threads ?? []) {
-      if (!t.resolved && t.anchor.node) counts.set(t.anchor.node, (counts.get(t.anchor.node) ?? 0) + 1);
-    }
-    return counts;
-  }, [commentData]);
+  const { codeIndex, projectDatasets, allTemplates, unboundFunctions, writtenElsewhere, datasetNames } =
+    useAddNodeSuggestions(projectId, pipelineId);
+  const commentCounts = useCommentCounts(projectId);
   const extractTemplate = useExtractNodeTemplate(projectId ?? "");
   const [extractFor, setExtractFor] = useState<string | null>(null);
   const extractSub = useExtractSubpipeline(projectId ?? "");
   const [subFrom, setSubFrom] = useState<string | null>(null);
-  const unboundFunctions = useMemo(() => {
-    if (!codeIndex) return [];
-    const bound = new Set(codeIndex.nodes.map((n) => `${n.module}:${n.function}`));
-    return Object.entries(codeIndex.files)
-      .flatMap(([file, fns]) => fns.map((f) => `${moduleOf(file)}:${f.name}`))
-      .filter((run) => !bound.has(run) && !run.split(":")[1].startsWith("_"));
-  }, [codeIndex]);
-  const writtenElsewhere = useCallback(
-    (dataset: string) => {
-      const p = projectDatasets?.datasets.find((d) => d.name === dataset)?.producers[0]?.pipeline;
-      return p && p !== pipelineId ? p : undefined;
-    },
-    [projectDatasets, pipelineId],
-  );
-  const datasetNames = useMemo(() => (projectDatasets?.datasets ?? []).map((d) => d.name).sort(), [projectDatasets]);
   // The selected dataset as last written: when, and its columns (one row is enough).
   const { data: datasetPreview } = useDatasetPreview(projectId ?? "", selectedDatasetName, activeEnv, 1);
   /** Each dataset's path in the active environment, as this pipeline's schema resolved it. */
