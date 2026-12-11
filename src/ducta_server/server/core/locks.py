@@ -27,8 +27,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
 
-from ducta import state
-from ducta.locking import try_lock_fd, unlock_fd
+from ducta import state, try_lock_fd, unlock_fd
 from loguru import logger  # type: ignore
 
 

@@ -7,7 +7,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from ducta.gate.gateway.source_errors import LandError
+from ducta import LandError
 
 from ducta_server.connect.database import DatabaseConnector as Connector
 from ducta_server.connect.database import DatabaseSpec
@@ -114,7 +114,8 @@ def test_the_password_never_reaches_a_message(tmp_path):
      "::ffff:a9fe:a9fe", "2852039166", "METADATA.GOOGLE.INTERNAL."],
 )  # fmt: skip
 def test_every_known_metadata_address_is_refused(tmp_path, host):
-    from ducta.gate.gateway.netguard import is_metadata_host, reaches_metadata
+    from ducta import is_metadata_host
+    from ducta.gate.gateway.netguard import reaches_metadata
 
     assert reaches_metadata(host)
     if ":" in host or not host.isdigit():

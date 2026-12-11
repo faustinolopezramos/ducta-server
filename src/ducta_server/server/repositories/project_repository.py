@@ -34,12 +34,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import yaml  # type: ignore[import-untyped]
-from ducta.setting.project.loader import (
-    CATALOG_FILE,
-    PIPELINES_DIR,
-    PROJECT_FILE,
-    find_project_root,
-)
+from ducta import CATALOG_FILE, PIPELINES_DIR, PROJECT_FILE, find_project_root
 from loguru import logger
 
 from ducta_server.engine.edit import (

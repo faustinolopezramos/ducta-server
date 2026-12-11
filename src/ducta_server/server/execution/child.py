@@ -47,7 +47,7 @@ import threading
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-from ducta.core.certificate import TO_SIGN_ATTR
+from ducta import TO_SIGN_ATTR
 
 from ducta_server.engine.run import RETRAIN_ATTR, RUN_ID_ATTR, get_context_value
 
@@ -222,7 +222,7 @@ def main(argv: list) -> int:
     if raw.get("execution_id"):
         execution_id_var.set(raw["execution_id"])
 
-    from ducta.core.errors import DuctaError
+    from ducta import DuctaError
 
     from ducta_server.server.execution.runner import (
         _attach_stream_alerts,
@@ -250,7 +250,7 @@ def main(argv: list) -> int:
 
         set_reporter(ConsoleReporter())
 
-        from ducta.core.executors import PipelineExecutor
+        from ducta import PipelineExecutor
 
         from ducta_server.engine.run import PipelineType
 

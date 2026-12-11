@@ -27,6 +27,8 @@ services:
     image: ducta:dev
     build:
       target: dev                 # the miniconda contributor image (see Dockerfile)
+      additional_contexts:
+        ducta: ${DUCTA_SRC:-../ducta}   # the engine's checkout, installed editable
     # dev image has no ENTRYPOINT, so run the reload server directly.
     command:
       - uvicorn

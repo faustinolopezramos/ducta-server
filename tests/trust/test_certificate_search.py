@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from ducta.core.certificate import candidate_runs_dirs
+from ducta import candidate_runs_dirs
 
 RUNS = Path("data") / "dev" / ".ducta" / "runs"
 

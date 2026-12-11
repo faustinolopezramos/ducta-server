@@ -26,7 +26,7 @@ from __future__ import annotations
 # never has to special-case which handler answered.
 from typing import Any, Dict, Tuple, Type
 
-from ducta.core.errors import DuctaError as EngineError
+from ducta import DuctaError as EngineError
 from fastapi import FastAPI, HTTPException, Request  # type: ignore
 from fastapi.encoders import jsonable_encoder  # type: ignore
 from fastapi.exceptions import RequestValidationError  # type: ignore

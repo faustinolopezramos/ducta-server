@@ -26,7 +26,7 @@ def _context(project: Path) -> SimpleNamespace:
 
 
 def test_a_protected_chain_with_a_stale_intent_is_refused_before_its_first_step(project: Path):
-    from ducta.core.errors import ConfigurationError
+    from ducta import ConfigurationError
 
     write_code(project, GOOD_CODE)
     _lock(project)
@@ -45,7 +45,7 @@ def test_a_chain_without_compiled_intents_is_left_alone(project: Path):
 
 def test_a_run_the_platform_launches_is_checked_before_it_starts(project: Path):
     """Ducta no longer looks at intents: the server's dispatch must."""
-    from ducta.core.errors import ConfigurationError
+    from ducta import ConfigurationError
 
     from ducta_server.server.execution.runner import _dispatch_pipeline_type
 

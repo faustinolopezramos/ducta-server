@@ -163,7 +163,7 @@ class TestMirroredCertificate:
 
     @pytest.fixture()
     def mirror(self, tmp_path: Path, monkeypatch):
-        from ducta.core.storage.base import LocalStorageBackend
+        from ducta import LocalStorageBackend
 
         backend = LocalStorageBackend(tmp_path / "mirror")
         monkeypatch.setattr("ducta.core.storage.get_storage_backend", lambda *a, **k: backend)

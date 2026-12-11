@@ -77,7 +77,7 @@ def verify(
     end_date: Optional[str] = None,
 ) -> VerifyReport:
     """Check *pipelines* as the project now has them; run and snapshot them in *env* if asked."""
-    from ducta.setting.project.loader import ProjectConfigError, validate_project
+    from ducta import ProjectConfigError, validate_project
 
     from ducta_server.ai.loop import describe_problem, validate_files
     from ducta_server.engine.edit import is_protected

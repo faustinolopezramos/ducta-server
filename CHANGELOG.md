@@ -102,9 +102,13 @@ former `ducta-server` 0.3 package is part of it.
 
 ### Changed
 
-- ducta_ai imports Ducta only through its public API: the top-level `ducta` and
-  `ducta.lifecycle` (`edit`, `compile`, `run`, `audit`). The list of internal imports
-  went from 64 to 0 (`tests/ducta_internal_imports.txt`).
+- ducta-server is separate from Ducta: it installs `ducta` from PyPI and imports it only
+  through its public API (`import ducta`), everywhere — the folders
+  that were allowed Ducta's internal modules (`engine/`, `projects/`, `intent/`, `data/`,
+  `trust/`, `connect/`) no longer are. `tests/test_ducta_boundary.py` holds it, lazy
+  tables included; the tests' remaining internals are listed in
+  `tests/ducta_test_internals.txt` and only shrink. `ducta-server` and the API say at
+  start when Ducta is missing or of another minor release (`ducta_server/ducta_check.py`).
 - Platform concepts that were in Ducta are now ducta-ai's:
   - `ducta_ai.server_secrets`: reserved in Ducta at start-up.
   - `ducta_ai.project_sections`: the `alerts`, `sentinel` and `ai` sections, validated

@@ -41,7 +41,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 import yaml  # type: ignore[import-untyped]
-from ducta.redaction import redact
+from ducta import redact
 
 from ducta_server.ai.builder import find_pipeline_file
 from ducta_server.ai.drafts import Draft, read_text, text_sha
@@ -236,7 +236,7 @@ def quality_home(root: Path, pipeline: str, node: str) -> Tuple[str, Tuple[str, 
     file that holds it. A node with no checks yet gets them in its pipeline's
     quality file when the pipeline has one, else inline.
     """
-    from ducta.setting.project.loader import read_project
+    from ducta import read_project
 
     root = Path(root).resolve()
     path = find_pipeline_file(root, pipeline)
@@ -291,7 +291,7 @@ def quality_facts(root: Path, pipeline: str, node: str, env: str = "dev") -> Qua
         pipeline, rel, node, dataset, env, current, quality_rel=home, quality_keys=keys
     )
     try:
-        from ducta.check.profiling import infer_spec, profile_dataset
+        from ducta import infer_spec, profile_dataset
 
         from ducta_server.engine.audit import dataset_location, read_frame
 
@@ -386,7 +386,7 @@ def run_on_sample(block: Dict[str, Any], facts: QualityFacts) -> List[str]:
     """The proposed checks that fail on the measured data, with why."""
     if facts.frame is None:
         return []
-    from ducta.check import ValidationPhaseRunner
+    from ducta import ValidationPhaseRunner
 
     from ducta_server.engine.run import QualityChecksFailed
 
@@ -582,7 +582,7 @@ def docs_facts(root: Path, env: str = "dev", limit: int = 60, columns: bool = Tr
 
     ``columns=False`` skips reading column names (counting what is missing).
     """
-    from ducta.setting.project.loader import read_project
+    from ducta import read_project
 
     root = Path(root).resolve()
     located = read_project(root, expand=False)

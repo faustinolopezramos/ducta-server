@@ -11,7 +11,7 @@ import os
 from unittest.mock import MagicMock, patch
 
 import pytest
-from ducta.console.core import ExitCode
+from ducta import ExitCode
 
 from ducta_server.server.launcher import launch_ui
 

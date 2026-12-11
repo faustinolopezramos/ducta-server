@@ -54,7 +54,7 @@ def _hash(content: Dict[str, Any]) -> str:
 
 
 def find_run_dir(project_root: Path, env: Optional[str], run_id: str) -> Path:
-    from ducta.core.certificate import find_certificate_dir
+    from ducta import find_certificate_dir
 
     from ducta_server.trust.certificates import candidate_runs_dirs
 
@@ -80,12 +80,13 @@ def certify_run(
     Refused when the run did not succeed, its certificate does not verify, or it is
     certified already. Signed with *key* (or the project's signing key) when there is one.
     """
-    from ducta.core.certificate import (
+    from ducta import (
+        ed25519_sign,
+        is_pem,
         load_certificate,
         resolve_signing_key_from_dir,
         verify_certificate,
     )
-    from ducta.core.signing import ed25519_sign, is_pem
 
     run_dir = find_run_dir(project_root, env, run_id)
     target = run_dir / FILE
@@ -132,8 +133,7 @@ def load_certification(run_dir: Path) -> Optional[Dict[str, Any]]:
 def verify_certification(run_dir: Path, key: Optional[bytes] = None) -> Dict[str, Any]:
     """``{"ok", "reason"}``: the certification is unaltered, names this run's
     certificate, and (with *key*) carries a valid signature."""
-    from ducta.core.certificate import load_certificate
-    from ducta.core.signing import ED25519_PREFIX, ed25519_verify, is_pem
+    from ducta import ED25519_PREFIX, ed25519_verify, is_pem, load_certificate
 
     data = load_certification(run_dir)
     if data is None:

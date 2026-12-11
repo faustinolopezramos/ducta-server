@@ -16,7 +16,7 @@ DEV = User(id="dev", username="dev", email="d@x", roles=["developer"])
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     monkeypatch.chdir(tmp_path)
     root = tmp_path / "proj"
@@ -110,7 +110,7 @@ def test_a_sqlite_source_is_imported_not_live(app, project):
 
 
 def test_env_logins_move_into_encrypted_connections(app, project):
-    from ducta.setting.connections import ConnectionSpec, IngestionService
+    from ducta import ConnectionSpec, IngestionService
 
     from ducta_server.server.services.env_migration import import_env_credentials
     from ducta_server.server.services.live_credentials import env_for_project

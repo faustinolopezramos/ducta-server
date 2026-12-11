@@ -23,7 +23,7 @@ be answered with what is defined".
 What the model receives (:func:`facts`): approved metrics and dimensions, ambiguous
 terms, column names, types and roles, confirmed relationships, approved descriptions
 and context, today's date, and the earlier questions and plans of the conversation,
-all through ``ducta.redaction``. Never rows, never values of personal data, never
+all through Ducta's redaction (``ducta.redact_text``). Never rows, never values of personal data, never
 credentials. What it answers is JSON validated as a plan; it never writes SQL.
 """
 
@@ -102,7 +102,7 @@ class Decision:
 
 
 def _redact(value: Any) -> str:
-    from ducta.redaction import redact_text
+    from ducta import redact_text
 
     return str(redact_text(str(value)))[:400]
 

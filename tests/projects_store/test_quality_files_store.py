@@ -8,7 +8,7 @@ import copy
 from pathlib import Path
 
 import yaml
-from ducta.setting.project.loader import compile_project
+from ducta import compile_project
 
 from ducta_server.projects.store.store import V2ProjectStore
 

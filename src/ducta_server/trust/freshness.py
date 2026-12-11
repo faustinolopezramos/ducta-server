@@ -47,7 +47,7 @@ def dataset_freshness(project_root: Path, env: Optional[str], dataset: str) -> D
     the newest run that wrote *dataset* (any status) and the newest certified one (its
     certification verifies), each as ``{"run_id", "status", "ended_at"}``; ``stale_hours`` is
     how old the certified version is."""
-    from ducta.core.certificate import iter_certificate_dirs, load_certificate
+    from ducta import iter_certificate_dirs, load_certificate
 
     from ducta_server.trust.certificates import candidate_runs_dirs
     from ducta_server.trust.certification import load_certification, verify_certification

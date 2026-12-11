@@ -32,7 +32,7 @@ import json
 import sys
 from pathlib import Path
 
-from ducta.core.certificate import TO_SIGN_ATTR
+from ducta import TO_SIGN_ATTR
 
 from ducta_server.engine.run import RETRAIN_ATTR, RUN_ID_ATTR, get_context_value
 
@@ -45,7 +45,7 @@ def main(argv: list) -> int:
     result_path = Path(argv[2])
     spec, ctx = prepare(raw)
 
-    from ducta.core.executors import PipelineExecutor
+    from ducta import PipelineExecutor
 
     from ducta_server.engine.run import ConsoleReporter, PipelineType, set_reporter
 

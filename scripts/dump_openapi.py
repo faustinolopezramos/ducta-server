@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 # Run from a source checkout without installing ducta_server first (Ducta itself must
-# be installed: pip install -e ../ducta).
+# be installed: pip install 'ducta~=0.4.0').
 _SRC = Path(__file__).resolve().parent.parent / "src"
 if _SRC.is_dir() and str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))

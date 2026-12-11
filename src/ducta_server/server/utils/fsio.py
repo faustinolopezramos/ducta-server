@@ -23,10 +23,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ducta.fsio import atomic_write_bytes
-from ducta.fsio import atomic_write_json as _atomic_write_json
+from ducta import atomic_write_bytes
+from ducta import atomic_write_json as _atomic_write_json
 
-# The server's names for Ducta's one atomic-write implementation (`ducta.fsio`).
+# The server's names for Ducta's one atomic-write implementation (`ducta.atomic_write_text` …).
 
 
 def atomic_write(path: Path, data: bytes) -> None:

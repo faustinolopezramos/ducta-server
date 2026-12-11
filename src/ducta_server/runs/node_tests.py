@@ -61,7 +61,7 @@ def _write_parquet(df: Any, path: Path) -> None:
 def pii_columns_of(project_root: Path, env: str, dataset: str) -> List[str]:
     """The columns the catalog lists in *dataset*'s ``metadata.pii`` (empty when none)."""
     try:
-        from ducta.setting.project.loader import validate_project
+        from ducta import validate_project
 
         entry = (validate_project(Path(project_root), env).catalog or {}).get(dataset)
     except Exception:  # noqa: BLE001 — an unreadable project failed earlier, louder

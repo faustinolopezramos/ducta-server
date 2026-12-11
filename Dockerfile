@@ -1,12 +1,17 @@
 # syntax=docker/dockerfile:1
 
 # The ducta_server image: the web app, its API and the AI tools, plus Ducta (the engine
-# and its CLI) underneath. Ducta is a separate repository, passed in as a named
-# build context so neither repository copies the other:
+# and its CLI) underneath. Ducta is a dependency like any other: the image installs it
+# with pip, from PyPI.
 #
-#   docker build --build-context ducta=../ducta --target server -t ducta-server:latest .
+#   docker build --target server -t ducta-server:latest .
 #
-# (docker compose does the same through `additional_contexts`.)
+# Until Ducta 0.4 is on PyPI, put its wheel in docker/wheels/ first (pip prefers it):
+#
+#   (cd ../ducta && python -m build --wheel --outdir ../ducta_server/docker/wheels)
+#
+# Only the contributor image (`dev`, at the end) mounts a Ducta checkout, passed in as a
+# named build context: docker build --build-context ducta=../ducta --target dev .
 
 # Base image for the Python stages. Debian 13 underneath: JDK 21 (Spark 3.5 and 4).
 ARG CONDA_IMAGE=anaconda/miniconda:26.9.4
@@ -38,8 +43,7 @@ RUN apt-get update -qq && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # ==============================================================================
-# Stage: wheels — Ducta's wheel (from the `ducta` build context) and ducta_server's,
-# with the web app inside.
+# Stage: wheels — ducta_server's wheel, with the web app inside.
 # ==============================================================================
 FROM pybuild AS wheels
 
@@ -48,13 +52,10 @@ ENV PATH=/opt/miniconda3/envs/build/bin:$PATH
 RUN pip install build
 
 WORKDIR /build
-COPY --from=ducta pyproject.toml poetry.lock README.md LICENSE ./ducta/
-COPY --from=ducta src ./ducta/src
 COPY pyproject.toml README.md LICENSE NOTICE ./ducta_server/
 COPY src ./ducta_server/src
 COPY --from=ui-build /build/src/ducta_server/server/ui_dist ./ducta_server/src/ducta_server/server/ui_dist
-RUN python -m build --wheel --outdir /dist ducta \
- && python -m build --wheel --outdir /dist ducta_server
+RUN python -m build --wheel --outdir /dist ducta_server
 
 # ==============================================================================
 # Stage: env — the image's Python environment, built at the path it runs from
@@ -62,11 +63,16 @@ RUN python -m build --wheel --outdir /dist ducta \
 # ==============================================================================
 FROM pybuild AS env
 
+# What to install of Ducta: the release ducta_server runs on, with Spark and MLOps.
+ARG DUCTA_SPEC="ducta[spark,mlops]~=0.4.0"
+
 RUN conda create -y -n ducta -c conda-forge --override-channels python=3.12 && conda clean -ya
 ENV PATH=/opt/miniconda3/envs/ducta/bin:$PATH
 COPY --from=wheels /dist /dist
-RUN pip install --no-cache-dir --find-links /dist \
-      "$(ls /dist/ducta-[0-9]*.whl)[spark,mlops]" "$(ls /dist/ducta_server-*.whl)"
+# docker/wheels/: an optional local Ducta wheel (see the top of this file), else PyPI.
+COPY docker/wheels/ /wheels/
+RUN pip install --no-cache-dir --find-links /wheels \
+      "${DUCTA_SPEC}" "$(ls /dist/ducta_server-*.whl)"
 
 # ==============================================================================
 # Stage: base — the JRE and a non-root user. No build tools, no source, no Node.
@@ -109,7 +115,8 @@ CMD ["--host", "0.0.0.0", "--port", "8000", "--no-browser"]
 
 # ==============================================================================
 # Stage: dev — a contributor environment: both checkouts installed editable,
-# mounted by the compose dev override so the API reloads on save.
+# mounted by the compose dev override so the API reloads on save. The one stage that
+# takes Ducta's source (the `ducta` build context), to develop both side by side.
 # ==============================================================================
 FROM ${CONDA_IMAGE} AS dev
 

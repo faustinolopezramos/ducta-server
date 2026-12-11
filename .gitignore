@@ -40,3 +40,6 @@ ui/harness.html
 .idea/
 .vscode/
 .claude/
+
+# Local Ducta wheels for the Docker image (docker/wheels/README.md)
+docker/wheels/*.whl

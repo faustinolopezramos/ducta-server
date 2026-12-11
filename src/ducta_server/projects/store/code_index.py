@@ -63,7 +63,7 @@ def code_folder(root: Path) -> str:
     stream ``transform.module`` references use (``src`` when there are none)."""
     from collections import Counter
 
-    from ducta.setting.project.reader import PIPELINES_DIR, visible_in
+    from ducta import PIPELINES_DIR, visible_in
 
     folders: "Counter[str]" = Counter()
     pipelines = root / PIPELINES_DIR

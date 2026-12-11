@@ -206,7 +206,7 @@ async def ml_plan_project_pipeline(
     svc: ProjectServiceDep,
     env: str = "base",
 ) -> MLPlanResponse:
-    from ducta.setting.project.loader import ProjectConfigError
+    from ducta import ProjectConfigError
 
     from ducta_server.engine.edit import ml_plan
 

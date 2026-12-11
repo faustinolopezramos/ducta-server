@@ -116,7 +116,7 @@ def engine_lock(root: Path, wait: float = 0.0) -> Iterator[bool]:
     overwrites another. *wait* seconds are spent trying (none: take it if free).
     The lock is never held across a re-run or a model call: those take minutes.
     """
-    from ducta.locking import try_lock_fd, unlock_fd
+    from ducta import try_lock_fd, unlock_fd
 
     path = agent_dir(root, AGENT) / "engine.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -264,7 +264,7 @@ class Sentinel:
         if not self.notify:
             return
         try:
-            from ducta.setting.project.loader import validate_project
+            from ducta import validate_project
 
             from ducta_server.project_sections import sections_of
             from ducta_server.runs.alerts import AlertEvent, deliver
@@ -589,7 +589,7 @@ class Sentinel:
             self._check_stale(env, settings)
 
     def _check_sla(self, env: str, certs: List[Dict[str, Any]], settings: gate.Settings) -> None:
-        from ducta.setting.project.loader import validate_project
+        from ducta import validate_project
 
         from ducta_server.runs.metrics import project_metrics
 
@@ -747,7 +747,7 @@ class Sentinel:
 
 def project_envs(root: Path) -> List[str]:
     """The environments a project declares (``base`` when none)."""
-    from ducta.setting.project.loader import ProjectConfigError, validate_project
+    from ducta import ProjectConfigError, validate_project
 
     try:
         declared = list(validate_project(root).project.environments)

@@ -9,7 +9,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from ducta.mlrun.model_registry import ModelStage
+from ducta import ModelStage
 
 from ducta_server.projects.store.errors import ValidationError
 from ducta_server.server.routes.mlops import _promotion_policy

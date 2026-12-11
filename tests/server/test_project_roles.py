@@ -11,7 +11,7 @@ from ducta_server.server.models.auth import User
 
 @pytest.fixture
 def workspace(tmp_path, monkeypatch):
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     monkeypatch.chdir(tmp_path)
     root = tmp_path / "ws"

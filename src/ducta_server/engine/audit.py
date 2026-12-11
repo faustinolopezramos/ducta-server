@@ -45,28 +45,28 @@ _LAZY: Dict[str, Tuple[str, Optional[str]]] = {
     "tail_rows": ("ducta_server.data.dataset_preview", "tail_rows"),
     "freshness_dicts": ("ducta_server.projects.store.staleness", "freshness_dicts"),
     "node_freshness": ("ducta_server.projects.store.staleness", "node_freshness"),
-    "find_stream_run": ("ducta.stream.journal", "find_run"),
-    "summarize_stream_run": ("ducta.stream.journal", "summarize"),
-    "derive_node_state": ("ducta.stream.node_state", "derive_node_state"),
-    "finite_number": ("ducta.stream.node_state", "finite_number"),
-    "node_names": ("ducta.stream.node_state", "node_names"),
-    "mlops_exceptions": ("ducta.mlrun.exceptions", None),
-    "run_summary": ("ducta.mlrun.summary", "run_summary"),
-    "ModelRegistry": ("ducta.mlrun.model_registry", "ModelRegistry"),
-    "ModelStage": ("ducta.mlrun.model_registry", "ModelStage"),
-    "PromotionPolicy": ("ducta.mlrun.model_registry", "PromotionPolicy"),
-    "ExperimentTracker": ("ducta.mlrun.experiment_tracking", "ExperimentTracker"),
-    "RunStatus": ("ducta.mlrun.experiment_tracking", "RunStatus"),
-    "ModelGarbageCollector": ("ducta.mlrun.gc", "ModelGarbageCollector"),
-    "pinned_versions": ("ducta.mlrun.gc", "pinned_versions"),
-    "ServingError": ("ducta.mlrun.serving", "ServingError"),
-    "resolve_model": ("ducta.mlrun.serving", "resolve_model"),
-    "LocalStorageBackend": ("ducta.mlrun.storage", "LocalStorageBackend"),
-    "DEFAULT_REGISTRY_PATH": ("ducta.mlrun.config", "DEFAULT_REGISTRY_PATH"),
-    "DEFAULT_TRACKING_PATH": ("ducta.mlrun.config", "DEFAULT_TRACKING_PATH"),
-    "MLOpsConfig": ("ducta.mlrun.config", "MLOpsConfig"),
-    "StorageBackendFactory": ("ducta.mlrun.config", "StorageBackendFactory"),
-    "MLOpsValidationError": ("ducta.mlrun.validators", "ValidationError"),
+    "find_stream_run": ("ducta", "find_run"),
+    "summarize_stream_run": ("ducta", "summarize"),
+    "derive_node_state": ("ducta", "derive_node_state"),
+    "finite_number": ("ducta", "finite_number"),
+    "node_names": ("ducta", "node_names"),
+    "mlops_exceptions": ("ducta", "mlops_exceptions"),
+    "run_summary": ("ducta", "run_summary"),
+    "ModelRegistry": ("ducta", "ModelRegistry"),
+    "ModelStage": ("ducta", "ModelStage"),
+    "PromotionPolicy": ("ducta", "PromotionPolicy"),
+    "ExperimentTracker": ("ducta", "ExperimentTracker"),
+    "RunStatus": ("ducta", "ExperimentRunStatus"),
+    "ModelGarbageCollector": ("ducta", "ModelGarbageCollector"),
+    "pinned_versions": ("ducta", "pinned_versions"),
+    "ServingError": ("ducta", "ServingError"),
+    "resolve_model": ("ducta", "resolve_model"),
+    "LocalStorageBackend": ("ducta", "LocalStorageBackend"),
+    "DEFAULT_REGISTRY_PATH": ("ducta", "DEFAULT_REGISTRY_PATH"),
+    "DEFAULT_TRACKING_PATH": ("ducta", "DEFAULT_TRACKING_PATH"),
+    "MLOpsConfig": ("ducta", "MLOpsConfig"),
+    "StorageBackendFactory": ("ducta", "StorageBackendFactory"),
+    "MLOpsValidationError": ("ducta", "ModelValidationError"),
 }
 
 __all__ = [
@@ -108,23 +108,30 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:  # what a type checker sees; at run time, :func:`__getattr__`
-    from ducta.mlrun import exceptions as mlops_exceptions
-    from ducta.mlrun.config import (
+    from ducta import (
         DEFAULT_REGISTRY_PATH,
         DEFAULT_TRACKING_PATH,
+        ExperimentTracker,
+        LocalStorageBackend,
         MLOpsConfig,
+        ModelGarbageCollector,
+        ModelRegistry,
+        ModelStage,
+        PromotionPolicy,
+        ServingError,
         StorageBackendFactory,
+        derive_node_state,
+        finite_number,
+        mlops_exceptions,
+        node_names,
+        pinned_versions,
+        resolve_model,
+        run_summary,
     )
-    from ducta.mlrun.experiment_tracking import ExperimentTracker, RunStatus
-    from ducta.mlrun.gc import ModelGarbageCollector, pinned_versions
-    from ducta.mlrun.model_registry import ModelRegistry, ModelStage, PromotionPolicy
-    from ducta.mlrun.serving import ServingError, resolve_model
-    from ducta.mlrun.storage import LocalStorageBackend
-    from ducta.mlrun.summary import run_summary
-    from ducta.mlrun.validators import ValidationError as MLOpsValidationError
-    from ducta.stream.journal import find_run as find_stream_run
-    from ducta.stream.journal import summarize as summarize_stream_run
-    from ducta.stream.node_state import derive_node_state, finite_number, node_names
+    from ducta import ExperimentRunStatus as RunStatus
+    from ducta import ModelValidationError as MLOpsValidationError
+    from ducta import find_run as find_stream_run
+    from ducta import summarize as summarize_stream_run
 
     from ducta_server.data.dataset_preview import (
         PreviewUnavailable,

@@ -28,8 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
-from ducta import state
-from ducta.core.errors import DuctaError
+from ducta import DuctaError, state
 from loguru import logger  # type: ignore
 
 from ducta_server.engine.run import (
@@ -79,7 +78,7 @@ def _acquire_stdout_capture_lock(timeout: float) -> Iterator[None]:
 
 def _project_owns_pipeline(project_dir: Path, pipeline_name: str) -> bool:
     """Whether the Ducta project in *project_dir* defines *pipeline_name*."""
-    from ducta.setting.project.loader import find_project_root, read_project
+    from ducta import find_project_root, read_project
 
     root = find_project_root(project_dir)
     if root is None:
@@ -101,7 +100,7 @@ def resolve_project_source(source_path: Path, pipeline_name: str) -> Path:
     Falls back to *source_path* unchanged when no match is found or when
     *source_path* is already a single-project directory.
     """
-    from ducta.setting.project.loader import find_project_root
+    from ducta import find_project_root
 
     # A single project: no lookup needed.
     if find_project_root(source_path) is not None:
@@ -462,7 +461,7 @@ def redirect_run_writes(ctx: Any, spec: "RunSpec") -> None:
             scratch,
         )
     elif spec.reproduce_of:
-        from ducta.core.certificate import certificate_dir, load_certificate
+        from ducta import certificate_dir, load_certificate
 
         from ducta_server.engine.run import pin_served_models, prepare_reproduction
 
@@ -544,7 +543,7 @@ def _run_debug_child(
         }
         signing_key = server_signing_key(source_path)
         if signing_key is not None:
-            from ducta.core.certificate import SIGNER_ENV
+            from ducta import SIGNER_ENV
 
             env[SIGNER_ENV] = "server"
         logger.info(
@@ -677,7 +676,7 @@ def run_pipeline_sync(
                     if timeout_handler:
                         timeout_handler.verify()
 
-                    from ducta.core.executors import PipelineExecutor
+                    from ducta import PipelineExecutor
 
                     from ducta_server.engine.run import PipelineType
 

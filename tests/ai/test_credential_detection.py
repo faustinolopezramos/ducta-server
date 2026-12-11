@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 import pytest
-from ducta.redaction import find_secrets, redact, redact_code
+from ducta import find_secrets, redact, redact_code
 
 sys.path.insert(0, str(Path(__file__).parent))
 

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from ducta.setting.project.loader import compile_project, validate_project
+from ducta import compile_project, validate_project
 
 from ducta_server.projects.store.errors import (
     ProjectAlreadyExistsError,

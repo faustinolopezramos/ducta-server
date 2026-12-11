@@ -133,7 +133,7 @@ def _ai_key_env() -> Optional[str]:
 def server_signing_key(source_path: Path) -> Optional[bytes]:
     """The key the server signs this project's Run Certificates with (None: unsigned)."""
     try:
-        from ducta.core.certificate import resolve_signing_key_from_dir
+        from ducta import resolve_signing_key_from_dir
 
         return resolve_signing_key_from_dir(source_path)
     except Exception as e:  # noqa: BLE001 — never block a run on reading the key
@@ -152,7 +152,7 @@ def sign_child_certificates(result: Dict[str, Any], key: Optional[bytes]) -> Non
     run_id = result.get("certificate_run_id")
     if key is None or not paths:
         return
-    from ducta.core.certificate import sign_certificate_file
+    from ducta import sign_certificate_file
 
     for path in paths if isinstance(paths, list) else []:
         try:
@@ -428,7 +428,7 @@ def _run_in_child(
         env[CONTROL_FD_ENV] = str(write_fd)
         signing_key = server_signing_key(source_path)
         if signing_key is not None:
-            from ducta.core.certificate import SIGNER_ENV
+            from ducta import SIGNER_ENV
 
             env[SIGNER_ENV] = "server"
         cmd = _child_command(spec_file, result_file)

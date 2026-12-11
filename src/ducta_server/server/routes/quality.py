@@ -359,7 +359,7 @@ async def get_score(
 async def validate_config(
     body: ValidateConfigRequest, manager: WorkspaceManagerDep
 ) -> ValidateConfigResponse:
-    from ducta.setting.project.loader import ProjectConfigError
+    from ducta import ProjectConfigError
 
     from ducta_server.engine.edit import workspace_stores
 

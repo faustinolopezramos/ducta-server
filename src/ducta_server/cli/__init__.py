@@ -23,12 +23,21 @@ from __future__ import annotations
 import sys
 from typing import List, Optional
 
-from ducta_server.engine.run import ExitCode, LoggerManager
+from ducta_server.ducta_check import DuctaNotAvailable, check_ducta
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     """Run ``ducta-server``; returns the process exit code."""
     argv = list(sys.argv[1:] if argv is None else argv)
+    # Ducta is a dependency: without it (or with another minor release) say so, not a
+    # traceback from the first import of the engine.
+    try:
+        check_ducta()
+    except DuctaNotAvailable as exc:
+        print(f"ducta-server: {exc}", file=sys.stderr)
+        return 1
+    from ducta_server.engine.run import ExitCode, LoggerManager
+
     if argv[:2] == ["server", "user"]:
         from ducta_server.server.cli import user_main
 

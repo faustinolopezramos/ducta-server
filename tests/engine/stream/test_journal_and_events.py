@@ -8,14 +8,9 @@ import time
 from pathlib import Path
 
 import pytest
+from ducta import find_run, summarize
 from ducta.stream import journal as journal_mod
-from ducta.stream.journal import (
-    StreamRunJournal,
-    find_run,
-    load_run,
-    recent_trigger_ms,
-    summarize,
-)
+from ducta.stream.journal import StreamRunJournal, load_run, recent_trigger_ms
 from ducta.stream.pipeline_manager import StreamingPipelineManager
 
 NODE = {"name": "n", "input": {"format": "rate"}, "output": {"format": "console"}}

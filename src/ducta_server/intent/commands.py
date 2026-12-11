@@ -27,7 +27,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from ducta.console.core import ExitCode
+from ducta import ExitCode
 from loguru import logger  # type: ignore
 
 from ducta_server.intent.verify import RESULT_MARK, VerifyResult
@@ -49,7 +49,7 @@ def _console():
 
 
 def _root(parsed_args) -> Optional[Path]:
-    from ducta.setting.project.context import find_nearest_project
+    from ducta import find_nearest_project
 
     start = Path(getattr(parsed_args, "base_path", None) or Path.cwd())
     root = find_nearest_project(start)
@@ -131,7 +131,7 @@ def _not_in_catalog(root: Path, sources: list, produces: Optional[str]) -> list:
     if sources == ["source_dataset"] and not produces:
         return []  # the template's placeholders: nothing was given
     try:
-        from ducta.setting.project.reader import read_project
+        from ducta import read_project
 
         catalog = read_project(root, expand=False).catalog or {}
     except Exception:  # noqa: BLE001 — a hint only; compile says it in full
@@ -179,8 +179,7 @@ def _status(parsed_args) -> int:
 
 def _observed_schemas(root: Path, names: list, env: str) -> Dict[str, Dict[str, str]]:
     """The real schema of every input of the compiled intents (``--deep``; starts Spark)."""
-    from ducta.gate.input import InputLoader
-    from ducta.setting.project.context import load_project_context
+    from ducta import InputLoader, load_project_context
 
     from ducta_server.intent.lock import read_lock
 

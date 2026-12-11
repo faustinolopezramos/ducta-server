@@ -81,7 +81,7 @@ def check_can_read_rows(user: Any, env: str, project_root: Optional[Path]) -> No
 def pii_columns(project_root: Path, env: str, dataset: str) -> Set[str]:
     """The columns *dataset* lists in ``metadata.pii`` (lower-cased; empty when none)."""
     try:
-        from ducta.setting.project.loader import validate_project
+        from ducta import validate_project
 
         project = validate_project(Path(project_root), env)
         entry = (getattr(project, "catalog", None) or {}).get(dataset)
@@ -228,7 +228,7 @@ def hidden_columns_of_file(user: Any, workspace_root: Path, rel_path: str) -> Se
     if project is None:
         return set()
     try:
-        from ducta.setting.project.loader import validate_project
+        from ducta import validate_project
 
         envs = ["base", *validate_project(project).project.environments]
     except Exception:  # noqa: BLE001 — an unreadable project: nothing to map the file to

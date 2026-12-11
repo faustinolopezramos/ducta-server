@@ -169,8 +169,7 @@ def apply_plan(project_root: Path, plan: Dict[str, Any], quality: Dict[str, Any]
 
 def latest_certificate(project_root: Path, env: str) -> Optional[Dict[str, Any]]:
     """The newest run certificate of the project in *env*."""
-    from ducta import load_certificate
-    from ducta.core.certificate import iter_certificate_dirs
+    from ducta import iter_certificate_dirs, load_certificate
 
     from ducta_server.engine.audit import candidate_runs_dirs
 

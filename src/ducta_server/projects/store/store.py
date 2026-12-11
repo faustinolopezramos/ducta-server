@@ -24,7 +24,7 @@ import copy
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
-from ducta.setting.project.loader import (
+from ducta import (
     CATALOG_DIR,
     CATALOG_FILE,
     PIPELINES_DIR,
@@ -117,7 +117,7 @@ def style_of(text: str) -> Dict[str, int]:
 
 def _not_yaml(path: Path) -> Optional[Path]:
     """The TOML or JSON file *path* stands for, when the project is not written in YAML."""
-    from ducta.setting.project import files as pf
+    from ducta import project_files as pf
 
     if path.suffix.lower() not in (".yaml", ".yml"):
         return path
@@ -207,7 +207,7 @@ def _plain(value: Any) -> Any:
 
 def _same_checks(written: Any, sent: Any) -> bool:
     """True when two checks blocks mean the same to the engine, whatever their form."""
-    from ducta.setting.project.schema import ChecksBlock
+    from ducta import ChecksBlock
     from pydantic import ValidationError as SchemaError
 
     if not isinstance(written, dict) or not isinstance(sent, dict):
@@ -416,7 +416,7 @@ class V2ProjectStore:
         return self.commit_sha(self.pipelines_dir)
 
     def _to_v2_node(self, name: str, spec: Dict[str, Any], project: Project) -> Dict[str, Any]:
-        from ducta.setting.project.decompile import dataset_producers, decompile_node
+        from ducta import dataset_producers, decompile_node
 
         nodes = copy.deepcopy(compile_project(project)["nodes_config"])
         nodes[name] = spec
@@ -633,7 +633,7 @@ class V2ProjectStore:
         instance's ``with``. Both files change in one validated transaction."""
         import re
 
-        from ducta.setting.project.defaults import NODE_TEMPLATES_DIR
+        from ducta import NODE_TEMPLATES_DIR
         from ruamel.yaml.comments import CommentedMap
 
         if not re.fullmatch(r"[A-Za-z_][\w-]*", template or ""):
@@ -713,7 +713,7 @@ class V2ProjectStore:
         """
         import re
 
-        from ducta.setting.project.defaults import PIPELINE_TEMPLATES_DIR
+        from ducta import PIPELINE_TEMPLATES_DIR
         from ruamel.yaml.comments import CommentedMap
 
         if not re.fullmatch(r"[A-Za-z_][\w-]*", template or ""):
@@ -796,7 +796,7 @@ class V2ProjectStore:
             raise
         if after and len(after) > len(before):
             self._restore(path, original)
-            from ducta.setting.problems import parse_problems
+            from ducta import parse_problems
 
             raise ValidationError(
                 "The change would leave the project invalid",
@@ -832,7 +832,7 @@ class V2ProjectStore:
         expected_sha: Optional[str] = None,
     ) -> str:
         """Replace one engine document for ``env`` and store it as project files."""
-        from ducta.setting.project.decompile import UNCHANGED, canonical, decompile, override_diff
+        from ducta import UNCHANGED, canonical, decompile, override_diff
 
         if doc_name not in _DOC_KEYS:
             raise ConfigFileNotFoundError(
@@ -930,7 +930,7 @@ class V2ProjectStore:
 
         def verify() -> None:
             after = compile_project(validate_project(self.root, None if base_env else env))
-            from ducta.setting.project.decompile import first_difference
+            from ducta import first_difference
 
             diff = first_difference(canonical(intended), canonical(after))
             if diff:
@@ -1015,7 +1015,7 @@ class V2ProjectStore:
                 else:
                     path.write_text(text, encoding="utf-8")
             if isinstance(e, ProjectConfigError):
-                from ducta.setting.problems import parse_problems
+                from ducta import parse_problems
 
                 raise ValidationError(
                     "The change would leave the project invalid",
@@ -1069,7 +1069,7 @@ def _blocks_of(
     homes: Dict[Tuple[str, str], Tuple[Path, str]],
 ) -> Dict[Tuple[str, str], Dict[str, Any]]:
     """Take out of each node (in place) the blocks that live in a quality file."""
-    from ducta.setting.project.reader import QUALITY_FILE_KEYS
+    from ducta import QUALITY_FILE_KEYS
 
     out: Dict[Tuple[str, str], Dict[str, Any]] = {}
     for key, node in nodes.items():

@@ -131,7 +131,7 @@ class QueryReader:
         elif d.format == "json":
             self.con.read_json(files).create_view(f"t{i}")
         else:  # excel: Ducta's pandas reader (calamine), registered as a view
-            from ducta.gate.pandas_io import PandasExcelReader
+            from ducta import PandasExcelReader
 
             frame = PandasExcelReader({}).read(str(d.path), {})
             self.con.register(f"t{i}", frame)

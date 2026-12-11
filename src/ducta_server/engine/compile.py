@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 #: Public name → (module, attribute; None for the module itself).
 _LAZY: Dict[str, Tuple[str, Optional[str]]] = {
-    "validate_predicate": ("ducta.gate.sql", "validate_predicate"),
+    "validate_predicate": ("ducta", "validate_predicate"),
     "INTENTS_DIR": ("ducta_server.intent.spec", "INTENTS_DIR"),
     "INTENT_SUFFIX": ("ducta_server.intent.spec", "INTENT_SUFFIX"),
     "Intent": ("ducta_server.intent.spec", "Intent"),
@@ -96,7 +96,7 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:  # what a type checker sees; at run time, :func:`__getattr__`
-    from ducta.gate.sql import validate_predicate
+    from ducta import validate_predicate
 
     from ducta_server.intent.commands import print_result as print_verify_result
     from ducta_server.intent.lock import (

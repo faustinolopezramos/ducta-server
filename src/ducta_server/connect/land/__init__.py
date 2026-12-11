@@ -30,6 +30,6 @@ Bringing data into a dataset without Spark (``pip install ducta-server``):
 The same connector reads ``kind: ingest`` nodes on the pandas engine.
 """
 
-from ducta.gate.gateway.source_errors import FileNotReadable, LandError, SourceUnreachable
+from ducta import FileNotReadable, LandError, SourceUnreachable
 
 __all__ = ["FileNotReadable", "LandError", "SourceUnreachable"]

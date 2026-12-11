@@ -182,7 +182,7 @@ def lookup_writers(root: Path, intent: Intent) -> List[str]:
     """
     if not intent.lookups:
         return []
-    from ducta.setting.project.loader import read_project
+    from ducta import read_project
 
     wanted = set(intent.lookups.values())
     try:
@@ -283,7 +283,7 @@ def refresh_pipeline(root: Path, intent: Intent) -> Optional[str]:
     changed was proved and locked against the new rules while the pipeline kept
     running the old ones. The function's code is left alone.
     """
-    from ducta.fsio import atomic_write_text
+    from ducta import atomic_write_text
 
     rel = pipeline_rel(intent)
     target = Path(root) / rel

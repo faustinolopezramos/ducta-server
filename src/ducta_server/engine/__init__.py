@@ -17,9 +17,9 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The engine adapter: the one place ducta_server reaches into Ducta's internal modules. The
-rest of ducta_server imports Ducta through here, through Ducta's top-level API, or through
-the utilities in :data:`UTILITIES` (``tests/test_ducta_boundary.py`` holds it).
+The engine adapter: what ducta_server does with Ducta, by moment. Like the rest of
+ducta_server it reaches Ducta only through ``import ducta``, Ducta's public API, which
+``tests/test_ducta_boundary.py`` holds.
 
 One module per moment of a project's life:
 
@@ -36,5 +36,3 @@ from __future__ import annotations
 from typing import Tuple
 
 MOMENTS: Tuple[str, ...] = ("edit", "compile", "run", "audit")
-#: Ducta's low-level helpers, imported where they are.
-UTILITIES: Tuple[str, ...] = ("ducta.fsio", "ducta.locking", "ducta.redaction")

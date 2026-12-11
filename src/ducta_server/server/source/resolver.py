@@ -30,8 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
 
-from ducta import state
-from ducta.setting.project.loader import find_project_root
+from ducta import find_project_root, state
 from loguru import logger
 
 from ducta_server.server.source.models import ResolvedSource, SourceInfo
@@ -158,7 +157,7 @@ class SourceResolver:
         config_files: List[str] = []
         root = find_project_root(resolved.path)
         if root is not None:
-            from ducta.setting.project.loader import project_file
+            from ducta import project_file
 
             from ducta_server.engine.edit import project_files as pf
 

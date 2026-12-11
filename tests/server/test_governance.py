@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from ducta.setting.governance import governance_problems
+from ducta import governance_problems
 from fastapi.testclient import TestClient
 
 from ducta_server.server.dependencies import get_current_user
@@ -114,7 +114,7 @@ def test_execute_route_refuses_a_developer_in_prod(batch, monkeypatch):
 
 
 def test_governance_warnings_and_turning_them_off(batch):
-    from ducta.setting.project.loader import validate_project
+    from ducta import validate_project
 
     problems = governance_problems(validate_project(batch))
     codes = {p.code for p in problems}
@@ -129,7 +129,7 @@ def test_governance_warnings_and_turning_them_off(batch):
 
 def test_sweep_route_refuses_a_developer_in_prod(tmp_path, monkeypatch):
     """`/sweep` launches real runs: it takes the same protected-environment check as `/execute`."""
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     monkeypatch.chdir(tmp_path)
     root = tmp_path / "proj"

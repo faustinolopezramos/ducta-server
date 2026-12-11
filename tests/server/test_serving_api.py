@@ -38,7 +38,7 @@ def _client(role: str = "developer") -> TestClient:
 
 @pytest.fixture
 def project(tmp_path, monkeypatch) -> Path:
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     monkeypatch.chdir(tmp_path)  # the server's source confinement base
     root = tmp_path / "proj"
@@ -49,7 +49,7 @@ def project(tmp_path, monkeypatch) -> Path:
 def _register(root: Path, versions: int = 1):
     """Register churn-model where the API (and the engine) look for it, in dev."""
     import pandas as pd
-    from ducta.mlrun.model_registry import ModelStage
+    from ducta import ModelStage
     from sklearn.linear_model import LogisticRegression
 
     from ducta_server.server.routes.mlops import _registry_at, _resolve_mlops_storage

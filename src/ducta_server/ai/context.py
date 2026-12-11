@@ -37,14 +37,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 import yaml  # type: ignore[import-untyped]
-from ducta.redaction import find_secrets, redact_code, redact_config
-from ducta.setting.project.loader import (
+from ducta import (
     CATALOG_DIR,
     PIPELINES_DIR,
     ProjectConfigError,
     catalog_dir_files,
     catalog_location,
+    find_secrets,
     read_project,
+    redact_code,
+    redact_config,
     validate_project,
 )
 
@@ -251,7 +253,7 @@ def node_function(root: Path, node: str) -> Optional[Dict[str, Any]]:
     still knows which node failed, so the model sees that node's real code
     instead of guessing a file name.
     """
-    from ducta.setting.project.loader import visible_in
+    from ducta import visible_in
 
     from ducta_server.engine.edit import module_file
 

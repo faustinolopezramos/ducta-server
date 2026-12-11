@@ -35,7 +35,7 @@ def _ducta(project: Path, *args: str) -> subprocess.CompletedProcess:
 
 @pytest.fixture(scope="module")
 def project(tmp_path_factory):
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     root = tmp_path_factory.mktemp("repro") / "p"
     TemplateGenerator(root).generate_project(TemplateType.MEDALLION_BASIC, "p")

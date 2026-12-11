@@ -11,8 +11,9 @@ from types import SimpleNamespace
 from typing import Any, Dict, List
 
 import pytest
-from ducta.core.executors.facade import PipelineExecutor
-from ducta.core.results import PipelineRunResult, RunStatus
+from ducta import ExperimentRunStatus as RunStatus
+from ducta import PipelineExecutor
+from ducta.core.results import PipelineRunResult
 from ducta.setting.project.schema import RetrainSpec, duration_seconds
 
 # ── the spec ─────────────────────────────────────────────────────────────────

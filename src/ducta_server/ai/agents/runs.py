@@ -88,7 +88,7 @@ def run_pipeline(
 ) -> RunOutcome:
     """``ducta start`` for *pipeline* in *env*, from the project at *root*. *extra_env*
     adds variables to the run's process only (live sources' credentials)."""
-    from ducta.core.errors import ConfigurationError
+    from ducta import ConfigurationError
 
     from ducta_server.intent.guard import check_project_run
 

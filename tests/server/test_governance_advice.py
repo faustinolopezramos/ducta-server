@@ -26,13 +26,14 @@ import subprocess
 import sys
 from types import SimpleNamespace
 
-from ducta.setting.governance import governance_problems, known_columns
+from ducta import governance_problems
+from ducta.setting.governance import known_columns
 
 from tests.server.governance_support import project  # noqa: F401 — pytest fixtures, used by name
 
 
 def _problems(root):
-    from ducta.setting.project.loader import validate_project
+    from ducta import validate_project
 
     return {(p.code, p.dataset or p.pipeline) for p in governance_problems(validate_project(root))}
 
@@ -83,8 +84,8 @@ def test_ducta_check_json_lists_governance(project):
 
 
 def test_ducta_check_sums_advice_up_per_kind():
+    from ducta import ConfigProblem as Problem
     from ducta.console.commands.config_cmds import _governance_summary
-    from ducta.setting.problems import Problem
 
     def p(code, ds, severity="info"):
         return Problem(severity=severity, code=code, message=f"m {ds}", dataset=ds)

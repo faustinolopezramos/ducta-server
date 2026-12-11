@@ -103,7 +103,7 @@ def test_like_is_linear_on_the_pattern_that_took_21_seconds():
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     from ducta_server.engine.protection import FLOOR_ENV
 
@@ -199,7 +199,7 @@ def test_git_does_not_serve_what_the_file_api_refuses(project):
 
 @pytest.fixture
 def ml_project(tmp_path, monkeypatch) -> Path:
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     monkeypatch.chdir(tmp_path)
     root = tmp_path / "ml"
@@ -234,7 +234,7 @@ def _promote(role, root, body):
 
 
 def test_a_developer_cannot_promote_to_production_or_force(ml_project, tmp_path):
-    from ducta.mlrun.model_registry import ModelStage
+    from ducta import ModelStage
 
     registry = _registry(ml_project)
     _register(registry, tmp_path, 0.9)

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import ducta
 import pytest
-from ducta.core.certificate import verify_certificate_data
+from ducta import verify_certificate_data
 
 from ducta_server.trust.certification import CertificationError, certify_run, verify_certification
 

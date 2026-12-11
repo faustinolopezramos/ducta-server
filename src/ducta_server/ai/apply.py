@@ -32,7 +32,7 @@ import shutil
 from pathlib import Path, PurePosixPath
 from typing import Any, Dict, List, Optional, Tuple
 
-from ducta.setting.project.loader import CATALOG_DIR, catalog_location
+from ducta import CATALOG_DIR, catalog_location
 
 from ducta_server.ai.context import is_yaml_file
 from ducta_server.ai.draft_paths import check_path, outside_project

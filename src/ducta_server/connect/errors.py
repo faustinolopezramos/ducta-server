@@ -20,7 +20,7 @@ What can go wrong while connecting data, said for the person who uploaded it.
 
 from __future__ import annotations
 
-from ducta.gate.gateway.source_errors import LandError
+from ducta import LandError
 
 
 class ConnectError(Exception):

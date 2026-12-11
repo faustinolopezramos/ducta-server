@@ -320,7 +320,7 @@ def _rows_of(result: Any) -> Tuple[List[Dict[str, Any]], Dict[str, str]]:
 def _static(
     root: Path, intent: Intent, env: str
 ) -> Tuple[List[str], Any, Optional[Dict[str, Any]]]:
-    from ducta.setting.project.context import load_project_context
+    from ducta import load_project_context
 
     errors = project_problems(root, intent)
     folder = code_folder(root)
@@ -341,7 +341,7 @@ def _static(
     if not node:
         return [f"Pipeline {intent.pipeline} has no node '{intent.node}'"], ctx, None
     try:
-        from ducta.core.preflight import validate_pipeline
+        from ducta import validate_pipeline
 
         report = validate_pipeline(ctx, intent.pipeline)
         errors += [f"preflight: {e}" for e in report.errors]
@@ -351,7 +351,7 @@ def _static(
         # What `ducta stream plan` refuses (a sink that cannot take the output mode,
         # a transform the module does not register) would stop the query at start.
         try:
-            from ducta.stream.plan import plan_pipeline
+            from ducta import plan_pipeline
 
             errors += [f"stream plan: {e}" for e in plan_pipeline(ctx, intent.pipeline).errors]
         except Exception as e:  # noqa: BLE001
@@ -360,8 +360,7 @@ def _static(
 
 
 def _load_function(root: Path, ctx: Any, node: Dict[str, Any]) -> Any:
-    from ducta.core.import_security import SecureModuleImporter
-    from ducta.core.settings import CoreSettings
+    from ducta import CoreSettings, SecureModuleImporter
 
     importer = SecureModuleImporter(
         allowed_prefixes=getattr(ctx, "allowed_module_prefixes", None),
@@ -380,7 +379,7 @@ def _load_transform(root: Path, ctx: Any, intent: Intent) -> Any:
 
 
 def _call(fn: Any, intent: Intent, node: Dict[str, Any], frames: List[Any], ex: Any) -> Any:
-    from ducta.core.commands import NodeCommand
+    from ducta import NodeCommand
 
     raw = node.get("input")
     names = list(raw) if isinstance(raw, dict) else None
@@ -423,7 +422,7 @@ def _observe_inputs(
     ctx: Any, intent: Intent, node: Dict[str, Any], rows: int, window: Window
 ) -> Tuple[Optional[List[Any]], str]:
     """The sampled real inputs, in ``from`` order, or why there are none here."""
-    from ducta.gate.input import InputLoader
+    from ducta import InputLoader
 
     setattr(ctx, "sample_rows", rows)
     try:
@@ -617,8 +616,7 @@ def _run_sample(
     *,
     compute: Optional[Any] = None,
 ) -> None:
-    from ducta.check.core import DFAdapter
-    from ducta.check.engine import execute_check
+    from ducta import DFAdapter, execute_check
 
     from ducta_server.intent.render import RUNTIME_ONLY, all_checks
 
@@ -964,7 +962,7 @@ def verify_plan(intent: Intent, nodes: Dict[str, Dict[str, Any]]) -> VerifyResul
             written.update(pending.pop(n).get("outputs") or [])
 
     def run_chain(given: Dict[str, Any]) -> Any:
-        from ducta.core.stages.runtime import run_on_pandas
+        from ducta import run_on_pandas
 
         frames = {intent.inputs[p]: f for p, f in given.items()}
         for name in order:
@@ -989,8 +987,7 @@ def verify_steps(intent: Intent, steps: List[Any]) -> VerifyResult:
     columns). Then the intent's columns must exist, and ``not_null``/``min``/``max``
     hold on every example's output.
     """
-    from ducta.core.stages.compile import validate_stages
-    from ducta.core.stages.runtime import run_on_pandas
+    from ducta import run_on_pandas, validate_stages
 
     def run(given: Dict[str, Any]) -> Any:
         return run_on_pandas(steps, given)

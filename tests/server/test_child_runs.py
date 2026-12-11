@@ -347,7 +347,7 @@ def test_a_real_run_in_its_own_process_through_the_api(tmp_path, monkeypatch):
     """The template's pipeline, run by the real child: same status, node dots and
     certificate as in-process — and the node cannot read the server's JWT key."""
     pytest.importorskip("pyspark")
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
     from fastapi.testclient import TestClient
 
     from ducta_server.server.config import get_settings
@@ -426,7 +426,7 @@ def test_a_cancelled_real_run_leaves_its_certificate_and_writes_nothing_more(tmp
     """Cancelling a run in its own process: SIGTERM reaches the child, which seals a
     certificate that says it did not succeed, and the later nodes never write."""
     pytest.importorskip("pyspark")
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
     from fastapi.testclient import TestClient
 
     from ducta_server.server.config import get_settings
@@ -560,7 +560,7 @@ def _written_certificate(tmp_path):
 
 
 def test_the_server_signs_what_the_run_wrote_and_verify_accepts_it(tmp_path):
-    from ducta.core.certificate import verify_certificate
+    from ducta import verify_certificate
 
     path = _written_certificate(tmp_path)
     child_runner.sign_child_certificates(
@@ -574,7 +574,7 @@ def test_the_server_signs_what_the_run_wrote_and_verify_accepts_it(tmp_path):
 def test_the_server_signs_nothing_else(tmp_path, tamper):
     import json
 
-    from ducta.core.certificate import sign_certificate_file, verify_certificate
+    from ducta import sign_certificate_file, verify_certificate
 
     path = _written_certificate(tmp_path)
     data = json.loads(path.read_text())
@@ -608,8 +608,7 @@ def test_a_real_run_cannot_read_the_signing_key_and_its_certificate_is_signed(
     tmp_path, monkeypatch
 ):
     pytest.importorskip("pyspark")
-    from ducta.console.templates import TemplateGenerator, TemplateType
-    from ducta.core.certificate import verify_certificate
+    from ducta import TemplateGenerator, TemplateType, verify_certificate
     from fastapi.testclient import TestClient
 
     from ducta_server.server.config import get_settings

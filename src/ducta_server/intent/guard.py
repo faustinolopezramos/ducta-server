@@ -97,7 +97,7 @@ def check_before_run(context: Any, pipeline: str, env: Optional[str]) -> Optiona
             pipeline, state.state, state.details, str(env), protected, state.next_step
         )
         if protected:
-            from ducta.core.errors import ConfigurationError
+            from ducta import ConfigurationError
 
             raise ConfigurationError(message)
         logger.warning(message)
@@ -136,7 +136,7 @@ def refuse_stale_chain(context: Any, pipelines: list, env: Optional[str]) -> Non
     for pipeline in stale:
         state = intent_state(root, pipeline)
         if not state.in_sync:
-            from ducta.core.errors import ConfigurationError
+            from ducta import ConfigurationError
 
             message = stale_message(
                 pipeline, state.state, state.details, str(env), True, state.next_step
@@ -161,13 +161,12 @@ def check_run(
     Raises :class:`~ducta.core.errors.ConfigurationError`; a fault of the check itself
     is logged and never blocks the run.
     """
-    from ducta.core.errors import ConfigurationError
+    from ducta import ConfigurationError
 
     try:
         chain = [pipeline]
         if not (node_name or node_names):
-            from ducta.setting.dependency_inference import merge_pipeline_depends_on
-            from ducta.setting.pipeline_dependency_resolver import PipelineDependencyResolver
+            from ducta import PipelineDependencyResolver, merge_pipeline_depends_on
 
             pipelines = getattr(context, "pipelines_config", {}) or {}
             depends = merge_pipeline_depends_on(
@@ -190,7 +189,7 @@ def check_project_run(
     root: Path, env: str, pipeline: str, *, node_names: Optional[list] = None
 ) -> None:
     """:func:`check_run` for a run launched as a command, from the project at *root*."""
-    from ducta.setting.project.loader import load_project_v2
+    from ducta import load_project_v2
 
     try:
         context = load_project_v2(Path(root), env, allow_python_config=False)

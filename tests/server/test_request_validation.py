@@ -9,7 +9,7 @@ in an environment named ``../../x`` was accepted (202) and failed a moment after
 from __future__ import annotations
 
 import pytest
-from ducta.console.templates import TemplateGenerator, TemplateType
+from ducta import TemplateGenerator, TemplateType
 from fastapi.testclient import TestClient
 
 from ducta_server.server.dependencies import get_current_user

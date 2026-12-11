@@ -54,7 +54,7 @@ router = APIRouter()
 async def get_node_quality(
     project_id: str, pipeline_name: str, node_name: str, svc: ProjectServiceDep
 ) -> Dict[str, Any]:
-    from ducta.setting.project.loader import read_project
+    from ducta import read_project
 
     root = svc.store(project_id).root
 
@@ -97,7 +97,7 @@ _SQL_DIALECTS = {
 async def get_column_lineage(
     project_id: str, pipeline_name: str, node_name: str, svc: ProjectServiceDep
 ) -> Dict[str, Any]:
-    from ducta.setting.project.loader import read_project
+    from ducta import read_project
 
     from ducta_server.engine.edit import IngestionService
     from ducta_server.server.services.column_lineage import ingest_column_lineage
@@ -157,7 +157,7 @@ async def try_quality_checks(
     def run() -> Dict[str, Any]:
         import tempfile
 
-        from ducta.check import ValidationPhaseRunner
+        from ducta import ValidationPhaseRunner
 
         try:
             path, fmt = dataset_location(root, body.env, body.dataset)

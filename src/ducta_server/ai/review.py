@@ -45,7 +45,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple, Type, TypeVar
 
 import yaml  # type: ignore[import-untyped]
-from ducta.redaction import redact_config
+from ducta import redact_config
 
 from ducta_server.ai.builder import find_pipeline_file
 from ducta_server.ai.config import output_limit_hint
@@ -238,7 +238,7 @@ def review_facts(
     *resolved* (the project in *env*) and *problems* (the validator's) can be
     passed in when several nodes are looked at: they are the project's, not the node's.
     """
-    from ducta.setting.project.loader import apply_environment, read_project
+    from ducta import apply_environment, read_project
 
     from ducta_server.engine.edit import effective_node_config
 

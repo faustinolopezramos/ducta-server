@@ -35,13 +35,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, Optional, Set, Tuple
 
 import yaml  # type: ignore[import-untyped]
-from ducta.redaction import redact
-from ducta.setting.project.loader import (
-    CATALOG_DIR,
-    PIPELINES_DIR,
-    catalog_location,
-    read_project,
-)
+from ducta import CATALOG_DIR, PIPELINES_DIR, catalog_location, read_project, redact
 
 from ducta_server.ai.apply import apply_draft
 from ducta_server.ai.context import (
@@ -414,7 +408,7 @@ def find_pipeline_file(root: Path, pipeline: str) -> Path:
             return candidate
     path: Optional[Path]
     try:
-        from ducta.setting.project.loader import read_project
+        from ducta import read_project
 
         path = read_project(root).pipeline_files.get(pipeline)
     except Exception:  # noqa: BLE001 — a project that does not parse has no index

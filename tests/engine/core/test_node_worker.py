@@ -45,9 +45,9 @@ class TestWorkerSeesWhatTheParentRunChanged:
     def test_a_sample_run_worker_writes_to_the_scratch_and_reads_the_sample(
         self, tmp_path, monkeypatch
     ):
+        from ducta import load_project_context
         from ducta.core.node_worker import build_node_payload
         from ducta.core.worker_bootstrap import bootstrap_worker_context, capture_run_overrides
-        from ducta.setting.project.context import load_project_context
 
         from ducta_server.server.execution.runner import redirect_to_scratch
 

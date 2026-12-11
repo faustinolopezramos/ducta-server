@@ -44,7 +44,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Mapping, Set, Tuple
 
 import sqlglot
-from ducta.gate.exceptions import IOManagerError
+from ducta import IOManagerError
 from sqlglot import exp
 from sqlglot.errors import ParseError
 

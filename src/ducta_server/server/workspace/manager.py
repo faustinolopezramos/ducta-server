@@ -161,7 +161,7 @@ class WorkspaceManager:
         )
 
     def _project_root(self) -> Optional[Path]:
-        from ducta.setting.project.loader import find_project_root
+        from ducta import find_project_root
 
         for candidate in (self._project_path, self.root):
             if candidate is not None:
@@ -188,7 +188,7 @@ class WorkspaceManager:
 
     def _project_document(self) -> Dict[str, Any]:
         """The project's ``ducta.*`` file as data, whichever format it is written in."""
-        from ducta.setting.project.loader import project_file
+        from ducta import project_file
 
         from ducta_server.engine.edit import project_files as pf
 

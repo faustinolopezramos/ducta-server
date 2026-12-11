@@ -25,9 +25,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, List
 
-from ducta import state
-from ducta.setting.problems import Problem, parse_problems
-from ducta.setting.project.loader import ProjectConfigError, validate_project
+from ducta import ConfigProblem as Problem
+from ducta import ProjectConfigError, parse_problems, state, validate_project
 
 from ducta_server.projects.store.code_index import module_file, top_level_functions
 from ducta_server.projects.store.store import V2ProjectStore
@@ -74,7 +73,7 @@ def config_problems(root: Path) -> List[Problem]:
 
 def _governance(store: V2ProjectStore) -> List[Problem]:
     """Missing owners and contracts, pointed at the pipeline file or catalog entry."""
-    from ducta.setting.governance import governance_problems
+    from ducta import governance_problems
 
     try:
         project = store.project()
@@ -91,8 +90,7 @@ def _governance(store: V2ProjectStore) -> List[Problem]:
 
 def _wiring(store: V2ProjectStore) -> List[Problem]:
     """Connections that load but read nothing (a dataset no node writes...)."""
-    from ducta.setting.project.quality_advice import quality_problems
-    from ducta.setting.project.wiring import wiring_problems
+    from ducta import quality_problems, wiring_problems
 
     try:
         project = store.project()
@@ -110,8 +108,7 @@ def preflight_problems(store: V2ProjectStore) -> List[Problem]:
     every declared environment, since an override can break one of them only;
     a problem found in several is reported once.
     """
-    from ducta.core.preflight import validate_all_pipelines
-    from ducta.setting.project.context import load_project_context
+    from ducta import load_project_context, validate_all_pipelines
 
     root = store.root
     try:

@@ -23,7 +23,7 @@ reason (an API maps each to its own status).
 
 from __future__ import annotations
 
-from ducta.gate.exceptions import IOManagerError
+from ducta import IOManagerError
 
 
 class QueryError(IOManagerError):

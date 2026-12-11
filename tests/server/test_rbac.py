@@ -42,7 +42,7 @@ def _client(app, role: str) -> TestClient:
 
 @pytest.fixture
 def project(tmp_path, monkeypatch) -> Path:
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     monkeypatch.chdir(tmp_path)  # the server's source confinement base
     root = tmp_path / "proj"

@@ -778,7 +778,7 @@ def _split_location(loc: str) -> Dict[str, Any]:
     dependencies=[Depends(require_permission("project.read"))],
 )
 async def get_locations(project_id: str, svc: ProjectServiceDep) -> Dict[str, Any]:
-    from ducta.setting.project.loader import read_project
+    from ducta import read_project
 
     root = svc.store(project_id).root
 

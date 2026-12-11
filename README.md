@@ -20,19 +20,25 @@ a web interface, stored credentials and AI, and runs every pipeline with Ducta.
 
 ## Install
 
-From source, with Ducta checked out next to this repository:
+ducta-server installs Ducta, the engine, as a dependency from PyPI:
 
 ```bash
-git clone https://github.com/faustinolopezramos/ducta.git
-# get this repository next to it (CI checks it out as ducta_server/), then:
-cd ducta_server
-pip install -e "../ducta[spark,mlops]"    # first: the engine and the Spark it runs on
+pip install ducta-server                  # the server, and Ducta with it
+pip install ducta-server "ducta[spark]"   # with Spark for the engine
+```
+
+ducta-server runs on one minor release of Ducta (0.4.x) and says so at start when the
+installed one is missing or another. It reaches Ducta only through its public API
+(`import ducta`), never through a copy of its code.
+
+Until Ducta 0.4 is published, install it from a wheel first:
+
+```bash
+(cd ../ducta && python -m build --wheel --outdir dist)   # in Ducta's checkout
+pip install "$(ls ../ducta/dist/ducta-*.whl)[spark,mlops]"
 pip install -e .
 (cd ui && npm ci && npm run build)        # the web app, served by the server
 ```
-
-Once published, `pip install ducta-server` will install Ducta from PyPI with it. Add
-Spark to the engine the same way: `pip install ducta-server "ducta[spark]"`.
 
 ## Start
 
@@ -124,10 +130,11 @@ Pipelines, configuration, quality and certificates are Ducta's:
 
 ## Develop
 
-ducta-server accepts patch releases of one Ducta minor version (`~0.4.0`) and also uses
-internal modules of Ducta, from the folders `engine/`, `projects/`, `intent/`, `data/`,
-`trust/` and `connect/` only (`tests/test_ducta_boundary.py`). Develop both side by
-side:
+ducta-server accepts patch releases of one Ducta minor version (`~0.4.0`) and imports
+Ducta only through its public API, `import ducta` (`tests/test_ducta_boundary.py`). When
+the server needs something Ducta keeps internal, add it to Ducta's public API
+(`ducta/__init__.py`) first. To work on both at once, install Ducta's checkout editable
+instead of its wheel:
 
 ```bash
 pip install -e "../ducta[spark,mlops,delta]"

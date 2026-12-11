@@ -35,7 +35,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ducta.fsio import atomic_write_text as _atomic_write_text
+from ducta import atomic_write_text as _atomic_write_text
 
 from ducta_server.ai.paths import ai_dir
 

@@ -17,7 +17,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from ducta.core.certificate import iter_certificate_dirs
+from ducta import iter_certificate_dirs
 
 pytestmark = pytest.mark.spark
 

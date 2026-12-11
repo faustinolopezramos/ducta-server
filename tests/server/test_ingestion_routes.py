@@ -34,7 +34,7 @@ def _conn(**overrides):
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     monkeypatch.chdir(tmp_path)
     for var in ("WAREHOUSE_USER", "WAREHOUSE_PASSWORD"):
@@ -61,7 +61,7 @@ def answers(monkeypatch):
 
 def _existing(project, **overrides):
     """A connection a project made before: Ducta's own service writes sources.yaml and .env."""
-    from ducta.setting.connections import ConnectionSpec, IngestionService
+    from ducta import ConnectionSpec, IngestionService
 
     body = _conn(**overrides)
     spec = ConnectionSpec(body["name"], body["type"], body["host"], body["port"], body["database"],

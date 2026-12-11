@@ -33,7 +33,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from ducta.redaction import find_secrets, redact, redact_code, redact_config
+from ducta import find_secrets, redact, redact_code, redact_config
 
 from ducta_server.ai.config import output_limit_hint
 from ducta_server.ai.context import node_function

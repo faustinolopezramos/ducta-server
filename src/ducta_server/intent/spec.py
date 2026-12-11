@@ -50,7 +50,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 import yaml  # type: ignore[import-untyped]
 
 # Re-exported: the folder's name has one home, next to the other project folders.
-from ducta.setting.project.reader import INTENTS_DIR as INTENTS_DIR
+from ducta import INTENTS_DIR
 
 INTENT_SUFFIX = ".intent.yaml"
 LOCK_SUFFIX = ".lock.json"
@@ -464,7 +464,7 @@ def _kind(
 
 
 def _rule_problems(rules: Dict[str, Any]) -> List[str]:
-    from ducta.check import QUALITY_CHECKS_REGISTRY
+    from ducta import QUALITY_CHECKS_REGISTRY
 
     problems: List[str] = []
     for name, cfg in rules.items():
@@ -524,7 +524,7 @@ def project_problems(root: Path, intent: Intent, also_in_catalog: Sequence[str] 
 
     *also_in_catalog*: datasets a draft adds to the catalog with the intent.
     """
-    from ducta.setting.project.reader import read_project
+    from ducta import read_project
 
     problems: List[str] = []
     located = read_project(Path(root), expand=False)

@@ -23,7 +23,7 @@ from __future__ import annotations
 import json
 from typing import Optional
 
-from ducta.core.certificate import verify_certificate_data
+from ducta import verify_certificate_data
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 

@@ -4,9 +4,9 @@
 #
 # This runs ducta_server in one container: the `server` image serves the compiled web
 # app and the API on the same port (single origin — the same thing
-# `ducta-server server start` does natively). Ducta, the engine, is built from a
-# checkout next to this one (../ducta), passed as the `ducta` build context. Use this whenever the native install misbehaves on
-# your OS.
+# `ducta-server server start` does natively). Ducta, the engine, is installed from PyPI
+# like any dependency (until it is published, from a wheel in docker/wheels/). Use this
+# whenever the native install misbehaves on your OS.
 #
 # Portability choices:
 #   • No `version:` key — Compose v2 (the `docker compose` plugin) ignores it.
@@ -43,8 +43,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: server           # lean production image (dev override builds the `dev` stage)
-      additional_contexts:
-        ducta: ${DUCTA_SRC:-../ducta}   # the engine's checkout
+      # Ducta is installed from PyPI (or a wheel in docker/wheels/): see the Dockerfile.
     image: ducta-server:latest
     container_name: ducta
     # The image's default CMD is identical; here only to make it explicit.

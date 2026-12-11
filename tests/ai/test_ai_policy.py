@@ -68,7 +68,7 @@ def test_the_policy_is_read_even_when_the_project_does_not_validate(tmp_path):
 
 
 def test_the_ai_block_is_part_of_the_project_schema(tmp_path):
-    from ducta.setting.project.loader import validate_project
+    from ducta import validate_project
 
     from ducta_server.project_sections import sections_of
 

@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import yaml  # type: ignore[import-untyped]
-from ducta.fsio import atomic_write_text
+from ducta import atomic_write_text
 
 from ducta_server.intent.spec import (
     INTENT_SUFFIX,
@@ -94,7 +94,7 @@ def intent_key_hashes(text: str) -> Dict[str, str]:
 
 def catalog_hashes(root: Path, datasets: List[str]) -> Dict[str, Optional[str]]:
     """The hash of each dataset's catalog entry as written (None when it is gone)."""
-    from ducta.setting.project.reader import read_project
+    from ducta import read_project
 
     try:
         catalog = read_project(Path(root), expand=False).catalog or {}

@@ -107,7 +107,7 @@ sources.productos joined through the confirmed relationship producto_id = source
 - for the summary, the aggregated result.
 
 **It never sees:** rows, values of personal-data columns, or credentials. Text goes
-through `ducta.redaction` first.
+through Ducta's redaction (`ducta.redact_text`) first.
 
 Personal data is every column the catalog lists in `metadata.pii`, and every column an
 **approved** definition classifies as `pii`, from the moment it is approved. The second

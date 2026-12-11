@@ -14,7 +14,7 @@ import pickle
 from pathlib import Path
 
 import pytest
-from ducta.mlrun.model_registry import ModelStage
+from ducta import ModelStage
 from fastapi.testclient import TestClient
 
 from ducta_server.server.dependencies import get_current_user
@@ -35,7 +35,7 @@ def _client() -> TestClient:
 
 @pytest.fixture
 def project(tmp_path, monkeypatch) -> Path:
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     monkeypatch.chdir(tmp_path)  # the server's source confinement base
     root = tmp_path / "proj"
@@ -69,8 +69,8 @@ def _register(registry, tmp_path: Path, auc: float) -> int:
 @pytest.fixture
 def refused_retrain(registry, tmp_path):
     """v1 in Production; v2, worse, refused by the policy and left in Staging."""
+    from ducta import PromotionPolicy
     from ducta.mlrun.exceptions import PromotionGateError
-    from ducta.mlrun.model_registry import PromotionPolicy
 
     _register(registry, tmp_path, 0.9)
     registry.promote_model("churn-model", 1, ModelStage.PRODUCTION)
@@ -144,7 +144,7 @@ class TestDeletionsAreAudited:
         assert response.status_code == 400
 
     def test_gc_lists_what_it_removes_and_audits_it(self, project, registry, tmp_path, monkeypatch):
-        from ducta.mlrun.gc import ModelGarbageCollector
+        from ducta import ModelGarbageCollector
 
         monkeypatch.setenv("DUCTA_MLOPS_MAX_VERSIONS", "1")
         # Every version is minutes old: past no retention window by default (90 days).

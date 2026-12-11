@@ -32,34 +32,34 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 #: Public name → (module, attribute; None for the module itself).
 _LAZY: Dict[str, Tuple[str, Optional[str]]] = {
-    "project_files": ("ducta.setting.project.files", None),
-    "load_file": ("ducta.setting.project.files", "load"),
-    "load_yaml": ("ducta.setting.project.files", "load_yaml"),
-    "NODE_TEMPLATES_DIR": ("ducta.setting.project.defaults", "NODE_TEMPLATES_DIR"),
-    "PIPELINE_TEMPLATES_DIR": ("ducta.setting.project.defaults", "PIPELINE_TEMPLATES_DIR"),
-    "template_param_values": ("ducta.setting.project.defaults", "template_param_values"),
-    "PROJECT_FILE": ("ducta.setting.project.reader", "PROJECT_FILE"),
-    "QUALITY_DIR": ("ducta.setting.project.reader", "QUALITY_DIR"),
-    "QUALITY_PIPELINES_DIR": ("ducta.setting.project.reader", "QUALITY_PIPELINES_DIR"),
-    "quality_files": ("ducta.setting.project.reader", "quality_files"),
-    "read_project": ("ducta.setting.project.reader", "read_project"),
-    "ModelRef": ("ducta.setting.project.schema", "ModelRef"),
-    "PipelineFile": ("ducta.setting.project.schema", "PipelineFile"),
-    "TransformNode": ("ducta.setting.project.schema", "TransformNode"),
-    "json_schema": ("ducta.setting.project.schema", "json_schema"),
-    "find_nearest_project": ("ducta.setting.project.context", "find_nearest_project"),
-    "ml_plan": ("ducta.setting.project.inspect", "ml_plan"),
-    "detect_workspace": ("ducta.setting.workspace", "detect_workspace"),
-    "normalize_workspace_path": ("ducta.setting.workspace", "normalize_workspace_path"),
-    "DEFAULT_ENVIRONMENTS": ("ducta.setting.environments", "DEFAULT_ENVIRONMENTS"),
-    "compare_environments": ("ducta.setting.environment_compare", "compare_environments"),
-    "effective_node_config": ("ducta.setting.node_effective_config", "effective_node_config"),
-    "Problem": ("ducta.setting.problems", "Problem"),
-    "parse_problems": ("ducta.setting.problems", "parse_problems"),
-    "ConnectionSpec": ("ducta.setting.connections", "ConnectionSpec"),
-    "IngestionService": ("ducta.setting.connections", "IngestionService"),
-    "IngestionServiceError": ("ducta.setting.connections", "IngestionServiceError"),
-    "read_dotenv": ("ducta.gate.gateway.credentials", "read_dotenv"),
+    "project_files": ("ducta", "project_files"),
+    "load_file": ("ducta", "load_project_file"),
+    "load_yaml": ("ducta", "load_project_yaml"),
+    "NODE_TEMPLATES_DIR": ("ducta", "NODE_TEMPLATES_DIR"),
+    "PIPELINE_TEMPLATES_DIR": ("ducta", "PIPELINE_TEMPLATES_DIR"),
+    "template_param_values": ("ducta", "template_param_values"),
+    "PROJECT_FILE": ("ducta", "PROJECT_FILE"),
+    "QUALITY_DIR": ("ducta", "QUALITY_DIR"),
+    "QUALITY_PIPELINES_DIR": ("ducta", "QUALITY_PIPELINES_DIR"),
+    "quality_files": ("ducta", "quality_files"),
+    "read_project": ("ducta", "read_project"),
+    "ModelRef": ("ducta", "ModelRef"),
+    "PipelineFile": ("ducta", "PipelineFile"),
+    "TransformNode": ("ducta", "TransformNode"),
+    "json_schema": ("ducta", "json_schema"),
+    "find_nearest_project": ("ducta", "find_nearest_project"),
+    "ml_plan": ("ducta", "ml_plan"),
+    "detect_workspace": ("ducta", "detect_workspace"),
+    "normalize_workspace_path": ("ducta", "normalize_workspace_path"),
+    "DEFAULT_ENVIRONMENTS": ("ducta", "DEFAULT_ENVIRONMENTS"),
+    "compare_environments": ("ducta", "compare_environments"),
+    "effective_node_config": ("ducta", "effective_node_config"),
+    "Problem": ("ducta", "ConfigProblem"),
+    "parse_problems": ("ducta", "parse_problems"),
+    "ConnectionSpec": ("ducta", "ConnectionSpec"),
+    "IngestionService": ("ducta", "IngestionService"),
+    "IngestionServiceError": ("ducta", "IngestionServiceError"),
+    "read_dotenv": ("ducta", "read_dotenv"),
     "store_errors": ("ducta_server.projects.store.errors", None),
     "DOC_FILES": ("ducta_server.projects.store.store", "DOC_FILES"),
     "V2ProjectStore": ("ducta_server.projects.store.store", "V2ProjectStore"),
@@ -96,13 +96,13 @@ _LAZY: Dict[str, Tuple[str, Optional[str]]] = {
     "code_folder": ("ducta_server.projects.store.code_index", "code_folder"),
     "module_file": ("ducta_server.projects.store.code_index", "module_file"),
     "top_level_functions": ("ducta_server.projects.store.code_index", "top_level_functions"),
-    "TemplateFactory": ("ducta.console.templates", "TemplateFactory"),
-    "TemplateGenerator": ("ducta.console.templates", "TemplateGenerator"),
-    "TemplateType": ("ducta.console.templates", "TemplateType"),
-    "TemplateCommand": ("ducta.console.template", "TemplateCommand"),
-    "SecurityValidator": ("ducta.console.core", "SecurityValidator"),
-    "COMMON_CHECK_PARAMS": ("ducta.check.core", "COMMON_CHECK_PARAMS"),
-    "QUALITY_CHECKS_REGISTRY": ("ducta.check.core", "QUALITY_CHECKS_REGISTRY"),
+    "TemplateFactory": ("ducta", "TemplateFactory"),
+    "TemplateGenerator": ("ducta", "TemplateGenerator"),
+    "TemplateType": ("ducta", "TemplateType"),
+    "TemplateCommand": ("ducta", "TemplateCommand"),
+    "SecurityValidator": ("ducta", "SecurityValidator"),
+    "COMMON_CHECK_PARAMS": ("ducta", "COMMON_CHECK_PARAMS"),
+    "QUALITY_CHECKS_REGISTRY": ("ducta", "QUALITY_CHECKS_REGISTRY"),
 }
 
 __all__ = [
@@ -177,35 +177,43 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:  # what a type checker sees; at run time, :func:`__getattr__`
-    from ducta.check.core import COMMON_CHECK_PARAMS, QUALITY_CHECKS_REGISTRY
-    from ducta.console.core import SecurityValidator
-    from ducta.console.template import TemplateCommand
-    from ducta.console.templates import TemplateFactory, TemplateGenerator, TemplateType
-    from ducta.gate.gateway.credentials import read_dotenv
-    from ducta.setting.connections import ConnectionSpec, IngestionService, IngestionServiceError
-    from ducta.setting.environment_compare import compare_environments
-    from ducta.setting.environments import DEFAULT_ENVIRONMENTS
-    from ducta.setting.node_effective_config import effective_node_config
-    from ducta.setting.problems import Problem, parse_problems
-    from ducta.setting.project import files as project_files
-    from ducta.setting.project.context import find_nearest_project
-    from ducta.setting.project.defaults import (
+    from ducta import (
+        COMMON_CHECK_PARAMS,
+        DEFAULT_ENVIRONMENTS,
         NODE_TEMPLATES_DIR,
         PIPELINE_TEMPLATES_DIR,
-        template_param_values,
-    )
-    from ducta.setting.project.files import load as load_file
-    from ducta.setting.project.files import load_yaml
-    from ducta.setting.project.inspect import ml_plan
-    from ducta.setting.project.reader import (
         PROJECT_FILE,
+        QUALITY_CHECKS_REGISTRY,
         QUALITY_DIR,
         QUALITY_PIPELINES_DIR,
+        ConnectionSpec,
+        IngestionService,
+        IngestionServiceError,
+        ModelRef,
+        PipelineFile,
+        SecurityValidator,
+        TemplateCommand,
+        TemplateFactory,
+        TemplateGenerator,
+        TemplateType,
+        TransformNode,
+        compare_environments,
+        detect_workspace,
+        effective_node_config,
+        find_nearest_project,
+        json_schema,
+        ml_plan,
+        normalize_workspace_path,
+        parse_problems,
+        project_files,
         quality_files,
+        read_dotenv,
         read_project,
+        template_param_values,
     )
-    from ducta.setting.project.schema import ModelRef, PipelineFile, TransformNode, json_schema
-    from ducta.setting.workspace import detect_workspace, normalize_workspace_path
+    from ducta import ConfigProblem as Problem
+    from ducta import load_project_file as load_file
+    from ducta import load_project_yaml as load_yaml
 
     from ducta_server.engine.protection import is_protected, protected_environments, with_floor
     from ducta_server.projects.store import errors as store_errors

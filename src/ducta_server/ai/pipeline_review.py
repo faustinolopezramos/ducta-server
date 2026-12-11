@@ -43,7 +43,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import yaml  # type: ignore[import-untyped]
-from ducta.redaction import redact_config
+from ducta import redact_config
 
 from ducta_server.ai.builder import find_pipeline_file
 from ducta_server.ai.errors import AIConfigError
@@ -136,7 +136,7 @@ def pipeline_facts(root: Path, pipeline: str, env: str = "dev") -> Dict[str, Rev
     nodes = doc.get("nodes") if isinstance(doc, dict) else None
     if not isinstance(nodes, dict) or not nodes:
         raise AIConfigError(f"Pipeline '{pipeline}' has no nodes to review")
-    from ducta.setting.project.loader import apply_environment, read_project
+    from ducta import apply_environment, read_project
 
     # The project and its problems are read once, for every node.
     resolved = apply_environment(read_project(root), env)

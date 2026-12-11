@@ -301,8 +301,8 @@ def run_deep_preflight(exec_source: Path, pipeline_name: str, env: str) -> Dict[
         f"""
         import json, sys
         sys.path.insert(0, {str(exec_source)!r})
-        from ducta.core.preflight import validate_pipeline
-        from ducta.setting.project.context import load_project_context
+        from ducta import validate_pipeline
+        from ducta import load_project_context
         _, ctx = load_project_context(env={env!r}, chdir=True)
         r = validate_pipeline(ctx, {pipeline_name!r})
         print({_DEEP_PREFLIGHT_MARKER!r} + json.dumps(
@@ -339,8 +339,8 @@ def run_stream_plan(exec_source: Path, pipeline_name: str, env: str) -> Dict[str
         f"""
         import json, sys
         sys.path.insert(0, {str(exec_source)!r})
-        from ducta.setting.project.context import load_project_context
-        from ducta.stream.plan import plan_pipeline
+        from ducta import load_project_context
+        from ducta import plan_pipeline
         _, ctx = load_project_context(env={env!r}, chdir=True)
         plan = plan_pipeline(ctx, {pipeline_name!r})
         print({_STREAM_PLAN_MARKER!r} + json.dumps(plan.to_dict(), default=str))

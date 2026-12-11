@@ -26,8 +26,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterator, List, Optional
 
-from ducta.gate.gateway.database import Connector, DatabaseSpec, check_spec
-from ducta.gate.gateway.source_errors import LandError
+from ducta import Connector, DatabaseSpec, LandError, check_spec
 
 from ducta_server.connect.land.values import describe, rows_of
 

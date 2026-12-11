@@ -17,7 +17,7 @@ fastapi = pytest.importorskip(
     "fastapi", reason="standalone certificate tests require the api extra"
 )
 
-from ducta.core.certificate import RunCertificate  # noqa: E402
+from ducta import RunCertificate  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 

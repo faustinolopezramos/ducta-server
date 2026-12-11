@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from ducta.redaction import find_secrets, redact_code
+from ducta import find_secrets, redact_code
 
 from ducta_server.ai import secrets
 from ducta_server.ai.builder import apply_draft, assemble, fix

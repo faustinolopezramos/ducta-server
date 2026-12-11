@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import ducta
 import pytest
-from ducta.core import errors as core
+from ducta import engine_errors as core
 
 from ducta_server.ai.errors import AIProviderError
 from ducta_server.connect.errors import ConnectError, status_of

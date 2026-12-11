@@ -46,7 +46,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ducta.redaction import redact
+from ducta import redact
 
 L0, L1, L2 = "L0", "L1", "L2"
 
@@ -141,7 +141,7 @@ def event_from_execution(
 
 def diagnosis_of(root: Path, event: RunEvent) -> Dict[str, Any]:
     """Ducta's diagnosis of a failed run (no model), with its text masked."""
-    from ducta.redaction import redact_config
+    from ducta import redact_config
 
     from ducta_server.engine.audit import latest_successful
     from ducta_server.runs.diagnosis import diagnose
@@ -168,7 +168,7 @@ def write_modes(
     root: Path, env: str, pipeline: str, nodes: Optional[List[str]] = None
 ) -> Dict[str, str]:
     """How each output of *pipeline* (of *nodes*, when given) is written in *env*."""
-    from ducta.setting.project.loader import apply_environment, read_project
+    from ducta import apply_environment, read_project
 
     resolved = apply_environment(read_project(root), env)
     catalog = resolved.get("catalog") or {}
@@ -203,7 +203,7 @@ def rerun_nodes(root: Path, env: str, pipeline: str, nodes: List[str]) -> List[s
     Empty when *nodes* is: the whole pipeline. Otherwise the nodes are named
     even when they are all of them, so a re-run never starts upstream pipelines.
     """
-    from ducta.setting.project.loader import apply_environment, read_project
+    from ducta import apply_environment, read_project
 
     if not nodes:
         return []
@@ -253,7 +253,7 @@ def appended(root: Path, env: str, pipeline: str, nodes: List[str]) -> List[str]
 
 
 def upstream_of(root: Path, pipeline: str) -> List[str]:
-    from ducta.setting.project.loader import read_project
+    from ducta import read_project
 
     spec = (read_project(root, expand=False).pipelines or {}).get(pipeline) or {}
     return [str(p) for p in spec.get("depends_on") or []]

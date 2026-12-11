@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 #: Public name → (module, attribute; None for the module itself).
 _LAZY: Dict[str, Tuple[str, Optional[str]]] = {
-    "engine_errors": ("ducta.core.errors", None),
+    "engine_errors": ("ducta", "engine_errors"),
     "load_project_context": ("ducta_server.projects.context", "load_project_context"),
     "normalize_execution_context_paths": (
         "ducta_server.projects.context",
@@ -40,38 +40,38 @@ _LAZY: Dict[str, Tuple[str, Optional[str]]] = {
     ),
     "select_execution_cwd": ("ducta_server.projects.context", "select_execution_cwd"),
     "ducta_command": ("ducta_server.engine.cli_command", "ducta_command"),
-    "pin_served_models": ("ducta.core.scratch", "pin_served_models"),
-    "prepare_reproduction": ("ducta.core.scratch", "prepare_reproduction"),
-    "redirect_writes": ("ducta.core.scratch", "redirect_writes"),
-    "reproduction_window": ("ducta.core.scratch", "reproduction_window"),
-    "SweepError": ("ducta.core.sweep", "SweepError"),
-    "expand_sweep": ("ducta.core.sweep", "expand_sweep"),
-    "new_sweep_id": ("ducta.core.sweep", "new_sweep_id"),
-    "execution_id_var": ("ducta.core.execution_context", "execution_id_var"),
-    "node_id_var": ("ducta.core.execution_context", "node_id_var"),
-    "get_context_value": ("ducta.core.context_utils", "get_context_value"),
-    "RETRAIN_ATTR": ("ducta.core.ledger", "RETRAIN_ATTR"),
-    "RUN_ID_ATTR": ("ducta.core.ledger", "RUN_ID_ATTR"),
-    "NODE_STATUS_RE": ("ducta.core.execution.node_status", "NODE_STATUS_RE"),
-    "CoreSettings": ("ducta.core.settings", "CoreSettings"),
-    "get_storage_backend": ("ducta.core.storage", "get_storage_backend"),
-    "QualityReporter": ("ducta.check.engine", "QualityReporter"),
-    "SanityPhaseRunner": ("ducta.check.engine", "SanityPhaseRunner"),
-    "ValidationPhaseRunner": ("ducta.check.engine", "ValidationPhaseRunner"),
-    "QualityService": ("ducta.check.service", "QualityService"),
-    "QualityChecksFailed": ("ducta.check.core", "QualityChecksFailed"),
-    "get_reporter": ("ducta.reporting", "get_reporter"),
-    "set_reporter": ("ducta.reporting", "set_reporter"),
-    "ConsoleReporter": ("ducta.console.ux.reporter", "ConsoleReporter"),
-    "RichLoggerManager": ("ducta.console.ux.rich_logger", "RichLoggerManager"),
-    "print_execution_header": ("ducta.console.ux.rich_logger", "print_execution_header"),
-    "print_process_separator": ("ducta.console.ux.rich_logger", "print_process_separator"),
-    "ExitCode": ("ducta.console.core", "ExitCode"),
-    "LoggerManager": ("ducta.console.core", "LoggerManager"),
-    "PipelineType": ("ducta.stream.constants", "PipelineType"),
-    "detect_stack": ("ducta.runtime_check", "detect"),
-    "stack_problems": ("ducta.runtime_check", "problems"),
-    "reserve_env": ("ducta.reserved_env", "reserve"),
+    "pin_served_models": ("ducta", "pin_served_models"),
+    "prepare_reproduction": ("ducta", "prepare_reproduction"),
+    "redirect_writes": ("ducta", "redirect_writes"),
+    "reproduction_window": ("ducta", "reproduction_window"),
+    "SweepError": ("ducta", "SweepError"),
+    "expand_sweep": ("ducta", "expand_sweep"),
+    "new_sweep_id": ("ducta", "new_sweep_id"),
+    "execution_id_var": ("ducta", "execution_id_var"),
+    "node_id_var": ("ducta", "node_id_var"),
+    "get_context_value": ("ducta", "get_context_value"),
+    "RETRAIN_ATTR": ("ducta", "RETRAIN_ATTR"),
+    "RUN_ID_ATTR": ("ducta", "RUN_ID_ATTR"),
+    "NODE_STATUS_RE": ("ducta", "NODE_STATUS_RE"),
+    "CoreSettings": ("ducta", "CoreSettings"),
+    "get_storage_backend": ("ducta", "get_storage_backend"),
+    "QualityReporter": ("ducta", "QualityReporter"),
+    "SanityPhaseRunner": ("ducta", "SanityPhaseRunner"),
+    "ValidationPhaseRunner": ("ducta", "ValidationPhaseRunner"),
+    "QualityService": ("ducta", "QualityService"),
+    "QualityChecksFailed": ("ducta", "QualityChecksFailed"),
+    "get_reporter": ("ducta", "get_reporter"),
+    "set_reporter": ("ducta", "set_reporter"),
+    "ConsoleReporter": ("ducta", "ConsoleReporter"),
+    "RichLoggerManager": ("ducta", "RichLoggerManager"),
+    "print_execution_header": ("ducta", "print_execution_header"),
+    "print_process_separator": ("ducta", "print_process_separator"),
+    "ExitCode": ("ducta", "ExitCode"),
+    "LoggerManager": ("ducta", "LoggerManager"),
+    "PipelineType": ("ducta", "PipelineType"),
+    "detect_stack": ("ducta", "detect_stack"),
+    "stack_problems": ("ducta", "stack_problems"),
+    "reserve_env": ("ducta", "reserve_env"),
 }
 
 __all__ = [
@@ -115,35 +115,41 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:  # what a type checker sees; at run time, :func:`__getattr__`
-    from ducta.check.core import QualityChecksFailed
-    from ducta.check.engine import QualityReporter, SanityPhaseRunner, ValidationPhaseRunner
-    from ducta.check.service import QualityService
-    from ducta.console.core import ExitCode, LoggerManager
-    from ducta.console.ux.reporter import ConsoleReporter
-    from ducta.console.ux.rich_logger import (
+    from ducta import (
+        NODE_STATUS_RE,
+        RETRAIN_ATTR,
+        RUN_ID_ATTR,
+        ConsoleReporter,
+        CoreSettings,
+        ExitCode,
+        LoggerManager,
+        PipelineType,
+        QualityChecksFailed,
+        QualityReporter,
+        QualityService,
         RichLoggerManager,
-        print_execution_header,
-        print_process_separator,
-    )
-    from ducta.core import errors as engine_errors
-    from ducta.core.context_utils import get_context_value
-    from ducta.core.execution.node_status import NODE_STATUS_RE
-    from ducta.core.execution_context import execution_id_var, node_id_var
-    from ducta.core.ledger import RETRAIN_ATTR, RUN_ID_ATTR
-    from ducta.core.scratch import (
+        SanityPhaseRunner,
+        SweepError,
+        ValidationPhaseRunner,
+        detect_stack,
+        engine_errors,
+        execution_id_var,
+        expand_sweep,
+        get_context_value,
+        get_reporter,
+        get_storage_backend,
+        new_sweep_id,
+        node_id_var,
         pin_served_models,
         prepare_reproduction,
+        print_execution_header,
+        print_process_separator,
         redirect_writes,
         reproduction_window,
+        reserve_env,
+        set_reporter,
+        stack_problems,
     )
-    from ducta.core.settings import CoreSettings
-    from ducta.core.storage import get_storage_backend
-    from ducta.core.sweep import SweepError, expand_sweep, new_sweep_id
-    from ducta.reporting import get_reporter, set_reporter
-    from ducta.reserved_env import reserve as reserve_env
-    from ducta.runtime_check import detect as detect_stack
-    from ducta.runtime_check import problems as stack_problems
-    from ducta.stream.constants import PipelineType
 
     from ducta_server.engine.cli_command import ducta_command
     from ducta_server.projects.context import (

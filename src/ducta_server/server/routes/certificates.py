@@ -23,7 +23,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ducta.core.certificate import (
+from ducta import (
     diff_certificates,
     iter_certificate_dirs,
     load_certificate,

@@ -68,8 +68,7 @@ def test_a_batch_intent_is_written_as_before(project):
 
 def test_hybrid_by_composition_orders_the_stream_after_the_table(stream_project):
     """A batch intent writes the table; a streaming intent looks it up: Ducta orders them."""
-    from ducta.setting.dependency_inference import merge_pipeline_depends_on
-    from ducta.setting.project.context import load_project_context
+    from ducta import load_project_context, merge_pipeline_depends_on
 
     root = stream_project
     text = STREAM_INTENT.replace("silver.crm.customers", "silver.sales_copy").replace(

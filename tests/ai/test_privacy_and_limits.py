@@ -13,7 +13,8 @@ from types import SimpleNamespace
 
 import ducta
 import pytest
-from ducta.redaction import find_secrets, is_secret_name, redact_code, redact_config
+from ducta import find_secrets, redact_code, redact_config
+from ducta.redaction import is_secret_name
 
 from ducta_server.ai import secrets
 from ducta_server.ai.builder import apply_draft, fix, revise

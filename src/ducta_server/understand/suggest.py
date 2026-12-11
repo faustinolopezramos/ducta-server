@@ -23,7 +23,7 @@ AI suggestions for the semantic model: proposals for people to review, never def
 What the model receives (ADR 0003 §2): dataset and column names, types, roles and
 profile **statistics** (counts, missing values, ranges of non-personal numbers), the
 relationships discovery found, the catalog's descriptions, and the names of what is
-already defined — all through ``ducta.redaction``. It never receives rows, any value of
+already defined — all through Ducta's redaction (``ducta.redact_text``). It never receives rows, any value of
 a personal-data column, or credentials. The few most frequent values of a non-personal
 **category** column (at most 20 distinct values) are included, because a metric's
 filter is written with them ("estado = devuelto").
@@ -80,7 +80,7 @@ not_in is_null not_null."""
 
 
 def _clip(value: Any) -> str:
-    from ducta.redaction import redact_text
+    from ducta import redact_text
 
     text = str(redact_text(str(value)))
     return text if len(text) <= _MAX_VALUE_CHARS else text[: _MAX_VALUE_CHARS - 1] + "…"
@@ -94,7 +94,7 @@ def facts(
     objects: Sequence[Mapping[str, Any]],
 ) -> Dict[str, Any]:
     """What the model is allowed to see, as one JSON-ready object."""
-    from ducta.redaction import redact_text
+    from ducta import redact_text
 
     from ducta_server.understand.dictionary import _attr
     from ducta_server.understand.semantic import approved_pii

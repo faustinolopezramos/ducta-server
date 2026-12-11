@@ -40,7 +40,7 @@ def project_policy(root: Path) -> Any:
     Only that block is read, so a project that does not validate — the one a fix
     is for — still has its say. A block that cannot be read allows nothing.
     """
-    from ducta.setting.project.loader import project_file
+    from ducta import project_file
     from pydantic import ValidationError
 
     from ducta_server.engine.edit import project_files as pf
@@ -65,7 +65,7 @@ def project_policy(root: Path) -> Any:
 
 def require_allowed(root: Path, config: AIConfig) -> None:
     """Raise unless the project lets *config*'s model receive it."""
-    from ducta.setting.project.loader import project_file
+    from ducta import project_file
 
     policy = project_policy(root)
     name = project_file(Path(root)).name

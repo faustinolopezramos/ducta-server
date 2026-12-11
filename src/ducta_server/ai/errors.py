@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
 
 from __future__ import annotations
 
-from ducta.core.errors import DuctaError
+from ducta import DuctaError
 
 
 class AIError(DuctaError):

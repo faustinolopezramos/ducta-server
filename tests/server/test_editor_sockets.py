@@ -27,7 +27,7 @@ from ducta_server.server.services.language_server import frame  # noqa: E402
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     monkeypatch.chdir(tmp_path)
     root = tmp_path / "proj"

@@ -75,7 +75,7 @@ def _store(project_root: Path) -> Any:
 
 def pandas_formats() -> List[str]:
     """The dataset formats Ducta's pandas engine reads."""
-    from ducta.gate.pandas_io import READERS
+    from ducta import READERS
 
     return sorted(READERS)
 
@@ -141,7 +141,7 @@ def advise_engine(project_root: Path) -> Dict[str, Any]:
 
 def set_engine(project_root: Path, engine: str) -> Dict[str, Any]:
     """Write ``settings.engine`` (validated, comments kept); returns the new advice."""
-    from ducta.gate.factories import ENGINES
+    from ducta import ENGINES
 
     if engine not in ENGINES:
         raise ValueError(f"Unknown engine '{engine}': use {' or '.join(ENGINES)}")

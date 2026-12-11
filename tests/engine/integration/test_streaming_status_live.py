@@ -11,9 +11,7 @@ from ducta_server.server.services.streaming_status import streaming_status
 
 @pytest.fixture
 def engine(spark, tmp_path, monkeypatch):
-    from ducta.console.templates import TemplateGenerator, TemplateType
-    from ducta.core.executors import PipelineExecutor
-    from ducta.setting.project.loader import load_project_v2
+    from ducta import PipelineExecutor, TemplateGenerator, TemplateType, load_project_v2
 
     root = tmp_path / "sb"
     TemplateGenerator(root).generate_project(TemplateType.STREAMING_BASIC, "sb")

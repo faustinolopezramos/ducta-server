@@ -126,7 +126,7 @@ def test_columns_and_grain_become_ducta_checks(project: Path):
 
 
 def test_the_pipeline_yaml_is_one_node_that_validates(project: Path):
-    from ducta.setting.project.validation import validate_project
+    from ducta import validate_project
 
     intent, _, _ = load_intent(project, "daily_store_sales")
     files = render(project, intent)
@@ -234,7 +234,7 @@ def test_a_pipeline_no_intent_compiled_is_left_alone(project: Path):
 
 
 def test_stale_code_is_refused_in_prod_and_warned_about_in_dev(project: Path):
-    from ducta.core.errors import ConfigurationError
+    from ducta import ConfigurationError
 
     write_code(project, GOOD_CODE)
     _lock(project)

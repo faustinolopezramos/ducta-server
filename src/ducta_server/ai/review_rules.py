@@ -32,7 +32,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from ducta.redaction import find_secrets, redact_code
+from ducta import find_secrets, redact_code
 
 SEVERITIES = ("high", "medium", "low")
 AREAS = ("code", "config", "performance", "quality", "security")

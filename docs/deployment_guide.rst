@@ -48,8 +48,9 @@ Model 1: Shared Central Cloud Server
 In this model, Ducta runs as a central service inside an enterprise virtual network (VPC/VNet). Team members connect through their web browsers to review pipelines, inspect DAGs, run jobs, and review execution certificates.
 
 This repository's ``Dockerfile`` builds the server image (``--target server``: the
-web app and the API, plus Ducta's CLI) with ``docker build --build-context
-ducta=../ducta``; Ducta's own repository builds the CLI-only image for schedulers
+web app and the API, plus Ducta's CLI) with ``docker build --target server .``; it
+installs Ducta from PyPI (until Ducta 0.4 is published, from a wheel in
+``docker/wheels/``). Ducta's own repository builds the CLI-only image for schedulers
 and CI. The example below builds a server image from PyPI instead, with cloud
 connectors added.
 

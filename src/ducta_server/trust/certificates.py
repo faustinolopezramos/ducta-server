@@ -24,14 +24,14 @@ import json
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
-from ducta.core.certificate import candidate_runs_dirs as shared_candidate_runs_dirs
-from ducta.core.certificate import (
+from ducta import (
+    CoreSettings,
     find_certificate_dir,
     iter_certificate_dirs,
     load_certificate,
     search_environments,
 )
-from ducta.core.settings import CoreSettings
+from ducta import candidate_runs_dirs as shared_candidate_runs_dirs
 from loguru import logger
 
 from ducta_server.projects.context import (
@@ -59,7 +59,7 @@ def _env_context(project_dir: Path, env: str) -> Optional[Tuple[Any, Path]]:
 
 def env_stream_journal_dir(project_dir: Path, env: str) -> Optional[Path]:
     """Where a streaming run in *env* journals itself (ducta.stream.journal), or None."""
-    from ducta.stream.journal import journal_base
+    from ducta import journal_base
 
     loaded = _env_context(project_dir, env)
     if loaded is None:
@@ -134,7 +134,7 @@ def mirrored_certificate(project_dir: Path, run_id: str) -> Optional[Dict[str, A
     StorageBackend, when it belongs to this project — or None.
     """
     try:
-        from ducta.core.storage import get_storage_backend
+        from ducta import get_storage_backend
 
         raw = get_storage_backend().get_object(f"certificates/{run_id}/certificate.json")
         data: Dict[str, Any] = json.loads(raw.decode("utf-8"))

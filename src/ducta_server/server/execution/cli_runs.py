@@ -109,7 +109,7 @@ def _read_dir(env: Optional[str], runs_dir: Path) -> List[Dict[str, Any]]:
         cached = _runs_cache.get(key)
         if cached and cached[0] == signature:
             return cached[1]
-    from ducta.core.certificate import iter_certificate_dirs, load_certificate
+    from ducta import iter_certificate_dirs, load_certificate
 
     rows: List[Dict[str, Any]] = []
     for run_id, run_dir in iter_certificate_dirs(runs_dir):

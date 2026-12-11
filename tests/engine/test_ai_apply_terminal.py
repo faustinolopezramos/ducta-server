@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from ducta.console.core import ExitCode
+from ducta import ExitCode
 
 
 class TestAiApplyWithoutATerminal:

@@ -51,7 +51,7 @@ def test_sentinel_never_acts_in_a_protected_environment():
 
 
 def test_ducta_keeps_the_sections_and_the_validation_reports_their_problems(tmp_path):
-    from ducta.setting.project.loader import validate_project
+    from ducta import validate_project
 
     root = tmp_path / "p"
     (root / "pipelines").mkdir(parents=True)

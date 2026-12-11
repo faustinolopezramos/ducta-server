@@ -90,7 +90,7 @@ def test_mask_pii_keeps_each_values_kind_so_tests_still_run():
 
 
 def test_deleting_prod_quality_reports_takes_the_write_permission(project):
-    from ducta.check.engine import ValidationPhaseRunner
+    from ducta import ValidationPhaseRunner
 
     from ducta_server.projects.context import normalize_execution_context_paths
     from ducta_server.server.workspace.manager import WorkspaceManager

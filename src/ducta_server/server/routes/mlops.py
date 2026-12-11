@@ -131,11 +131,7 @@ def _compiled_project(
 
         project_root = WorkspaceManager(source_path).for_project(project).root
     try:
-        from ducta.setting.project.loader import (
-            compile_project,
-            find_project_root,
-            validate_project,
-        )
+        from ducta import compile_project, find_project_root, validate_project
 
         root = find_project_root(project_root)
         if root is not None:
@@ -267,7 +263,7 @@ class MLOpsScope:
         Looks where the certificate routes look, so a run table and the Certificates
         view never disagree about the same run.
         """
-        from ducta.core.certificate import resolve_signing_key_from_dir, verify_certificate_data
+        from ducta import resolve_signing_key_from_dir, verify_certificate_data
 
         from ducta_server.engine.audit import load_run_certificate
         from ducta_server.server.workspace.manager import WorkspaceManager

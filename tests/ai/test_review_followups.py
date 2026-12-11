@@ -7,7 +7,7 @@ import json
 import os
 
 import pytest
-from ducta.redaction import redact
+from ducta import redact
 
 from ducta_server.ai import store
 from ducta_server.ai.config import AIConfig, save_config

@@ -61,7 +61,7 @@ def protected_environments(project_root: Optional[Path]) -> List[str]:
     own: List[str] = list(DEFAULT_PROTECTED)
     if project_root is not None:
         try:
-            from ducta.setting.project.loader import validate_project
+            from ducta import validate_project
 
             project = validate_project(Path(project_root)).project
             own = list(project.governance.protected_environments)
@@ -86,7 +86,7 @@ def with_floor(own: List[str]) -> List[str]:
 def canonical_environment(env: str) -> str:
     """*env* as the configuration reads it: lower case, aliases mapped (``PROD``,
     ``Production`` → ``prod``)."""
-    from ducta.setting.environments import normalize_environment
+    from ducta import normalize_environment
 
     return normalize_environment(str(env)) or str(env).strip().lower()
 
@@ -94,7 +94,7 @@ def canonical_environment(env: str) -> str:
 def _names(env: str) -> set[str]:
     """The environment blocks the configuration applies to *env*: its own and, for
     ``sandbox_<dev>``, ``sandbox``'s."""
-    from ducta.setting.environments import get_base_environment
+    from ducta import get_base_environment
 
     name = canonical_environment(env)
     return {name, get_base_environment(name)}

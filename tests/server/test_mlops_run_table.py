@@ -7,9 +7,9 @@ import pickle
 from pathlib import Path
 
 import pytest
-from ducta.core.certificate import RunCertificate, write_certificate
-from ducta.mlrun.experiment_tracking import ExperimentTracker, RunStatus
-from ducta.mlrun.storage import LocalStorageBackend
+from ducta import ExperimentRunStatus as RunStatus
+from ducta import ExperimentTracker, LocalStorageBackend, RunCertificate
+from ducta.core.certificate import write_certificate
 from fastapi.testclient import TestClient
 
 from ducta_server.server.dependencies import get_current_user
@@ -30,7 +30,7 @@ def _client() -> TestClient:
 
 @pytest.fixture
 def project(tmp_path, monkeypatch) -> Path:
-    from ducta.console.templates import TemplateGenerator, TemplateType
+    from ducta import TemplateGenerator, TemplateType
 
     monkeypatch.chdir(tmp_path)  # the server's source confinement base
     root = tmp_path / "proj"

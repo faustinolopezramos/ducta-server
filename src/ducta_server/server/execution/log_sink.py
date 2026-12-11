@@ -23,7 +23,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from ducta.redaction import redact_text
+from ducta import redact_text
 
 from ducta_server.engine.run import NODE_STATUS_RE
 from ducta_server.server.execution.context import execution_id_var, node_id_var

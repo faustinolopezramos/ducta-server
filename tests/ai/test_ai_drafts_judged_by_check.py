@@ -53,8 +53,7 @@ def test_a_project_without_problems_still_has_nothing_to_fix(tmp_path):
 
 
 def test_the_hyperparams_file_is_read_from_the_project_not_the_working_dir(tmp_path, monkeypatch):
-    from ducta.core.preflight import validate_all_pipelines
-    from ducta.setting.project.context import load_project_context
+    from ducta import load_project_context, validate_all_pipelines
 
     root = _project(tmp_path)
     (root / "hyperparams.yaml").write_text(

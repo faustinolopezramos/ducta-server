@@ -162,8 +162,7 @@ def load_project_context(path: Path, env: str) -> Any:
     load it: never importing Python from configuration (``allow_python_config=False``),
     and stamped with the workspace it belongs to (see :func:`stamp_context`).
     """
-    from ducta.setting.project.loader import find_project_root, load_project_v2
-    from ducta.setting.workspace import normalize_workspace_path
+    from ducta import find_project_root, load_project_v2, normalize_workspace_path
 
     from ducta_server.projects.store.errors import ValidationError, WorkspaceNotFoundError
 
@@ -178,7 +177,7 @@ def load_project_context(path: Path, env: str) -> Any:
         (found for found in map(find_project_root, candidates) if found is not None), None
     )
     if project_root is None:
-        from ducta.setting.project.reader import other_format
+        from ducta import other_format
 
         target = candidates[0]
         raise ValidationError(

@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 import pyarrow.parquet as pq
 import pytest
-from ducta.gate.gateway.source_errors import LandError
+from ducta import LandError
 
 from ducta_server.connect.land import files
 

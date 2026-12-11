@@ -108,7 +108,7 @@ def _quality_scope(root: Path, draft: "Draft") -> "Scope":
 
 
 def _docs_scope(root: Path, draft: "Draft") -> "Scope":
-    from ducta.setting.project.loader import read_project
+    from ducta import read_project
 
     from ducta_server.ai.context import is_yaml_file
     from ducta_server.ai.proposals import docs_scope

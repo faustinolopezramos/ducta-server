@@ -34,7 +34,7 @@ from pathlib import Path, PurePosixPath
 from typing import FrozenSet, List, Optional, Set
 
 import yaml  # type: ignore[import-untyped]
-from ducta.setting.project.loader import PIPELINES_DIR
+from ducta import PIPELINES_DIR
 
 from ducta_server.ai.context import SKIP_DIRS
 from ducta_server.ai.loop import NEW, REWRITE, ParsedAnswer, Scope

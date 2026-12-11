@@ -1,5 +1,0 @@
-# Internal Ducta modules ducta_server still imports (ADR 0001, point 8).
-# Generated 2026-11-27 when the AI layer and the server moved out of Ducta, when it
-# listed 64. Emptied 2026-11-30: ducta_server reaches Ducta through its public API, the
-# top-level `ducta` and `ducta_server.engine` (edit, compile, run, audit).
-# This list may only shrink: see tests/test_ducta_boundary.py.

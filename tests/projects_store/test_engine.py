@@ -36,7 +36,7 @@ def test_small_local_files_call_for_pandas(tmp_path):
 
 
 def test_the_formats_are_the_pandas_engines_own():
-    from ducta.gate.pandas_io import READERS
+    from ducta import READERS
 
     assert engine.pandas_formats() == sorted(READERS)
 

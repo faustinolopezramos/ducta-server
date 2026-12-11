@@ -17,7 +17,7 @@ LOCAL = AIConfig(provider="ollama", model="m", base_url="http://localhost:11434/
 
 
 def _project(tmp_path: Path, fmt: str) -> Path:
-    from ducta.console.template import TemplateCommand
+    from ducta import TemplateCommand
 
     root = tmp_path / "projects" / "shop"
     with contextlib.redirect_stdout(io.StringIO()):
@@ -46,7 +46,7 @@ def _set_ai(root: Path, fmt: str, **values: bool) -> None:
 
 @pytest.mark.parametrize("fmt", ["toml", "json"])
 def test_the_ai_policy_is_read_from_a_toml_or_json_project(tmp_path, fmt):
-    from ducta.setting.project.loader import load_project_v2
+    from ducta import load_project_v2
 
     from ducta_server.ai.policy import project_policy, require_allowed
 

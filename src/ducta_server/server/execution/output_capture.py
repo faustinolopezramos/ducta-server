@@ -196,7 +196,7 @@ class ProcessOutputCapture:
 
 def append_output_line(manager: Any, execution_id: str, line: str) -> None:
     """Add one line a run printed to its log (this process's output, or a run's own)."""
-    from ducta.redaction import redact_text
+    from ducta import redact_text
 
     clean = strip_ansi(line)
     if (

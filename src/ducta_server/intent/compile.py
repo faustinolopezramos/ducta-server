@@ -208,7 +208,7 @@ def first_message(root: Path, intent: Intent, intent_text: str, rel: str, note: 
 
 def feedback(result: VerifyResult) -> List[str]:
     """What the model is told about a failed proof. Real data never leaves as rows."""
-    from ducta.redaction import redact_text
+    from ducta import redact_text
 
     lines: List[str] = [f"Static check: {e}" for e in result.static_errors]
     for ex in result.examples:

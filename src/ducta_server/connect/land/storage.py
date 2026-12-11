@@ -41,7 +41,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Dict, Iterator, List, Optional
 
-from ducta.gate.gateway.source_errors import LandError, SourceUnreachable
+from ducta import LandError, SourceUnreachable
 
 from ducta_server.connect.land.values import describe, rows_of
 
@@ -108,7 +108,7 @@ def check_storage(spec: StorageSpec, workspace: Path) -> StorageSpec:
     if spec.endpoint:
         from urllib.parse import urlparse
 
-        from ducta.gate.gateway.netguard import UnsafeHost, check_host
+        from ducta import UnsafeHost, check_host
 
         host = urlparse(
             spec.endpoint if "://" in spec.endpoint else f"https://{spec.endpoint}"

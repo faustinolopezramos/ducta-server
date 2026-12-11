@@ -418,7 +418,7 @@ class Existing:
 
     @classmethod
     def of(cls, root: Path, ctx: Any) -> "Existing":
-        from ducta.setting.project.loader import read_project
+        from ducta import read_project
 
         formats: Dict[str, str] = {}
         try:

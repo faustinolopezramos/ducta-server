@@ -35,7 +35,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from ducta.gate.gateway.source_errors import FileNotReadable, LandError
+from ducta import FileNotReadable, LandError
 
 from ducta_server.connect.land.values import describe, rows_of, unique_names
 

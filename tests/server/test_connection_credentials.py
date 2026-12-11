@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from ducta.setting.connections import IngestionService
+from ducta import IngestionService
 from fastapi.testclient import TestClient
 
 from ducta_server.server.dependencies import get_current_user

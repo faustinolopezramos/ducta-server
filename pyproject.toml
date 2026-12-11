@@ -40,11 +40,10 @@ exclude = [
 
 [tool.poetry.dependencies]
 python = ">=3.11,<3.15"
-# The pipeline engine, pinned to one minor release (ADR 0001, point 8): ducta_server
-# imports some of its internals (tests/ducta_internal_imports.txt), which a Ducta patch
-# release keeps as they are, so a patch (a security fix) installs without a new
-# ducta_server. While both are developed side by side, install Ducta first in editable mode
-# (pip install -e ../ducta): it satisfies this pin, and pip leaves it as it is.
+# The pipeline engine, a dependency like any other, from PyPI. ducta_server imports it only
+# through its public API, `import ducta` (stable within a minor release;
+# tests/test_ducta_boundary.py), so any patch release of this minor (a security
+# fix) installs without a new ducta_server. ducta_server/ducta_check.py checks it at start.
 ducta = { version = "~0.4.0", extras = ["steps", "ingest", "signing"] }  # the engine: pandas steps, ingestion, Ed25519
 pydantic-settings = "^2.7.0"               # the server's settings (NoDecode: comma-separated env lists)
 pyarrow = [                                # Parquet written by CONNECT imports and node tests

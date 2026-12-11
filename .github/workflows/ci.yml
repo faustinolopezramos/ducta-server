@@ -61,12 +61,17 @@ jobs:
           distribution: temurin
           java-version: "17"
       # Ducta first: it satisfies ducta_server's exact pin, so pip does not look for it.
-      - name: Install Ducta, then ducta_server
+      # Ducta as users get it: a wheel, installed like a PyPI release (never editable, never
+      # importable from ../ducta). Once Ducta 0.4 is on PyPI this step is only
+      # `pip install -e .`, which brings it.
+      - name: Install Ducta (a wheel), then ducta_server
         working-directory: ducta_server
         run: |
-          python -m pip install --upgrade pip
-          pip install "../ducta[spark,mlops,delta]"
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir ../ducta-dist ../ducta
+          pip install "$(ls ../ducta-dist/ducta-*.whl)[spark,mlops,delta]"
           pip install -e . pytest pytest-cov "mypy>=1.8,<2" "ruff>=0.4,<0.5" types-PyYAML types-toml
+          python -c "from ducta_server.ducta_check import check_ducta; print('Ducta', check_ducta())"
       - name: Ruff lint
         working-directory: ducta_server
         run: ruff check src tests scripts

@@ -245,7 +245,7 @@ def file_problems(root: Any, drafts: Optional[dict] = None) -> List[Any]:
     (project-relative path → text) applied: ``ducta.setting.problems.Problem`` objects."""
     from pathlib import Path
 
-    from ducta.setting.project.loader import project_file
+    from ducta import project_file
 
     from ducta_server.engine.edit import Problem
     from ducta_server.engine.edit import project_files as pf

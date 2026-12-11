@@ -1,0 +1,45 @@
+# Ducta internals that ducta_server's *tests* still reach (never its code: src/ imports
+# Ducta through its public API, `import ducta`, only). One per line, "<module>.<name>";
+# tests/test_ducta_boundary.py fails on an import not listed here, and on a line no
+# test uses any more: the list only shrinks.
+
+# Building fixtures: a project scaffolded with Ducta's own CLI, a check, a certificate,
+# a model registry error raised the way Ducta raises it.
+ducta.console.cli.UnifiedCLI
+ducta.check.checks.structural.NullRateCheck
+ducta.core.certificate
+ducta.core.certificate.write_certificate
+ducta.core.results.PipelineRunResult
+ducta.mlrun.exceptions.ModelNotFoundError
+ducta.mlrun.exceptions.PromotionGateError
+ducta.mlrun.exceptions.StorageBackendError
+ducta.runtime_check.Stack
+ducta.setting.project.schema.RetrainSpec
+ducta.setting.project.schema.duration_seconds
+ducta.stream.journal
+ducta.stream.journal.StreamRunJournal
+ducta.stream.journal.load_run
+ducta.stream.journal.recent_trigger_ms
+ducta.gate.input.sample
+
+# The server's runs as Ducta's workers see them: what a child process, a breakpoint
+# and a stream report back to the server.
+ducta.core.execution.coordinator.ParallelCoordinator
+ducta.core.node_worker.OUTCOME_FAILED
+ducta.core.node_worker.build_node_payload
+ducta.core.node_worker.run_node_in_process
+ducta.core.worker_bootstrap.bootstrap_worker_context
+ducta.core.worker_bootstrap.capture_run_overrides
+ducta.stream.pipeline_manager.StreamingPipelineManager
+
+# The same answer as Ducta's CLI: the server and `ducta` must agree.
+ducta.console.commands.certify_cmds._candidate_runs_dirs
+ducta.console.commands.config_cmds._governance_summary
+ducta.core.certificate._started_by
+ducta.setting.governance.known_columns
+ducta.redaction.is_secret_name
+
+# The network guard, checked the way Ducta resolves an address.
+ducta.gate.gateway.connector.JDBCConnector
+ducta.gate.gateway.netguard.PRIVATE_NETWORKS_ENV
+ducta.gate.gateway.netguard.reaches_metadata

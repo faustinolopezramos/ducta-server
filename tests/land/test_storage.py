@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pyarrow.parquet as pq
 import pytest
-from ducta.gate.gateway.source_errors import LandError
+from ducta import LandError
 
 from ducta_server.connect.land.storage import StorageConnector, StorageSpec, check_storage
 from ducta_server.connect.land.tables import table_to_parquet

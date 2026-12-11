@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 
 import pytest
-from ducta.gate.gateway.source_errors import SourceUnreachable as ConnectionFailed
+from ducta import SourceUnreachable as ConnectionFailed
 
 from ducta_server.connect.database import DatabaseConnector as Connector
 from ducta_server.connect.database import DatabaseSpec
