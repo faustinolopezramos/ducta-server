@@ -24,8 +24,8 @@ From source, with Ducta checked out next to this repository:
 
 ```bash
 git clone https://github.com/faustinolopezramos/ducta.git
-# get this repository next to it, then:
-cd ducta-server
+# get this repository next to it (CI checks it out as ducta_server/), then:
+cd ducta_server
 pip install -e "../ducta[spark,mlops]"    # first: the engine and the Spark it runs on
 pip install -e .
 (cd ui && npm ci && npm run build)        # the web app, served by the server

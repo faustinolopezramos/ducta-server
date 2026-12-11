@@ -1,7 +1,7 @@
 # Changelog
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html). ducta_ai is pre-alpha.
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). ducta-server is pre-alpha.
 
 ## [0.4.0] - Unreleased
 
@@ -10,14 +10,14 @@ Renamed: `ducta-ai` is `ducta-server` again, now a project of its own. The modul
 `ducta-server` 0.3.1. `DUCTA_AI_*` variables, `~/.ducta/ai.toml` and stored keys keep
 their names. The entries below use the old name.
 
-Upgrade notes: what left Ducta lives here now: `ducta-ai intent` and `ducta-ai compile
---stub|--verify` (were `ducta …`), the project store (`ducta_ai.projects`), the query
-service and previews (`ducta_ai.data`), certification and freshness (`ducta_ai.trust`),
-landing and source browsing (`ducta_ai.connect`). Intents are checked before the runs
+Upgrade notes: what left Ducta lives here now: `ducta-server intent` and `ducta-server compile
+--stub|--verify` (were `ducta …`), the project store (`ducta_server.projects`), the query
+service and previews (`ducta_server.data`), certification and freshness (`ducta_server.trust`),
+landing and source browsing (`ducta_server.connect`). Intents are checked before the runs
 this platform launches.
 
-ducta-ai's first version: its own numbering starts here. The former `ducta-server`
-package no longer exists; its code is part of ducta-ai.
+The first version as a project of its own (briefly named ducta-ai): the code of the
+former `ducta-server` 0.3 package is part of it.
 
 ### Added
 
