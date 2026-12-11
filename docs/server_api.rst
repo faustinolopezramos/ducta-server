@@ -3,19 +3,19 @@ Ducta Server & API
 
 Ducta's web server provides a RESTful interface for managing projects, executing pipelines, and monitoring your data platform through a visual dashboard.
 
-It is part of the ``ducta-ai`` package, which installs ``ducta`` (the engine that
+It is part of the ``ducta-server`` package, which installs ``ducta`` (the engine that
 runs the pipelines) with it; add the engine's extras as usual:
 
 .. code-block:: bash
 
-   pip install ducta-ai "ducta[spark]"
+   pip install ducta-server "ducta[spark]"
 
 Features
 --------
 
 - **REST API**: Programmatic control over your Ducta workspace.
 - **Visual Dashboard**: A React-based UI for monitoring pipeline health and execution history.
-- **Persistence**: execution history in SQLite or PostgreSQL, configured via the ``DATABASE_URL`` environment variable (e.g. ``sqlite+aiosqlite:///./data/ducta.db`` or ``postgresql+asyncpg://user:pass@host:5432/ducta``). ``ducta-ai server start`` and ``ducta-ai ui`` default to SQLite at ``~/.ducta/executions.db`` when ``DATABASE_URL`` is not set; ``DATABASE_URL=""`` (set, but empty) keeps history in memory. The app run directly (``uvicorn ducta_ai.server.main:app``) is in-memory unless ``DATABASE_URL`` is set.
+- **Persistence**: execution history in SQLite or PostgreSQL, configured via the ``DATABASE_URL`` environment variable (e.g. ``sqlite+aiosqlite:///./data/ducta.db`` or ``postgresql+asyncpg://user:pass@host:5432/ducta``). ``ducta-server server start`` and ``ducta-server ui`` default to SQLite at ``~/.ducta/executions.db`` when ``DATABASE_URL`` is not set; ``DATABASE_URL=""`` (set, but empty) keeps history in memory. The app run directly (``uvicorn ducta_server.server.main:app``) is in-memory unless ``DATABASE_URL`` is set.
 - **Interactive Docs**: Built-in Swagger/OpenAPI documentation.
 - **Authentication**: JWT-based security for enterprise environments.
 
@@ -24,14 +24,14 @@ Starting the Server
 
 .. code-block:: bash
 
-   ducta-ai server start --port 8000
-   ducta-ai ui --port 8000          # the same
+   ducta-server server start --port 8000
+   ducta-server ui --port 8000          # the same
 
 Both start the same server: the API and the web app, on one port. They open a
 browser unless ``--no-browser`` is given. ``ducta ui`` and ``ducta server`` (Ducta's
-own CLI) only say to install ducta-ai and exit with code 5.
+own CLI) only say to install ducta-server and exit with code 5.
 
-**Common Options** (``ducta-ai server start`` and ``ducta-ai ui`` accept the same options):
+**Common Options** (``ducta-server server start`` and ``ducta-server ui`` accept the same options):
 
 - ``--port``: Port to bind (default: 8000). No short flag.
 - ``--host``: Host to bind (default: 127.0.0.1).
@@ -146,7 +146,7 @@ Key API resources:
 Projects and configuration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The API reads and writes the same files the CLI runs (:doc:`configuration`). A
+The API reads and writes the same files the CLI runs (`Ducta's configuration guide <https://ducta.readthedocs.io/en/stable/configuration.html>`_). A
 workspace is either one project (``ducta.yaml`` at its root) or a directory
 whose ``projects/<id>/`` sub-directories are projects. A project's description,
 variables and timestamps live in its ``ducta.yaml`` (``description`` and
@@ -292,7 +292,7 @@ Secure Startup Checklist
 
 The API ships with **safe local-first defaults**: it binds to ``127.0.0.1``,
 authentication is disabled, and execution history goes to a local SQLite file
-(in memory when the app is run directly, without ``ducta-ai server start``/``ducta-ai ui``). These defaults make local development frictionless but are **not**
+(in memory when the app is run directly, without ``ducta-server server start``/``ducta-server ui``). These defaults make local development frictionless but are **not**
 appropriate once the service is reachable by anyone else.
 
 When exposing the API beyond ``localhost``, set ``ENVIRONMENT=production`` — this
@@ -375,7 +375,7 @@ warnings — and work through this checklist:
        ``/api/auth/login`` in the reverse proxy.
    * - ``DATABASE_URL``
      - PostgreSQL DSN
-     - Persists executions, logs, and users. Unset, ``ducta-ai server start``/``ducta-ai ui``
+     - Persists executions, logs, and users. Unset, ``ducta-server server start``/``ducta-server ui``
        use SQLite at ``~/.ducta/executions.db``; empty means in-memory — state is
        lost on restart. Use ``postgresql+asyncpg://...`` for anything shared or
        long-lived.
@@ -434,7 +434,7 @@ Other server settings, with their defaults:
      - Commits returned by the Git history endpoints.
    * - ``LOG_LEVEL`` / ``LOG_FORMAT``
      - ``INFO`` / ``auto``
-     - The server's own log. ``auto`` writes text on a terminal (``ducta-ai ui``) and
+     - The server's own log. ``auto`` writes text on a terminal (``ducta-server ui``) and
        JSON when the output is piped or collected (containers); ``json`` or ``text``
        force one.
    * - ``DUCTA_PUBLIC_URL``

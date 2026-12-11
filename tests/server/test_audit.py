@@ -14,7 +14,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
-from ducta_ai.server.middleware.audit import maybe_write_audit
+from ducta_server.server.middleware.audit import maybe_write_audit
 
 
 def _request(method="POST", path="/api/projects/x", current_user=None, json_body=None):
@@ -43,7 +43,7 @@ class TestMaybeWriteAuditSuccessfulRequest:
         req = _request(current_user=user)
         resp = _response(200)
 
-        with patch("ducta_ai.server.utils.audit.write_audit_entry") as mock_write:
+        with patch("ducta_server.server.utils.audit.write_audit_entry") as mock_write:
             asyncio.run(maybe_write_audit(req, resp, _settings(), "req-1"))
 
         mock_write.assert_called_once()
@@ -62,7 +62,7 @@ class TestMaybeWriteAuditFailedLogin:
         )
         resp = _response(401)
 
-        with patch("ducta_ai.server.utils.audit.write_audit_entry") as mock_write:
+        with patch("ducta_server.server.utils.audit.write_audit_entry") as mock_write:
             asyncio.run(maybe_write_audit(req, resp, _settings(), "req-2"))
 
         mock_write.assert_called_once()
@@ -79,7 +79,7 @@ class TestMaybeWriteAuditRejectedRequest:
         req = _request(method="DELETE", path="/api/projects/x")
         resp = _response(403)
 
-        with patch("ducta_ai.server.utils.audit.write_audit_entry") as mock_write:
+        with patch("ducta_server.server.utils.audit.write_audit_entry") as mock_write:
             asyncio.run(maybe_write_audit(req, resp, _settings(), "req-3"))
 
         mock_write.assert_called_once()
@@ -92,7 +92,7 @@ class TestMaybeWriteAuditRejectedRequest:
         req = _request(method="POST", path="/api/health-ish")
         resp = _response(200)
 
-        with patch("ducta_ai.server.utils.audit.write_audit_entry") as mock_write:
+        with patch("ducta_server.server.utils.audit.write_audit_entry") as mock_write:
             asyncio.run(maybe_write_audit(req, resp, _settings(), "req-4"))
 
         mock_write.assert_not_called()
@@ -102,7 +102,7 @@ class TestMaybeWriteAuditRejectedRequest:
         req = _request(current_user=user)
         resp = _response(200)
 
-        with patch("ducta_ai.server.utils.audit.write_audit_entry") as mock_write:
+        with patch("ducta_server.server.utils.audit.write_audit_entry") as mock_write:
             asyncio.run(maybe_write_audit(req, resp, _settings(auth_enabled=False), "req-5"))
 
         mock_write.assert_not_called()

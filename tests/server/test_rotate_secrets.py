@@ -1,4 +1,4 @@
-"""``ducta-ai server rotate-secrets``: database credentials move to a new key."""
+"""``ducta-server server rotate-secrets``: database credentials move to a new key."""
 
 from __future__ import annotations
 
@@ -8,14 +8,14 @@ import sqlite3
 import pytest
 from cryptography.fernet import Fernet
 
-from ducta_ai.cli import main as cli_main
-from ducta_ai.connect import secrets
-from ducta_ai.connect.errors import SecretsUnavailable
-from ducta_ai.server.config import get_settings
-from ducta_ai.server.db import engine as db_engine
-from ducta_ai.server.db import session as db_session
-from ducta_ai.server.db.migrate import run_migrations
-from ducta_ai.server.db.stores.source_store import SourceStore
+from ducta_server.cli import main as cli_main
+from ducta_server.connect import secrets
+from ducta_server.connect.errors import SecretsUnavailable
+from ducta_server.server.config import get_settings
+from ducta_server.server.db import engine as db_engine
+from ducta_server.server.db import session as db_session
+from ducta_server.server.db.migrate import run_migrations
+from ducta_server.server.db.stores.source_store import SourceStore
 
 
 def test_several_keys_encrypt_with_the_first_and_read_with_any(monkeypatch):
@@ -38,7 +38,7 @@ def database(tmp_path, monkeypatch):
     get_settings.cache_clear()
     for module, name in ((db_engine, "_engine"), (db_session, "_session_factory")):
         monkeypatch.setattr(module, name, None, raising=False)
-    monkeypatch.setattr("ducta_ai.server.db.migrate._migrations_run", False, raising=False)
+    monkeypatch.setattr("ducta_server.server.db.migrate._migrations_run", False, raising=False)
     yield path
     get_settings.cache_clear()
 

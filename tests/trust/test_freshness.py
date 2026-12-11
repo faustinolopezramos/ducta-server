@@ -10,8 +10,8 @@ from pathlib import Path
 
 import ducta
 
-from ducta_ai.trust.certification import certify_run
-from ducta_ai.trust.freshness import dataset_freshness
+from ducta_server.trust.certification import certify_run
+from ducta_server.trust.freshness import dataset_freshness
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 

@@ -1,6 +1,6 @@
 """Guards on what the AI layer reads and accepts.
 
-The 2026-10-20 review of ``ducta_ai.ai`` and the skill: an extension cannot rebind what
+The 2026-10-20 review of ``ducta_server.ai`` and the skill: an extension cannot rebind what
 a module already has; a credential is seen inside a connection string, a key or a token;
 a broken connection is an ``AIError``; ``new`` and ``fix`` code gets the review an
 extension's gets; the scanners stay linear on long text.
@@ -15,17 +15,17 @@ from pathlib import Path
 import ducta
 import pytest
 
-from ducta_ai.ai.agents.architect.blueprint import PipelineSpec
-from ducta_ai.ai.agents.architect.build import module_problems
-from ducta_ai.ai.config import AIConfig
-from ducta_ai.ai.errors import AIConfigError
-from ducta_ai.ai.explain import _code_around
+from ducta_server.ai.agents.architect.blueprint import PipelineSpec
+from ducta_server.ai.agents.architect.build import module_problems
+from ducta_server.ai.config import AIConfig
+from ducta_server.ai.errors import AIConfigError
+from ducta_server.ai.explain import _code_around
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 
 def test_architect_refuses_a_required_keyword_only_parameter():
-    from ducta_ai.ai.agents.architect.blueprint import NodeSpec
+    from ducta_server.ai.agents.architect.blueprint import NodeSpec
 
     pipe = PipelineSpec(
         name="silver.x",

@@ -15,17 +15,17 @@ import ducta
 import pytest
 from ducta.redaction import find_secrets, is_secret_name, redact_code, redact_config
 
-from ducta_ai.ai import secrets
-from ducta_ai.ai.builder import apply_draft, fix, revise
-from ducta_ai.ai.config import AIConfig, build_config, load_config
-from ducta_ai.ai.context import build_context
-from ducta_ai.ai.drafts import Draft, load_draft, save_draft, text_sha
-from ducta_ai.ai.errors import AIConfigError, AIConflictError, AIEnvironmentError, AIError
-from ducta_ai.ai.explain import explanation_message
-from ducta_ai.ai.loop import message_budget
-from ducta_ai.ai.providers import AnthropicProvider, ChatMessage
-from ducta_ai.ai.review import _render
-from ducta_ai.ai.review_rules import ReviewFacts, code_findings
+from ducta_server.ai import secrets
+from ducta_server.ai.builder import apply_draft, fix, revise
+from ducta_server.ai.config import AIConfig, build_config, load_config
+from ducta_server.ai.context import build_context
+from ducta_server.ai.drafts import Draft, load_draft, save_draft, text_sha
+from ducta_server.ai.errors import AIConfigError, AIConflictError, AIEnvironmentError, AIError
+from ducta_server.ai.explain import explanation_message
+from ducta_server.ai.loop import message_budget
+from ducta_server.ai.providers import AnthropicProvider, ChatMessage
+from ducta_server.ai.review import _render
+from ducta_server.ai.review_rules import ReviewFacts, code_findings
 from tests.ai.new_draft import generate
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -174,8 +174,8 @@ def test_a_review_masks_the_nodes_settings():
 
 
 def test_why_a_dataset_was_not_measured_is_masked(tmp_path, monkeypatch):
-    from ducta_ai.ai.proposals import quality_facts
-    from ducta_ai.data import dataset_preview
+    from ducta_server.ai.proposals import quality_facts
+    from ducta_server.data import dataset_preview
 
     root = tmp_path / "sales"
     shutil.copytree(SKILL / "assets" / "examples" / "sales", root)

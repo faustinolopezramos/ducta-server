@@ -8,9 +8,9 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from ducta_ai.server.models.execution import BulkCancelRequest
-from ducta_ai.server.models.workspace import WriteFileRequest
-from ducta_ai.server.routes.nodes import NodeCodeUpdateRequest
+from ducta_server.server.models.execution import BulkCancelRequest
+from ducta_server.server.models.workspace import WriteFileRequest
+from ducta_server.server.routes.nodes import NodeCodeUpdateRequest
 
 
 class TestWriteFileRequestContentLimit:

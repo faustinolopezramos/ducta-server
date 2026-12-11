@@ -14,8 +14,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from ducta_ai.ai import review as rv
-from ducta_ai.ai.review import check_finding, load_review, review_facts, review_node, save_review
+from ducta_server.ai import review as rv
+from ducta_server.ai.review import (
+    check_finding,
+    load_review,
+    review_facts,
+    review_node,
+    save_review,
+)
 
 sys.path.insert(0, str(Path(__file__).parent))
 from test_builder import FakeProvider, _project  # noqa: E402
@@ -200,8 +206,8 @@ def test_a_review_changes_nothing_and_is_kept(tmp_path):
 # ── the command ──────────────────────────────────────────────────────────────
 
 
-def test_ducta_ai_review_without_a_model_and_failing_on_high(tmp_path, capsys):
-    from ducta_ai.cli.commands.ai_cmds import AICommands
+def test_ducta_server_review_without_a_model_and_failing_on_high(tmp_path, capsys):
+    from ducta_server.cli.commands.ai_cmds import AICommands
 
     root = _node(
         tmp_path,

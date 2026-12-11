@@ -63,7 +63,7 @@ export const useSourceSelection = () => {
     }
 
     {
-      // Ask the server whether it was launched with `ducta-ai ui` from a project directory.
+      // Ask the server whether it was launched with `ducta-server ui` from a project directory.
       // The server sets DUCTA_WORKSPACE when auto-detecting or receiving --source.
       fetch('/api/workspace/auto-detect')
         .then((res) => (res.ok ? res.json() : null))

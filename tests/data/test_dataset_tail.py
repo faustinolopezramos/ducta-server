@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from ducta_ai.data.dataset_preview import MAX_CELL_CHARS, PreviewUnavailable, tail_rows
+from ducta_server.data.dataset_preview import MAX_CELL_CHARS, PreviewUnavailable, tail_rows
 
 
 def _parquet(path: Path, rows: list[dict], *, age: float = 0.0, groups: int | None = None) -> Path:
@@ -126,7 +126,7 @@ def test_unavailable_reasons(tmp_path):
 
 
 def test_an_unchanged_sink_is_answered_again_without_reading_rows(tmp_path, monkeypatch):
-    from ducta_ai.data import dataset_preview
+    from ducta_server.data import dataset_preview
 
     out = tmp_path / "cached"
     _parquet(out / "part-0.parquet", [{"id": 1}, {"id": 2}], age=30)
@@ -145,7 +145,7 @@ def test_an_unchanged_sink_is_answered_again_without_reading_rows(tmp_path, monk
 
 
 def test_footers_are_counted_once_and_over_several_reads_past_the_budget(tmp_path, monkeypatch):
-    from ducta_ai.data import dataset_preview
+    from ducta_server.data import dataset_preview
 
     monkeypatch.setattr(dataset_preview, "_FOOTER_BUDGET", 2)
     out = tmp_path / "many"

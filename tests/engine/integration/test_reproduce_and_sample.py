@@ -52,7 +52,7 @@ def test_a_sample_run_reads_what_it_wrote_not_the_real_datasets(project, tmp_pat
         "import argparse\n"
         "from ducta.console import execution\n"
         "from ducta.console.commands.config_cmds import _init_config_manager\n"
-        "from ducta_ai.server.execution.runner import redirect_to_scratch\n"
+        "from ducta_server.server.execution.runner import redirect_to_scratch\n"
         "from ducta.core import PipelineExecutor\n"
         "cm = _init_config_manager(argparse.Namespace(base_path='.', env='base'))\n"
         "ctx = execution.ContextInitializer(cm).initialize('base')\n"

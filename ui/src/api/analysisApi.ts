@@ -1,7 +1,7 @@
 /**
  * Horizon 2 (ADR 0008): data products published from certified runs, dashboards whose
  * tiles keep the last certified answer, reports and insights
- * (`ducta_ai.server.routes.analysis`).
+ * (`ducta_server.server.routes.analysis`).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { executionClient } from "./client";

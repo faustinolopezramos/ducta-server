@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 from unittest.mock import MagicMock, patch
 
-from ducta_ai.server.launcher import launch_ui
+from ducta_server.server.launcher import launch_ui
 
 
 class TestLaunchUiRespectsExplicitDatabaseUrlOptOut:

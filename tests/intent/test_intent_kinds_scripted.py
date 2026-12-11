@@ -16,7 +16,7 @@ from tests.intent.intent_kinds_support import (
 
 @pytest.mark.spark
 def test_a_stream_is_compiled_with_a_scripted_model(stream_project):
-    from ducta_ai.intent.compile import compile_intent
+    from ducta_server.intent.compile import compile_intent
     from tests.ai.test_builder import FakeProvider
 
     bad = f"```python file=pipelines/events_clean.py\n{AGGREGATING_STREAM}```"
@@ -73,7 +73,7 @@ def category_features(source_data, **kwargs):
 def test_the_new_eval_cases_are_solvable(tmp_path, case_id, answer):
     import shutil
 
-    from ducta_ai.ai.evals import make_template, run_case, select
+    from ducta_server.ai.evals import make_template, run_case, select
     from tests.ai.test_builder import FakeProvider
 
     (case,) = select([case_id])

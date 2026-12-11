@@ -11,15 +11,15 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.dependencies import (
+from ducta_server.server.dependencies import (
     get_current_user,
     get_execution_manager,
     get_optional_source_path,
 )
-from ducta_ai.server.exceptions import ExecutionNotFoundError
-from ducta_ai.server.main import create_app
-from ducta_ai.server.models.auth import User
-from ducta_ai.server.models.execution import ExecutionResponse, ExecutionStatus
+from ducta_server.server.exceptions import ExecutionNotFoundError
+from ducta_server.server.main import create_app
+from ducta_server.server.models.auth import User
+from ducta_server.server.models.execution import ExecutionResponse, ExecutionStatus
 
 
 def _user(role: str) -> User:

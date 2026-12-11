@@ -35,7 +35,7 @@ SPEC = {"run": "train", "when": ["prediction_drift"]}
 
 
 def test_the_api_records_the_retrain_on_the_execution():
-    from ducta_ai.server.execution.runner import _link_certificate
+    from ducta_server.server.execution.runner import _link_certificate
 
     attached: Dict[str, Any] = {}
     manager = SimpleNamespace(

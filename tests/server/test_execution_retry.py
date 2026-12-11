@@ -12,8 +12,8 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from ducta_ai.server.execution.manager import ExecutionManager
-from ducta_ai.server.models.execution import ExecutionResponse, ExecutionStatus
+from ducta_server.server.execution.manager import ExecutionManager
+from ducta_server.server.models.execution import ExecutionResponse, ExecutionStatus
 
 _ASKED = dict(
     node_names=["clean", "aggregate"],

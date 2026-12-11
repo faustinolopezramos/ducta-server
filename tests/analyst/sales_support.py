@@ -10,7 +10,7 @@ from typing import Any, Dict, List
 import pandas as pd
 import pytest
 
-from ducta_ai.analyst import answering, vocabulary
+from ducta_server.analyst import answering, vocabulary
 
 TODAY = date(2026, 11, 15)
 

@@ -10,17 +10,17 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from ducta_ai.ai import secrets
-from ducta_ai.ai.config import build_config, load_config, save_config
-from ducta_ai.ai.errors import AIError
-from ducta_ai.ai.providers import (
+from ducta_server.ai import secrets
+from ducta_server.ai.config import build_config, load_config, save_config
+from ducta_server.ai.errors import AIError
+from ducta_server.ai.providers import (
     AnthropicProvider,
     ChatMessage,
     OllamaProvider,
     OpenAICompatibleProvider,
     make_provider,
 )
-from ducta_ai.ai.secrets import mask, require_key, resolve_key
+from ducta_server.ai.secrets import mask, require_key, resolve_key
 
 # ── config ───────────────────────────────────────────────────────────────────
 
@@ -51,7 +51,7 @@ def test_environment_overrides_the_file(tmp_path):
 
 
 def test_no_config_says_how_to_make_one(tmp_path):
-    with pytest.raises(AIError, match="ducta-ai setup"):
+    with pytest.raises(AIError, match="ducta-server setup"):
         load_config(tmp_path / "missing.toml", env={})
 
 
@@ -92,7 +92,7 @@ def test_the_keychain_is_next(monkeypatch):
 
 
 def test_a_remote_provider_without_a_key_says_how_to_add_one(no_keychain):
-    with pytest.raises(AIError, match="ducta-ai login"):
+    with pytest.raises(AIError, match="ducta-server login"):
         require_key(build_config("anthropic"), env={})
     # A local model needs none.
     assert require_key(build_config("ollama", model="m"), env={}) is None

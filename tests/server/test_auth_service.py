@@ -1,12 +1,12 @@
-"""Unit tests for ducta_ai.server.auth.service.AuthService (bcrypt + JWT)."""
+"""Unit tests for ducta_server.server.auth.service.AuthService (bcrypt + JWT)."""
 
 from __future__ import annotations
 
 import jwt
 import pytest
 
-from ducta_ai.server.auth.service import AuthService
-from ducta_ai.server.exceptions import ExpiredTokenError, InvalidTokenError
+from ducta_server.server.auth.service import AuthService
+from ducta_server.server.exceptions import ExpiredTokenError, InvalidTokenError
 
 SECRET = "unit-test-secret-key"
 

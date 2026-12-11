@@ -12,7 +12,7 @@ This tutorial shows how to wrap your Ducta project in a REST API using FastAPI. 
 A Basic Pipeline API
 --------------------
 
-Ducta's web server (part of the ``ducta-ai`` package, imported as ``ducta_ai.server``) is a built-in API that you can use or extend. If you want to build your own custom integration, you can use its ``ExecutionManager`` and ``WorkspaceManager``.
+Ducta's web server (part of the ``ducta-server`` package, imported as ``ducta_server.server``) is a built-in API that you can use or extend. If you want to build your own custom integration, you can use its ``ExecutionManager`` and ``WorkspaceManager``.
 
 **Project Setup**
 
@@ -20,7 +20,7 @@ Ducta's web server (part of the ``ducta-ai`` package, imported as ``ducta_ai.ser
 
     .. code-block:: bash
 
-       pip install ducta-ai
+       pip install ducta-server
 
 2.  Save the following code as ``api_demo.py``.
 
@@ -31,9 +31,9 @@ Ducta's web server (part of the ``ducta-ai`` package, imported as ``ducta_ai.ser
    import asyncio
    from pathlib import Path
    from fastapi import FastAPI, HTTPException, Depends
-   from ducta_ai.server.execution.manager import ExecutionManager
-   from ducta_ai.server.workspace.manager import WorkspaceManager
-   from ducta_ai.server.models.execution import ExecuteRequest
+   from ducta_server.server.execution.manager import ExecutionManager
+   from ducta_server.server.workspace.manager import WorkspaceManager
+   from ducta_server.server.models.execution import ExecuteRequest
 
    app = FastAPI(title="Custom Ducta API")
 

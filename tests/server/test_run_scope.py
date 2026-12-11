@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.server.services.run_scope import downstream_of, resolve_scope, upstream_of
+from ducta_server.server.services.run_scope import downstream_of, resolve_scope, upstream_of
 
 NODES = {
     "a": {"output": ["x"]},

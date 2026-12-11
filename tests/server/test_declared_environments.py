@@ -3,8 +3,8 @@ declare: they run with the base configuration, which nothing used to say."""
 
 from __future__ import annotations
 
-from ducta_ai.server.repositories.project_repository import ProjectRepository
-from ducta_ai.server.workspace.manager import WorkspaceManager
+from ducta_server.server.repositories.project_repository import ProjectRepository
+from ducta_server.server.workspace.manager import WorkspaceManager
 
 
 def test_declared_environments_are_base_plus_the_projects_own(tmp_path):

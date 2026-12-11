@@ -14,19 +14,19 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from ducta_ai.ai import proposals
-from ducta_ai.ai.builder import revise
-from ducta_ai.ai.context import node_function
-from ducta_ai.ai.drafts import load_draft, save_draft
-from ducta_ai.ai.errors import AIConfigError
-from ducta_ai.ai.explain import (
+from ducta_server.ai import proposals
+from ducta_server.ai.builder import revise
+from ducta_server.ai.context import node_function
+from ducta_server.ai.drafts import load_draft, save_draft
+from ducta_server.ai.errors import AIConfigError
+from ducta_server.ai.explain import (
     explain_failure,
     explanation_message,
     load_explanation,
     save_explanation,
 )
-from ducta_ai.ai.proposals import QualityFacts, propose_docs, propose_quality, quality_assembler
-from ducta_ai.ai.yaml_edit import edit_yaml, mapping
+from ducta_server.ai.proposals import QualityFacts, propose_docs, propose_quality, quality_assembler
+from ducta_server.ai.yaml_edit import edit_yaml, mapping
 
 sys.path.insert(0, str(Path(__file__).parent))
 from test_builder import FakeProvider, _project  # noqa: E402
@@ -155,9 +155,11 @@ def test_quality_facts_measure_the_output_without_sending_values(tmp_path, monke
     root = _project(tmp_path)
     frame = pd.DataFrame({"order_id": [1, 2, 3], "name": ["Ada", "Bob", "Cy"]})
     monkeypatch.setattr(
-        "ducta_ai.data.dataset_preview.dataset_location", lambda *a, **k: ("x", "parquet")
+        "ducta_server.data.dataset_preview.dataset_location", lambda *a, **k: ("x", "parquet")
     )
-    monkeypatch.setattr("ducta_ai.data.dataset_preview.read_frame", lambda *a, **k: (frame, [], 3))
+    monkeypatch.setattr(
+        "ducta_server.data.dataset_preview.read_frame", lambda *a, **k: (frame, [], 3)
+    )
     facts = proposals.quality_facts(root, "etl", "etl.clean")
     assert facts.dataset == "clean" and facts.rows == 3
     rendered = facts.render()
@@ -176,7 +178,7 @@ def test_the_assembler_refuses_the_current_block(tmp_path):
         "nodes:\n  etl.clean:\n    run: src.m:clean\n    inputs: {orders: raw}\n"
         "    outputs: [clean]\n    quality:\n      empty_dataset: true\n"
     )
-    from ducta_ai.ai.loop import parse_answer
+    from ducta_server.ai.loop import parse_answer
 
     out = quality_assembler(root, _facts(root))(parse_answer(_answer("empty_dataset: true\n")))
     assert out.rejected and "current block" in out.rejected[0]
@@ -236,7 +238,7 @@ def test_docs_refuse_what_was_not_asked_for(tmp_path):
 def test_a_documented_project_has_nothing_to_propose(tmp_path):
     root = _documentable(tmp_path)
     draft = propose_docs(root, FakeProvider(DOCS))
-    from ducta_ai.ai.builder import apply_draft
+    from ducta_server.ai.builder import apply_draft
 
     apply_draft(root, draft)
     with pytest.raises(AIConfigError, match="already has a description"):
@@ -298,8 +300,8 @@ def test_an_explanation_is_kept_per_run(tmp_path):
     assert load_explanation(root, "other") is None
 
 
-def test_ducta_ai_explain_reads_the_error_and_changes_nothing(tmp_path, monkeypatch, capsys):
-    from ducta_ai.cli.commands.ai_cmds import AICommands
+def test_ducta_server_explain_reads_the_error_and_changes_nothing(tmp_path, monkeypatch, capsys):
+    from ducta_server.cli.commands.ai_cmds import AICommands
 
     root = _project(tmp_path)
     error = tmp_path / "err.txt"
@@ -307,9 +309,9 @@ def test_ducta_ai_explain_reads_the_error_and_changes_nothing(tmp_path, monkeypa
         f"Traceback:\n  File \"{root}/src/m.py\", line 2, in clean\nKeyError: 'region'\n"
     )
     provider = FakeProvider("**What happened** the column region is missing")
-    monkeypatch.setattr("ducta_ai.ai.providers.make_provider", lambda config: provider)
+    monkeypatch.setattr("ducta_server.ai.providers.make_provider", lambda config: provider)
     monkeypatch.setattr(
-        "ducta_ai.ai.config.load_config",
+        "ducta_server.ai.config.load_config",
         lambda: SimpleNamespace(
             require_model=lambda: "fake", is_local=True, model="fake", endpoint="local"
         ),
@@ -330,7 +332,7 @@ def test_ducta_ai_explain_reads_the_error_and_changes_nothing(tmp_path, monkeypa
 
 
 def test_a_project_under_a_folder_named_ducta_still_has_its_frames(tmp_path):
-    from ducta_ai.runs.diagnosis import first_user_frame
+    from ducta_server.runs.diagnosis import first_user_frame
 
     root = tmp_path / "ducta" / "projects" / "shop"
     (root / "pipelines").mkdir(parents=True)

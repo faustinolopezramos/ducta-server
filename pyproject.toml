@@ -6,8 +6,8 @@ build-backend = "poetry.core.masonry.api"
 # Project metadata
 # ==============================================================================
 [tool.poetry]
-name = "ducta-ai"
-version = "0.1.0"
+name = "ducta-server"
+version = "0.4.0"
 description = "Build, run and certify data pipeline projects from your own sources with AI assistance, on the Ducta engine; analyse the certified results."
 authors = ["Faustino Lopez Ramos <faustinolopezramos@gmail.com>"]
 maintainers = ["Faustino Lopez Ramos <faustinolopezramos@gmail.com>"]
@@ -27,23 +27,23 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 packages = [
-    { include = "ducta_ai", from = "src" },
+    { include = "ducta_server", from = "src" },
 ]
 # The web app, built by `npm run build` in ui/ (gitignored, built in CI and Docker).
 include = [
-    { path = "src/ducta_ai/server/ui_dist", format = ["sdist", "wheel"] },
+    { path = "src/ducta_server/server/ui_dist", format = ["sdist", "wheel"] },
 ]
 exclude = [
-    "src/ducta_ai/**/__pycache__",
+    "src/ducta_server/**/__pycache__",
     "**/.DS_Store",
 ]
 
 [tool.poetry.dependencies]
 python = ">=3.11,<3.15"
-# The pipeline engine, pinned to one minor release (ADR 0001, point 8): ducta_ai
+# The pipeline engine, pinned to one minor release (ADR 0001, point 8): ducta_server
 # imports some of its internals (tests/ducta_internal_imports.txt), which a Ducta patch
 # release keeps as they are, so a patch (a security fix) installs without a new
-# ducta_ai. While both are developed side by side, install Ducta first in editable mode
+# ducta_server. While both are developed side by side, install Ducta first in editable mode
 # (pip install -e ../ducta): it satisfies this pin, and pip leaves it as it is.
 ducta = { version = "~0.4.0", extras = ["steps", "ingest", "signing"] }  # the engine: pandas steps, ingestion, Ed25519
 pydantic-settings = "^2.7.0"               # the server's settings (NoDecode: comma-separated env lists)
@@ -51,7 +51,7 @@ pyarrow = [                                # Parquet written by CONNECT imports 
     { version = ">=23.0.1,<26.0.0", python = "<3.13" },
     { version = ">=23.0.1,<27.0.0", python = ">=3.13" },
 ]
-# Imported by ducta_ai's own code, so declared here rather than left to Ducta's
+# Imported by ducta_server's own code, so declared here rather than left to Ducta's
 # dependencies (same ranges as Ducta's, so both resolve together).
 # sqlglot parses every analyst query for the safe-query allowlist (ADR 0002): the
 # validator is tested against this major version, so it is pinned to it.
@@ -68,7 +68,7 @@ anthropic = ">=1.13.0,<3.0.0"
 keyring = ">=25.0.0"
 "ruamel.yaml" = ">=0.18,<0.20"
 
-# --- Server (was the `ducta-server` distribution) ---
+# --- Server ---
 fastapi = ">=0.104.0,<1.0.0"
 msgpack = "^1.0.0"
 uvicorn = { version = ">=0.23.0,<1.0.0", extras = ["standard"] }
@@ -122,7 +122,7 @@ xlwt = "^1.3.0"       # tests write an .xls fixture
 # Console entry point
 # ==============================================================================
 [tool.poetry.scripts]
-ducta-ai = "ducta_ai.cli:main"
+ducta-server = "ducta_server.cli:main"
 
 # ==============================================================================
 # Tooling (same settings as Ducta)
@@ -132,9 +132,9 @@ testpaths = ["tests"]
 addopts = "-ra --import-mode=importlib --strict-markers"
 pythonpath = ["src", "."]
 filterwarnings = [
-    "error::DeprecationWarning:ducta_ai",
-    "error::PendingDeprecationWarning:ducta_ai",
-    "error::FutureWarning:ducta_ai",
+    "error::DeprecationWarning:ducta_server",
+    "error::PendingDeprecationWarning:ducta_server",
+    "error::FutureWarning:ducta_server",
 ]
 markers = [
     "postgres: tests against a real PostgreSQL server (skipped when none is available)",
@@ -143,7 +143,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["ducta_ai"]
+source = ["ducta_server"]
 branch = true
 patch = ["subprocess"]
 parallel = true
@@ -188,7 +188,7 @@ ignore = [
 "tests/**" = ["F401", "F811"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["ducta_ai"]
+known-first-party = ["ducta_server"]
 known-third-party = ["ducta"]
 
 [tool.ruff.format]

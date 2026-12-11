@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
 
-# The ducta_ai image: the web app, its API and the AI tools, plus Ducta (the engine
+# The ducta_server image: the web app, its API and the AI tools, plus Ducta (the engine
 # and its CLI) underneath. Ducta is a separate repository, passed in as a named
 # build context so neither repository copies the other:
 #
-#   docker build --build-context ducta=../ducta --target server -t ducta-ai:latest .
+#   docker build --build-context ducta=../ducta --target server -t ducta-server:latest .
 #
 # (docker compose does the same through `additional_contexts`.)
 
@@ -13,7 +13,7 @@ ARG CONDA_IMAGE=anaconda/miniconda:26.9.4
 
 # ==============================================================================
 # Stage: ui-build — compile the React/Vite web app to static files. `npm run build`
-# writes them into the Python package (src/ducta_ai/server/ui_dist), which the wheel
+# writes them into the Python package (src/ducta_server/server/ui_dist), which the wheel
 # ships and the server serves: UI and API on one port. Node lives only here.
 # ==============================================================================
 FROM node:20-slim AS ui-build
@@ -38,7 +38,7 @@ RUN apt-get update -qq && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # ==============================================================================
-# Stage: wheels — Ducta's wheel (from the `ducta` build context) and ducta_ai's,
+# Stage: wheels — Ducta's wheel (from the `ducta` build context) and ducta_server's,
 # with the web app inside.
 # ==============================================================================
 FROM pybuild AS wheels
@@ -50,11 +50,11 @@ RUN pip install build
 WORKDIR /build
 COPY --from=ducta pyproject.toml poetry.lock README.md LICENSE ./ducta/
 COPY --from=ducta src ./ducta/src
-COPY pyproject.toml README.md LICENSE NOTICE ./ducta_ai/
-COPY src ./ducta_ai/src
-COPY --from=ui-build /build/src/ducta_ai/server/ui_dist ./ducta_ai/src/ducta_ai/server/ui_dist
+COPY pyproject.toml README.md LICENSE NOTICE ./ducta_server/
+COPY src ./ducta_server/src
+COPY --from=ui-build /build/src/ducta_server/server/ui_dist ./ducta_server/src/ducta_server/server/ui_dist
 RUN python -m build --wheel --outdir /dist ducta \
- && python -m build --wheel --outdir /dist ducta_ai
+ && python -m build --wheel --outdir /dist ducta_server
 
 # ==============================================================================
 # Stage: env — the image's Python environment, built at the path it runs from
@@ -66,7 +66,7 @@ RUN conda create -y -n ducta -c conda-forge --override-channels python=3.12 && c
 ENV PATH=/opt/miniconda3/envs/ducta/bin:$PATH
 COPY --from=wheels /dist /dist
 RUN pip install --no-cache-dir --find-links /dist \
-      "$(ls /dist/ducta-[0-9]*.whl)[spark,mlops]" "$(ls /dist/ducta_ai-*.whl)"
+      "$(ls /dist/ducta-[0-9]*.whl)[spark,mlops]" "$(ls /dist/ducta_server-*.whl)"
 
 # ==============================================================================
 # Stage: base — the JRE and a non-root user. No build tools, no source, no Node.
@@ -91,7 +91,7 @@ WORKDIR /ducta
 RUN mkdir -p /ducta/data && chown -R ducta:ducta /ducta
 
 # ==============================================================================
-# Image: server — `ducta-ai server start`: the web app and the API on one port.
+# Image: server — `ducta-server server start`: the web app and the API on one port.
 # ==============================================================================
 FROM base AS server
 
@@ -104,7 +104,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 # --no-browser: no browser in a container; --host 0.0.0.0 so the host can reach it
 # (which then needs AUTH_ENABLED, or --allow-unauthenticated when intended).
-ENTRYPOINT ["ducta-ai", "server", "start"]
+ENTRYPOINT ["ducta-server", "server", "start"]
 CMD ["--host", "0.0.0.0", "--port", "8000", "--no-browser"]
 
 # ==============================================================================
@@ -131,13 +131,13 @@ ENV PATH=/opt/miniconda3/envs/ducta/bin:$PATH
 WORKDIR /workspace
 COPY --from=ducta pyproject.toml poetry.lock README.md LICENSE ./ducta/
 COPY --from=ducta src ./ducta/src
-COPY pyproject.toml README.md LICENSE NOTICE ./ducta_ai/
-COPY src ./ducta_ai/src
-# Ducta first, editable: it satisfies ducta_ai's pin.
+COPY pyproject.toml README.md LICENSE NOTICE ./ducta_server/
+COPY src ./ducta_server/src
+# Ducta first, editable: it satisfies ducta_server's pin.
 RUN pip install --no-cache-dir -e "./ducta[spark,mlops]" \
- && pip install --no-cache-dir -e ./ducta_ai pytest pytest-cov
+ && pip install --no-cache-dir -e ./ducta_server pytest pytest-cov
 
-WORKDIR /workspace/ducta_ai
+WORKDIR /workspace/ducta_server
 EXPOSE 8000 4040
-CMD ["uvicorn", "ducta_ai.server.main:app", "--host", "0.0.0.0", "--port", "8000", \
-     "--reload", "--reload-dir", "/workspace/ducta_ai/src", "--reload-dir", "/workspace/ducta/src"]
+CMD ["uvicorn", "ducta_server.server.main:app", "--host", "0.0.0.0", "--port", "8000", \
+     "--reload", "--reload-dir", "/workspace/ducta_server/src", "--reload-dir", "/workspace/ducta/src"]

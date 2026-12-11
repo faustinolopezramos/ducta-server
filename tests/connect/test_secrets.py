@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from ducta_ai.connect import secrets
-from ducta_ai.connect.errors import ConnectError, SecretsUnavailable
+from ducta_server.connect import secrets
+from ducta_server.connect.errors import ConnectError, SecretsUnavailable
 
 
 @pytest.fixture
@@ -40,7 +40,7 @@ def test_without_a_key_nothing_is_stored(monkeypatch):
     monkeypatch.delenv(secrets.KEY_ENV, raising=False)
     with pytest.raises(SecretsUnavailable, match=secrets.KEY_ENV):
         secrets.encrypt({"password": "x"}, allow_keychain=False)
-    monkeypatch.setattr("ducta_ai.ai.secrets.keychain_available", lambda: False)
+    monkeypatch.setattr("ducta_server.ai.secrets.keychain_available", lambda: False)
     with pytest.raises(SecretsUnavailable):
         secrets.encrypt({"password": "x"}, allow_keychain=True)
 

@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.projects.store.errors import ValidationError
-from ducta_ai.server.repositories.project_repository import ProjectRepository
+from ducta_server.projects.store.errors import ValidationError
+from ducta_server.server.repositories.project_repository import ProjectRepository
 
 
 @pytest.fixture

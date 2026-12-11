@@ -10,7 +10,7 @@ import pytest
 
 pytest.importorskip("fastapi")
 
-from ducta_ai.server.routes.ingestion import _test_response  # noqa: E402
+from ducta_server.server.routes.ingestion import _test_response  # noqa: E402
 
 
 def test_verified():
@@ -31,9 +31,9 @@ def test_untested_is_not_ok():
 def test_connections_are_read_from_the_named_project(tmp_path):
     """Connections live in each project's sources.yaml. Without ``project`` the
     routes read the workspace root, so a multi-project workspace listed none."""
-    from ducta_ai.server.repositories.project_repository import ProjectRepository
-    from ducta_ai.server.routes.ingestion import _project_manager, _service
-    from ducta_ai.server.workspace.manager import WorkspaceManager
+    from ducta_server.server.repositories.project_repository import ProjectRepository
+    from ducta_server.server.routes.ingestion import _project_manager, _service
+    from ducta_server.server.workspace.manager import WorkspaceManager
 
     (tmp_path / "projects").mkdir()
     ProjectRepository(tmp_path).create("batch", {})

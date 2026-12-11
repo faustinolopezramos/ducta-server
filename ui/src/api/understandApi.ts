@@ -1,7 +1,7 @@
 /**
  * UNDERSTAND — what a project's data contains (profiles), how its tables relate
  * (discovery), and what its numbers mean (the semantic model), as the API
- * (`ducta_ai.server.routes.understand`, ADR 0003) serves them.
+ * (`ducta_server.server.routes.understand`, ADR 0003) serves them.
  *
  * Every change of meaning is a revision: people write drafts, a model writes
  * suggestions, and only an approver makes a revision official.

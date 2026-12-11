@@ -32,7 +32,7 @@ QUESTIONS = "```yaml questions\nquestions:\n  - What should the new dataset be c
 
 
 def test_architect_questions_are_answered_once(tmp_path):
-    from ducta_ai.ai.evals import make_template, run_case, select
+    from ducta_server.ai.evals import make_template, run_case, select
 
     root = make_template(tmp_path)
     result = run_case(root, select(["architect-plan"])[0], Canned(QUESTIONS, BLUEPRINT))
@@ -40,7 +40,7 @@ def test_architect_questions_are_answered_once(tmp_path):
 
 
 def test_architect_asking_again_fails(tmp_path):
-    from ducta_ai.ai.evals import make_template, run_case, select
+    from ducta_server.ai.evals import make_template, run_case, select
 
     root = make_template(tmp_path)
     result = run_case(root, select(["architect-plan"])[0], Canned(QUESTIONS, QUESTIONS))
@@ -50,7 +50,7 @@ def test_architect_asking_again_fails(tmp_path):
 
 def test_a_revision_column_in_the_intent_counts(tmp_path):
     # `ai new` drafts an intent: the column a revision adds is in it, not in code.
-    from ducta_ai.ai.evals import make_template, run_case, select
+    from ducta_server.ai.evals import make_template, run_case, select
 
     root = make_template(tmp_path)
     result = run_case(root, select(["revise-draft"])[0], Canned(DAILY, DAILY_REVISED))

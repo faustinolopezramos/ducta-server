@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.server.workspace.manager import WorkspaceManager
+from ducta_server.server.workspace.manager import WorkspaceManager
 
 
 @pytest.fixture
@@ -96,7 +96,7 @@ class TestSecretFiles:
         assert ".env.example" in names
 
     def test_env_files_are_not_read_written_or_deleted(self, with_env):
-        from ducta_ai.server.workspace.manager import SecretFileError
+        from ducta_server.server.workspace.manager import SecretFileError
 
         for call in (
             lambda: with_env.read_file(".env"),

@@ -1,5 +1,5 @@
 """The platform's sections of ducta.yaml (alerts, sentinel, ai): Ducta keeps them and
-ignores them; ducta-ai validates them (ducta_ai.project_sections)."""
+ignores them; ducta-server validates them (ducta_server.project_sections)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from ducta_ai.project_sections import AlertRule, file_problems, sections_of
+from ducta_server.project_sections import AlertRule, file_problems, sections_of
 
 SLACK = [{"type": "slack", "webhook_env": "SLACK_WEBHOOK_URL"}]
 
@@ -73,8 +73,8 @@ def test_a_channel_needs_its_destination():
 
 
 def test_the_editor_schema_describes_the_sections_again():
-    from ducta_ai.engine.edit import json_schema
-    from ducta_ai.project_sections import with_section_schemas
+    from ducta_server.engine.edit import json_schema
+    from ducta_server.project_sections import with_section_schemas
 
     project = with_section_schemas(json_schema())["$defs"]["project"]
     assert project["properties"]["sentinel"]["$ref"].endswith("SentinelPolicy")

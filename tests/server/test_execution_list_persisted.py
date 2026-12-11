@@ -13,9 +13,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from ducta_ai.server.execution.file_log_store import FileLogStore
-from ducta_ai.server.execution.manager import ExecutionManager
-from ducta_ai.server.models.execution import ExecutionResponse, ExecutionStatus
+from ducta_server.server.execution.file_log_store import FileLogStore
+from ducta_server.server.execution.manager import ExecutionManager
+from ducta_server.server.models.execution import ExecutionResponse, ExecutionStatus
 
 NOW = datetime.now(tz=timezone.utc)
 

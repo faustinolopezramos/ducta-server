@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from ducta_ai.runs.metrics import freshness, project_metrics, sla_deadline
+from ducta_server.runs.metrics import freshness, project_metrics, sla_deadline
 
 NOW = datetime(2026, 10, 8, 12, 0, tzinfo=timezone.utc)
 

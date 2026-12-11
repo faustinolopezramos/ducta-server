@@ -10,7 +10,7 @@ import pyarrow.parquet as pq
 import pytest
 from ducta.gate.gateway.source_errors import LandError
 
-from ducta_ai.connect.land import files
+from ducta_server.connect.land import files
 
 pytest.importorskip("duckdb")
 pytest.importorskip("python_calamine")

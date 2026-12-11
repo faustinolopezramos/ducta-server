@@ -3,9 +3,7 @@
 Once a project's data is described and its metrics are approved
 ([UNDERSTAND](understand.md)), anyone with access can ask questions such as
 "¿Cuáles fueron mis cinco productos más vendidos este mes?" and get the result, a
-chart when one helps, and how it was computed. Nobody writes SQL or code. Design:
-[ADR 0002](adr/0002-ai-safety-contract.md) (the safe-query contract) and
-[ADR 0006](adr/0006-agent-system-director.md) (analyst agents).
+chart when one helps, and how it was computed. Nobody writes SQL or code. 
 
 ## How a question is answered
 
@@ -116,7 +114,7 @@ Personal data is every column the catalog lists in `metadata.pii`, and every col
 group counts before the export writes it to the catalog, in Ask and in Understand
 (profiles, AI suggestions).
 
-**Provider:** the server's model, configured with `ducta-ai setup` or *Settings → AI*:
+**Provider:** the server's model, configured with `ducta-server setup` or *Settings → AI*:
 OpenAI, Anthropic, Gemini (`--provider gemini`, Google's OpenAI-compatible endpoint),
 Ollama, LM Studio, or any OpenAI-compatible endpoint (vLLM, a private gateway). The
 project's `ai:` policy applies: `ai.enabled: false` refuses, and `ai.remote: false`

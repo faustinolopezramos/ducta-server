@@ -8,6 +8,6 @@ import pytest
 @pytest.fixture(autouse=True)
 def _no_retry_waits(monkeypatch):
     """A provider's retry waits (rate limits, overload) take no time in tests."""
-    from ducta_ai.ai.providers import OpenAICompatibleProvider
+    from ducta_server.ai.providers import OpenAICompatibleProvider
 
     monkeypatch.setattr(OpenAICompatibleProvider, "_sleep", staticmethod(lambda seconds: None))

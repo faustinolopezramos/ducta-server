@@ -1,6 +1,6 @@
 """Drafts that run commands are sent back; connection errors say what to do.
 
-The 2026-10-20 review of ``ducta_ai.ai`` and the skill: an extension cannot rebind what
+The 2026-10-20 review of ``ducta_server.ai`` and the skill: an extension cannot rebind what
 a module already has; a credential is seen inside a connection string, a key or a token;
 a broken connection is an ``AIError``; ``new`` and ``fix`` code gets the review an
 extension's gets; the scanners stay linear on long text.
@@ -14,11 +14,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from ducta_ai.ai.builder import fix
-from ducta_ai.ai.config import build_config
-from ducta_ai.ai.errors import AIError
-from ducta_ai.ai.providers import ChatMessage, OllamaProvider, OpenAICompatibleProvider
-from ducta_ai.ai.review_rules import ReviewFacts, code_findings, new_code_problems
+from ducta_server.ai.builder import fix
+from ducta_server.ai.config import build_config
+from ducta_server.ai.errors import AIError
+from ducta_server.ai.providers import ChatMessage, OllamaProvider, OpenAICompatibleProvider
+from ducta_server.ai.review_rules import ReviewFacts, code_findings, new_code_problems
 from tests.ai.new_draft import generate
 
 sys.path.insert(0, str(Path(__file__).parent))

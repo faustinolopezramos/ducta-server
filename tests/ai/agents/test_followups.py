@@ -16,10 +16,10 @@ from test_sentinel import (  # noqa: E402,F401
     sales,
 )
 
-from ducta_ai.ai.agents import audit  # noqa: E402
-from ducta_ai.ai.agents.sentinel.engine import Sentinel  # noqa: E402
-from ducta_ai.ai.agents.sentinel.incidents import Incidents  # noqa: E402
-from ducta_ai.ai.agents.sentinel.triage import (  # noqa: E402
+from ducta_server.ai.agents import audit  # noqa: E402
+from ducta_server.ai.agents.sentinel.engine import Sentinel  # noqa: E402
+from ducta_server.ai.agents.sentinel.incidents import Incidents  # noqa: E402
+from ducta_server.ai.agents.sentinel.triage import (  # noqa: E402
     RunEvent,
     decide,
     event_from_certificate,
@@ -130,7 +130,7 @@ def test_a_rerun_that_cannot_start_is_escalated(sales):
 
 
 def test_a_rerun_that_cannot_start_leaves_incidents_alone_without_the_lock(sales, monkeypatch):
-    from ducta_ai.ai.agents.sentinel import engine
+    from ducta_server.ai.agents.sentinel import engine
 
     monkeypatch.setattr(engine, "LOCK_WAIT", 0.3)
     sentinel = Sentinel(sales, _CannotStart(), notify=False)

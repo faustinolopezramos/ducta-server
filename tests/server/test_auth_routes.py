@@ -1,4 +1,4 @@
-"""Regression tests for ducta_ai.server.routes.auth's TLS-aware Secure cookie flag.
+"""Regression tests for ducta_server.server.routes.auth's TLS-aware Secure cookie flag.
 
 `secure=settings.environment == "production"` didn't reflect whether *this*
 particular connection was actually HTTPS — a production server behind a
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from ducta_ai.server.routes.auth import _is_tls_request
+from ducta_server.server.routes.auth import _is_tls_request
 
 
 def _request(scheme="http", client_host=None, forwarded_proto=None):

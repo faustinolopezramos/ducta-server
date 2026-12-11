@@ -15,8 +15,8 @@ from typing import Any, List
 import httpx
 import pytest
 
-from ducta_ai.ai.providers import Completion
-from ducta_ai.analyst import agents, interpret
+from ducta_server.ai.providers import Completion
+from ducta_server.analyst import agents, interpret
 
 TOP_FIVE = {
     "action": "plan", "language": "es",
@@ -151,8 +151,8 @@ def test_no_summary_from_personal_data(scope):
 
 
 def _openai(answers: List[str]):
-    from ducta_ai.ai.config import build_config
-    from ducta_ai.ai.providers import OpenAICompatibleProvider
+    from ducta_server.ai.config import build_config
+    from ducta_server.ai.providers import OpenAICompatibleProvider
 
     def handler(request: httpx.Request) -> httpx.Response:
         text = answers.pop(0)
@@ -167,8 +167,8 @@ def _openai(answers: List[str]):
 
 
 def _anthropic(answers: List[str], monkeypatch):
-    from ducta_ai.ai.config import build_config
-    from ducta_ai.ai.providers import AnthropicProvider
+    from ducta_server.ai.config import build_config
+    from ducta_server.ai.providers import AnthropicProvider
 
     module = types.ModuleType("anthropic")
     for name in (
@@ -199,7 +199,7 @@ def _anthropic(answers: List[str], monkeypatch):
 
 
 def test_any_provider_takes_the_same_path(scope, monkeypatch):
-    """Swapping providers changes nothing outside ducta_ai.ai.providers."""
+    """Swapping providers changes nothing outside ducta_server.ai.providers."""
     rows = []
     for provider in (
         Scripted(TOP_FIVE, "ok"),

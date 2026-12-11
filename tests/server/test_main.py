@@ -6,8 +6,12 @@ import importlib.util
 
 import pytest
 
-from ducta_ai.server.config import Settings
-from ducta_ai.server.main import check_default_credentials, create_app, warn_if_insecure_exposure
+from ducta_server.server.config import Settings
+from ducta_server.server.main import (
+    check_default_credentials,
+    create_app,
+    warn_if_insecure_exposure,
+)
 
 
 class TestInsecureExposureWarning:
@@ -69,7 +73,7 @@ class TestDefaultCredentials:
 
     def test_exposed_seed_rejects_admin_admin(self, monkeypatch):
         """The store itself refuses the default password where others connect (not only production)."""
-        from ducta_ai.server.auth.security import resolve_admin_password
+        from ducta_server.server.auth.security import resolve_admin_password
 
         settings = self._auth("0.0.0.0", jwt_secret_key="a-strong-secret")
         assert settings.requires_strong_credentials() is True
@@ -81,8 +85,8 @@ class TestDefaultCredentials:
 
 class TestLauncherRefusesDefaultCredentials:
     def test_exposed_default_credentials_refused(self, monkeypatch):
-        from ducta_ai.server.config import get_settings
-        from ducta_ai.server.launcher import refuse_open_bind
+        from ducta_server.server.config import get_settings
+        from ducta_server.server.launcher import refuse_open_bind
 
         monkeypatch.setenv("AUTH_ENABLED", "true")
         monkeypatch.setenv("HOST", "0.0.0.0")
@@ -130,8 +134,8 @@ class TestHealthEndpoint:
             # The server's own version and the engine's: the same minor, maybe not patch.
             import ducta
 
-            import ducta_ai.server
+            import ducta_server.server
 
             body = resp.json()
-            assert body["version"] == ducta_ai.server.__version__
+            assert body["version"] == ducta_server.server.__version__
             assert body["engine_version"] == ducta.__version__

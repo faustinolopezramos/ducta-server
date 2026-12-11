@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from ducta_ai.ai.config import AIConfig
-from ducta_ai.ai.errors import AIPolicyError
+from ducta_server.ai.config import AIConfig
+from ducta_server.ai.errors import AIPolicyError
 
 REMOTE = AIConfig(provider="openai", model="gpt", base_url="https://api.openai.com/v1")
 LOCAL = AIConfig(provider="ollama", model="m", base_url="http://localhost:11434/v1")
@@ -48,7 +48,7 @@ def _set_ai(root: Path, fmt: str, **values: bool) -> None:
 def test_the_ai_policy_is_read_from_a_toml_or_json_project(tmp_path, fmt):
     from ducta.setting.project.loader import load_project_v2
 
-    from ducta_ai.ai.policy import project_policy, require_allowed
+    from ducta_server.ai.policy import project_policy, require_allowed
 
     root = _project(tmp_path, fmt)
     _set_ai(root, fmt, enabled=False)
@@ -60,7 +60,7 @@ def test_the_ai_policy_is_read_from_a_toml_or_json_project(tmp_path, fmt):
 
 @pytest.mark.parametrize("fmt", ["toml", "json"])
 def test_remote_false_keeps_a_toml_or_json_project_from_a_remote_model(tmp_path, fmt):
-    from ducta_ai.ai.policy import require_allowed
+    from ducta_server.ai.policy import require_allowed
 
     root = _project(tmp_path, fmt)
     _set_ai(root, fmt, remote=False)
@@ -71,7 +71,7 @@ def test_remote_false_keeps_a_toml_or_json_project_from_a_remote_model(tmp_path,
 
 @pytest.mark.parametrize("fmt", ["toml", "json"])
 def test_environments_are_read_from_a_toml_or_json_project(tmp_path, fmt):
-    from ducta_ai.server.workspace.manager import WorkspaceManager
+    from ducta_server.server.workspace.manager import WorkspaceManager
 
     root = _project(tmp_path, fmt)
     manager = WorkspaceManager(root)
@@ -82,7 +82,7 @@ def test_environments_are_read_from_a_toml_or_json_project(tmp_path, fmt):
 
 @pytest.mark.parametrize("fmt", ["toml", "json"])
 def test_source_info_lists_a_toml_or_json_projects_files(tmp_path, fmt, monkeypatch):
-    from ducta_ai.server.source.resolver import SourceResolver
+    from ducta_server.server.source.resolver import SourceResolver
 
     root = _project(tmp_path, fmt)
     monkeypatch.chdir(tmp_path)
@@ -94,9 +94,9 @@ def test_source_info_lists_a_toml_or_json_projects_files(tmp_path, fmt, monkeypa
 
 @pytest.mark.parametrize("fmt", ["toml", "json"])
 def test_the_web_app_refuses_to_edit_a_toml_or_json_project(tmp_path, fmt):
-    from ducta_ai.projects.store.errors import ValidationError
-    from ducta_ai.projects.store.store import V2ProjectStore
-    from ducta_ai.server.repositories.project_repository import ProjectRepository
+    from ducta_server.projects.store.errors import ValidationError
+    from ducta_server.projects.store.store import V2ProjectStore
+    from ducta_server.server.repositories.project_repository import ProjectRepository
 
     root = _project(tmp_path, fmt)
     before = sorted(p.name for p in root.iterdir())
@@ -109,7 +109,7 @@ def test_the_web_app_refuses_to_edit_a_toml_or_json_project(tmp_path, fmt):
 
 
 def test_a_yaml_project_is_still_edited(tmp_path):
-    from ducta_ai.server.repositories.project_repository import ProjectRepository
+    from ducta_server.server.repositories.project_repository import ProjectRepository
 
     _project(tmp_path, "yaml")
     path = ProjectRepository(tmp_path).update_settings("shop", {"description": "edited"})

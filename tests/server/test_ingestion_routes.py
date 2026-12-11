@@ -71,7 +71,7 @@ def _existing(project, **overrides):
 
 @pytest.fixture
 def api(project) -> TestClient:
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.main import create_app
 
     class _NoRuns:
         def list_executions_paginated(self, **kwargs):
@@ -155,8 +155,8 @@ class TestUsage:
 
 
 def test_a_viewer_reads_but_cannot_create_or_probe(api, answers, project):
-    from ducta_ai.server.dependencies import get_current_user
-    from ducta_ai.server.models.auth import User
+    from ducta_server.server.dependencies import get_current_user
+    from ducta_server.server.models.auth import User
 
     _existing(project)
     api.app.dependency_overrides[get_current_user] = lambda: User(

@@ -1,10 +1,10 @@
-"""`ducta-ai quality` reads and writes the checks where they live.
+"""`ducta-server quality` reads and writes the checks where they live.
 
 AI adoption in pipeline configuration (2026-11-25).
 
 A draft is judged by what ``ducta check`` would say, a fix may correct the
 catalog entry of what its pipeline writes, the warnings a draft adds reach the
-model, and ``ducta-ai quality`` writes the checks where they already live.
+model, and ``ducta-server quality`` writes the checks where they already live.
 """
 
 from pathlib import Path
@@ -33,7 +33,7 @@ def _with_quality_file(tmp_path: Path, per_node: bool = False) -> Path:
 
 @pytest.mark.parametrize("per_node", [False, True])
 def test_ai_quality_reads_the_checks_from_their_quality_file(tmp_path, per_node):
-    from ducta_ai.ai.proposals import quality_facts
+    from ducta_server.ai.proposals import quality_facts
 
     root = _with_quality_file(tmp_path, per_node)
     facts = quality_facts(root, "etl", "etl.clean")
@@ -42,8 +42,8 @@ def test_ai_quality_reads_the_checks_from_their_quality_file(tmp_path, per_node)
 
 
 def test_ai_quality_writes_the_checks_back_to_their_file_and_validates(tmp_path):
-    from ducta_ai.ai.apply import unwritable
-    from ducta_ai.ai.proposals import propose_quality
+    from ducta_server.ai.apply import unwritable
+    from ducta_server.ai.proposals import propose_quality
 
     root = _with_quality_file(tmp_path)
     answer = "```yaml quality\nchecks:\n  row_count: {min: 2}\ngate: {max_errors: 0}\n```\n"
@@ -56,7 +56,7 @@ def test_ai_quality_writes_the_checks_back_to_their_file_and_validates(tmp_path)
 
 
 def test_a_node_without_checks_gets_them_in_its_pipelines_quality_file(tmp_path):
-    from ducta_ai.ai.proposals import quality_home
+    from ducta_server.ai.proposals import quality_home
 
     root = _with_quality_file(tmp_path)
     text = (root / "pipelines" / "etl.yaml").read_text()
@@ -71,7 +71,7 @@ def test_a_node_without_checks_gets_them_in_its_pipelines_quality_file(tmp_path)
 
 
 def test_inline_checks_stay_inline(tmp_path):
-    from ducta_ai.ai.proposals import quality_home
+    from ducta_server.ai.proposals import quality_home
 
     root = _clean(tmp_path)
     text = (root / "pipelines" / "etl.yaml").read_text()

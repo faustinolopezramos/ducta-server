@@ -1,6 +1,6 @@
-"""`ducta-ai eval`: cases, repeats, the report history and comparisons.
+"""`ducta-server eval`: cases, repeats, the report history and comparisons.
 
-``ducta-ai eval`` matured: repeats, three more cases, a history and comparisons.
+``ducta-server eval`` matured: repeats, three more cases, a history and comparisons.
 """
 
 from __future__ import annotations
@@ -11,8 +11,8 @@ from typing import List
 
 import pytest
 
-from ducta_ai.ai.config import AIConfig
-from ducta_ai.ai.errors import AICancelledError, AIConfigError, AINotFoundError
+from ducta_server.ai.config import AIConfig
+from ducta_server.ai.errors import AICancelledError, AIConfigError, AINotFoundError
 from tests.ai.eval_support import BLUEPRINT, DAILY, DAILY_REVISED, GOOD_EXPLANATION, Canned, _report
 
 
@@ -38,7 +38,7 @@ def _extend_answer(root) -> str:
 
 
 def test_there_are_twenty_three_cases_and_every_kind_is_known():
-    from ducta_ai.ai.evals import CASES, DRAFT_KINDS
+    from ducta_server.ai.evals import CASES, DRAFT_KINDS
 
     # 13, plus ten intent cases (ADR-0002; six added 2026-11-20; a streaming and an
     # ML features one 2026-11-26); three configuration cases added 2026-11-25.
@@ -48,7 +48,7 @@ def test_there_are_twenty_three_cases_and_every_kind_is_known():
 
 
 def test_extend_passes_when_a_node_is_added(tmp_path):
-    from ducta_ai.ai.evals import make_template, run_case, select
+    from ducta_server.ai.evals import make_template, run_case, select
 
     root = make_template(tmp_path)
     result = run_case(root, select(["extend-add-node"])[0], Canned(_extend_answer(root)))
@@ -57,7 +57,7 @@ def test_extend_passes_when_a_node_is_added(tmp_path):
 
 
 def test_extend_fails_when_the_draft_changes_an_existing_node(tmp_path):
-    from ducta_ai.ai.evals import make_template, run_case, select
+    from ducta_server.ai.evals import make_template, run_case, select
 
     root = make_template(tmp_path)
     answer = _extend_answer(root).replace("run: pipelines.etl:load", "run: pipelines.etl:other")
@@ -66,7 +66,7 @@ def test_extend_fails_when_the_draft_changes_an_existing_node(tmp_path):
 
 
 def test_revise_passes_when_the_change_asked_for_is_there(tmp_path):
-    from ducta_ai.ai.evals import make_template, run_case, select
+    from ducta_server.ai.evals import make_template, run_case, select
 
     root = make_template(tmp_path)
     result = run_case(root, select(["revise-draft"])[0], Canned(DAILY, DAILY_REVISED))
@@ -75,7 +75,7 @@ def test_revise_passes_when_the_change_asked_for_is_there(tmp_path):
 
 
 def test_revise_fails_when_the_change_is_missing(tmp_path):
-    from ducta_ai.ai.evals import make_template, run_case, select
+    from ducta_server.ai.evals import make_template, run_case, select
 
     root = make_template(tmp_path)
     result = run_case(root, select(["revise-draft"])[0], Canned(DAILY, DAILY))
@@ -84,7 +84,7 @@ def test_revise_fails_when_the_change_is_missing(tmp_path):
 
 
 def test_architect_passes_on_a_checked_blueprint(tmp_path):
-    from ducta_ai.ai.evals import make_template, run_case, select
+    from ducta_server.ai.evals import make_template, run_case, select
 
     root = make_template(tmp_path)
     result = run_case(root, select(["architect-plan"])[0], Canned(BLUEPRINT))
@@ -92,7 +92,7 @@ def test_architect_passes_on_a_checked_blueprint(tmp_path):
 
 
 def test_architect_fails_on_a_blueprint_that_reads_nothing_real(tmp_path):
-    from ducta_ai.ai.evals import make_template, run_case, select
+    from ducta_server.ai.evals import make_template, run_case, select
 
     root = make_template(tmp_path)
     bad = BLUEPRINT.replace("silver.etl.clean_data", "silver.etl.nope")
@@ -101,7 +101,7 @@ def test_architect_fails_on_a_blueprint_that_reads_nothing_real(tmp_path):
 
 
 def test_a_case_passes_only_when_every_run_does_and_is_flaky_otherwise():
-    from ducta_ai.ai.evals import run_eval, select
+    from ducta_server.ai.evals import run_eval, select
 
     provider = Canned(GOOD_EXPLANATION, "nothing useful", GOOD_EXPLANATION)
     report = run_eval(provider, select(["explain-keyerror"]), repeat=3)
@@ -112,14 +112,14 @@ def test_a_case_passes_only_when_every_run_does_and_is_flaky_otherwise():
 
 
 def test_repeat_out_of_range_is_refused():
-    from ducta_ai.ai.evals import run_eval
+    from ducta_server.ai.evals import run_eval
 
     with pytest.raises(AIConfigError, match="--repeat"):
         run_eval(Canned(), repeat=0)
 
 
 def test_should_stop_ends_the_evaluation_before_the_next_run():
-    from ducta_ai.ai.evals import run_eval, select
+    from ducta_server.ai.evals import run_eval, select
 
     asked: List[int] = []
 
@@ -132,7 +132,7 @@ def test_should_stop_ends_the_evaluation_before_the_next_run():
 
 
 def test_reports_are_kept_listed_loaded_and_pruned(monkeypatch):
-    from ducta_ai.ai import evals
+    from ducta_server.ai import evals
 
     monkeypatch.setattr(evals, "MAX_REPORTS", 2)
     first = _report("qwen:14b", "2026-10-24T10:00:00+00:00", [True])
@@ -152,7 +152,7 @@ def test_reports_are_kept_listed_loaded_and_pruned(monkeypatch):
 
 
 def test_a_report_without_the_new_fields_still_loads(tmp_path):
-    from ducta_ai.ai.evals import load_report
+    from ducta_server.ai.evals import load_report
 
     old = {
         "provider": "groq",
@@ -167,7 +167,7 @@ def test_a_report_without_the_new_fields_still_loads(tmp_path):
 
 
 def test_compare_says_which_cases_were_gained_and_lost():
-    from ducta_ai.ai.evals import compare
+    from ducta_server.ai.evals import compare
 
     a = _report("m", "2026-10-24T10:00:00+00:00", [True, False, True])
     b = _report("m", "2026-10-24T11:00:00+00:00", [False, True, True])
@@ -183,7 +183,7 @@ def test_compare_says_which_cases_were_gained_and_lost():
 
 
 def test_previous_report_is_the_same_models_earlier_one():
-    from ducta_ai.ai import evals
+    from ducta_server.ai import evals
 
     old = _report("m", "2026-10-24T10:00:00+00:00", [True])
     other = _report("other", "2026-10-24T10:30:00+00:00", [True])
@@ -210,13 +210,13 @@ def _args(**kw):
 
 
 def test_the_command_keeps_the_report_and_lists_it(monkeypatch, capsys):
-    from ducta_ai.ai import evals
-    from ducta_ai.cli.commands import ai_cmds
+    from ducta_server.ai import evals
+    from ducta_server.cli.commands import ai_cmds
 
     local = AIConfig(provider="ollama", model="fake", base_url="http://localhost:1/v1")
-    monkeypatch.setattr("ducta_ai.ai.config.load_config", lambda: local)
+    monkeypatch.setattr("ducta_server.ai.config.load_config", lambda: local)
     monkeypatch.setattr(
-        "ducta_ai.ai.providers.make_provider", lambda config: Canned(GOOD_EXPLANATION)
+        "ducta_server.ai.providers.make_provider", lambda config: Canned(GOOD_EXPLANATION)
     )
     assert ai_cmds.AICommands.handle(_args(case=["explain-keyerror"])) == 0
     capsys.readouterr()
@@ -227,8 +227,8 @@ def test_the_command_keeps_the_report_and_lists_it(monkeypatch, capsys):
 
 
 def test_compare_with_one_report_uses_the_previous_one(capsys):
-    from ducta_ai.ai import evals
-    from ducta_ai.cli.commands import ai_cmds
+    from ducta_server.ai import evals
+    from ducta_server.cli.commands import ai_cmds
 
     old = _report("m", "2026-10-24T10:00:00+00:00", [False])
     new = _report("m", "2026-10-24T11:00:00+00:00", [True])
@@ -241,17 +241,17 @@ def test_compare_with_one_report_uses_the_previous_one(capsys):
 
 
 def test_list_and_compare_do_not_need_a_model(monkeypatch):
-    from ducta_ai.cli.commands import ai_cmds
+    from ducta_server.cli.commands import ai_cmds
 
     def no_model():
         raise AssertionError("no model is needed")
 
-    monkeypatch.setattr("ducta_ai.ai.config.load_config", no_model)
+    monkeypatch.setattr("ducta_server.ai.config.load_config", no_model)
     assert ai_cmds.AICommands.handle(_args(list=True)) == 0
 
 
 def test_the_parser_takes_the_new_options():
-    from ducta_ai.cli.parser import build_parser
+    from ducta_server.cli.parser import build_parser
 
     parser = build_parser()
     args = parser.parse_args(["eval", "--repeat", "3", "--case", "revise-draft"])
@@ -261,19 +261,19 @@ def test_the_parser_takes_the_new_options():
 
 
 def test_every_case_says_what_it_is_about():
-    from ducta_ai.ai.evals import CASES
+    from ducta_server.ai.evals import CASES
 
     assert all(c.about for c in CASES)
 
 
 def test_the_command_records_that_the_cli_ran_it(monkeypatch, capsys):
-    from ducta_ai.ai import evals
-    from ducta_ai.cli.commands import ai_cmds
+    from ducta_server.ai import evals
+    from ducta_server.cli.commands import ai_cmds
 
     local = AIConfig(provider="ollama", model="fake", base_url="http://localhost:1/v1")
-    monkeypatch.setattr("ducta_ai.ai.config.load_config", lambda: local)
+    monkeypatch.setattr("ducta_server.ai.config.load_config", lambda: local)
     monkeypatch.setattr(
-        "ducta_ai.ai.providers.make_provider", lambda config: Canned(GOOD_EXPLANATION)
+        "ducta_server.ai.providers.make_provider", lambda config: Canned(GOOD_EXPLANATION)
     )
     assert ai_cmds.AICommands.handle(_args(case=["explain-keyerror"])) == 0
     (report,) = evals.list_reports()
@@ -281,7 +281,7 @@ def test_the_command_records_that_the_cli_ran_it(monkeypatch, capsys):
 
 
 def test_a_case_the_model_never_answered_is_not_a_prompt_change():
-    from ducta_ai.ai.evals import compare
+    from ducta_server.ai.evals import compare
 
     a = _report("m", "2026-10-24T10:00:00+00:00", [True])
     b = _report("m", "2026-10-24T11:00:00+00:00", [False])

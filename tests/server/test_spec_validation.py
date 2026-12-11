@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.projects.store.errors import ConfigValidationError
-from ducta_ai.server.models.spec import (
+from ducta_server.projects.store.errors import ConfigValidationError
+from ducta_server.server.models.spec import (
     NodeSpec,
     PipelineSpec,
     validate_node_spec,

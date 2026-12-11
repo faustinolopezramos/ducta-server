@@ -2,30 +2,29 @@
 
 Two agents ship with Ducta. **Rules decide, the model proposes:** what can break
 data is checked or decided by Ducta's code; a model only designs, writes function
-bodies, explains and drafts. Nothing is applied without `ducta-ai apply`, nothing
+bodies, explains and drafts. Nothing is applied without `ducta-server apply`, nothing
 is committed, nothing runs in a protected environment (`prod`).
 
 | | Ducta Architect | Ducta Sentinel |
 |---|---|---|
 | Does | designs new pipelines as a blueprint, builds them as a draft | opens incidents for failed, late, slow runs; safe re-runs; proposals |
-| CLI | `ducta-ai architect …` | `ducta-ai sentinel …` |
+| CLI | `ducta-server architect …` | `ducta-server sentinel …` |
 | Needs a model | `plan`, `build` (not `check`, `scaffold`, `verify`) | only for L2 proposals |
 | As an assistant's agent | `ducta-architect` | `ducta-sentinel` (reads, never edits) |
 
-`ducta skill install --agents` also installs both as agent definitions for Claude
-Code (`.claude/agents/`; `--global` for every project); any assistant can follow
-this page and the commands below instead.
+Both are also defined as agents for your assistant, in `skill/agents/` of the ducta-server repository
+(`ducta-architect`, `ducta-sentinel`): copy them to `.claude/agents/`.
 
 ## Architect
 
 ```bash
-ducta-ai architect plan "revenue per store and day"     # the model writes a blueprint (a draft)
-ducta-ai revise DRAFT_ID --note "keep refunds out"       # ask for changes
-ducta-ai architect check blueprint.yaml --output-format json   # no model: Ducta's verdict
-ducta-ai architect scaffold blueprint.yaml               # no model: a draft with stub functions
-ducta-ai architect build DRAFT_ID                        # the model writes each module
-ducta-ai apply DRAFT_ID                                  # review, then write
-ducta-ai architect verify silver.stores gold.stores --run --tests   # validate, run in dev, snapshot
+ducta-server architect plan "revenue per store and day"     # the model writes a blueprint (a draft)
+ducta-server revise DRAFT_ID --note "keep refunds out"       # ask for changes
+ducta-server architect check blueprint.yaml --output-format json   # no model: Ducta's verdict
+ducta-server architect scaffold blueprint.yaml               # no model: a draft with stub functions
+ducta-server architect build DRAFT_ID                        # the model writes each module
+ducta-server apply DRAFT_ID                                  # review, then write
+ducta-server architect verify silver.stores gold.stores --run --tests   # validate, run in dev, snapshot
 ```
 
 A blueprint names everything and writes the logic in words; Ducta writes every
@@ -84,9 +83,9 @@ alerts:
     channels: [{type: slack, webhook_env: SLACK_WEBHOOK}]
 ```
 
-It runs inside the server (`ducta-ai server start`: each finished run at once, and a
+It runs inside the server (`ducta-server server start`: each finished run at once, and a
 pass every `SENTINEL_SCAN_MINUTES` minutes, default 1, when `DUCTA_WORKSPACE` is
-set) or as `ducta-ai sentinel watch` (`--once` for cron). One pass at a time per
+set) or as `ducta-server sentinel watch` (`--once` for cron). One pass at a time per
 project.
 
 | Diagnosis | Runbook | Level |
@@ -112,13 +111,13 @@ node that failed; a run of other nodes only adds a line to its timeline. Everyth
 to `incidents/archive/` (out of the lists, still readable by id).
 
 ```bash
-ducta-ai sentinel status --output-format json
-ducta-ai sentinel incidents --output-format json   # --status active|escalated|resolved…
-ducta-ai sentinel show INCIDENT_ID
-ducta-ai sentinel triage RUN_ID --output-format json   # no model, no action
-ducta-ai sentinel watch --once
-ducta-ai sentinel pause --reason "db maintenance"; ducta-ai sentinel resume
-ducta-ai sentinel resolve INCIDENT_ID --note "fixed upstream"
+ducta-server sentinel status --output-format json
+ducta-server sentinel incidents --output-format json   # --status active|escalated|resolved…
+ducta-server sentinel show INCIDENT_ID
+ducta-server sentinel triage RUN_ID --output-format json   # no model, no action
+ducta-server sentinel watch --once
+ducta-server sentinel pause --reason "db maintenance"; ducta-server sentinel resume
+ducta-server sentinel resolve INCIDENT_ID --note "fixed upstream"
 ```
 
 Server API: `GET /api/projects/{id}/sentinel/status|incidents|incidents/{iid}`

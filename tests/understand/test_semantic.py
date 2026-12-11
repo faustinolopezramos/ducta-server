@@ -7,7 +7,7 @@ import inspect
 
 import pytest
 
-from ducta_ai.understand import dictionary, semantic, suggest
+from ducta_server.understand import dictionary, semantic, suggest
 
 COLUMNS = {"sales": {"amount": "numeric", "status": "categorical", "day": "temporal"}}
 
@@ -129,7 +129,7 @@ def test_ambiguity_is_reported_never_resolved():
 
 class TestStoreGuards:
     def test_no_revision_is_created_approved(self):
-        from ducta_ai.server.db.stores.understand_store import UnderstandStore
+        from ducta_server.server.db.stores.understand_store import UnderstandStore
 
         store = UnderstandStore()
         for call in (
@@ -143,7 +143,7 @@ class TestStoreGuards:
 
     def test_the_ai_path_writes_suggestions_only(self):
         """Approving is ``decide_revision`` / ``decide_relationship``; the AI path calls neither."""
-        from ducta_ai.server.routes import understand
+        from ducta_server.server.routes import understand
 
         route = inspect.getsource(understand.ask_for_suggestions)
         assert '"status": "suggested"' in route
@@ -158,7 +158,7 @@ def test_a_csv_dictionary_cell_never_starts_a_formula():
 
 
 def test_a_column_approved_as_personal_data_is_hidden_everywhere_at_once():
-    from ducta_ai.understand import profiles
+    from ducta_server.understand import profiles
 
     objects = [
         {"kind": "column", "name": "s.c", "state": "active",

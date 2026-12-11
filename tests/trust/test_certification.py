@@ -12,7 +12,7 @@ import ducta
 import pytest
 from ducta.core.certificate import verify_certificate_data
 
-from ducta_ai.trust.certification import CertificationError, certify_run, verify_certification
+from ducta_server.trust.certification import CertificationError, certify_run, verify_certification
 
 pytest.importorskip("cryptography")
 SRC = Path(__file__).resolve().parents[2] / "src"

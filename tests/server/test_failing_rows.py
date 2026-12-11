@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from ducta_ai.server.services.failing_rows import failing_rows
+from ducta_server.server.services.failing_rows import failing_rows
 
 DF = pd.DataFrame(
     {

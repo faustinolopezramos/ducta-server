@@ -18,11 +18,11 @@ from types import SimpleNamespace
 import ducta
 import pytest
 
-from ducta_ai.ai.builder import apply_draft, revise
-from ducta_ai.ai.drafts import save_draft
-from ducta_ai.ai.errors import AIConfigError, AIConflictError
-from ducta_ai.ai.extend import existing_changes, extend
-from ducta_ai.ai.pipeline_review import (
+from ducta_server.ai.builder import apply_draft, revise
+from ducta_server.ai.drafts import save_draft
+from ducta_server.ai.errors import AIConfigError, AIConflictError
+from ducta_server.ai.extend import existing_changes, extend
+from ducta_server.ai.pipeline_review import (
     load_pipeline_review,
     review_pipeline,
     save_pipeline_review,
@@ -226,7 +226,7 @@ def test_a_pipeline_review_changes_nothing_and_is_kept(sales):
 
 
 def test_a_pipeline_too_large_for_the_model_is_refused_before_asking(sales, monkeypatch):
-    import ducta_ai.ai.pipeline_review as pr
+    import ducta_server.ai.pipeline_review as pr
 
     monkeypatch.setattr(pr, "MAX_PIPELINE_CHARS", 100)
     provider = FakeProvider(REVIEW)
@@ -235,8 +235,8 @@ def test_a_pipeline_too_large_for_the_model_is_refused_before_asking(sales, monk
     assert provider.calls == []
 
 
-def test_ducta_ai_review_of_a_whole_pipeline(sales, capsys):
-    from ducta_ai.cli.commands.ai_cmds import AICommands
+def test_ducta_server_review_of_a_whole_pipeline(sales, capsys):
+    from ducta_server.cli.commands.ai_cmds import AICommands
 
     args = SimpleNamespace(
         ai_command="review",
@@ -268,7 +268,7 @@ def test_the_code_an_extension_adds_is_held_to_ductas_review(sales):
 
 
 def test_what_an_extension_adds_is_summed_up(sales):
-    from ducta_ai.ai.extend import extension_summary
+    from ducta_server.ai.extend import extension_summary
 
     draft = extend(sales, "silver.sales", "customers", FakeProvider(_good(sales)))
     added = extension_summary(sales, draft)

@@ -13,13 +13,13 @@ import httpx
 import pytest
 from ducta.redaction import find_secrets, redact_code
 
-from ducta_ai.ai import secrets
-from ducta_ai.ai.builder import apply_draft, assemble, fix
-from ducta_ai.ai.config import AIConfig, build_config, load_config, save_config, update_config
-from ducta_ai.ai.context import build_context
-from ducta_ai.ai.errors import AICancelledError, AIConfigError, AIError
-from ducta_ai.ai.loop import parse_answer
-from ducta_ai.ai.providers import AnthropicProvider, ChatMessage, OpenAICompatibleProvider
+from ducta_server.ai import secrets
+from ducta_server.ai.builder import apply_draft, assemble, fix
+from ducta_server.ai.config import AIConfig, build_config, load_config, save_config, update_config
+from ducta_server.ai.context import build_context
+from ducta_server.ai.errors import AICancelledError, AIConfigError, AIError
+from ducta_server.ai.loop import parse_answer
+from ducta_server.ai.providers import AnthropicProvider, ChatMessage, OpenAICompatibleProvider
 from tests.ai.new_draft import generate
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -271,7 +271,7 @@ def test_anthropic_older_models_get_no_effort(fake_sdk):  # noqa: F811
 
 def test_a_problems_fix_reaches_the_model():
     """A Problem's fix is {label, replace: [old, new]}: the model is told both."""
-    from ducta_ai.ai.loop import describe_problem
+    from ducta_server.ai.loop import describe_problem
 
     text = describe_problem(
         {
@@ -288,8 +288,8 @@ def test_a_problems_fix_reaches_the_model():
 # pipelines/<name>.yaml: two levels up leaves the project.
 @pytest.mark.parametrize("name", ["../../outside", "a/../../../outside", "..\\..\\outside", ""])
 def test_a_pipeline_name_cannot_reach_outside_the_project(tmp_path, name):
-    from ducta_ai.ai.builder import fix_scope
-    from ducta_ai.ai.errors import AINotFoundError
+    from ducta_server.ai.builder import fix_scope
+    from ducta_server.ai.errors import AINotFoundError
 
     project = tmp_path / "project"
     (project / "pipelines").mkdir(parents=True)

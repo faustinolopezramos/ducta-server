@@ -12,9 +12,9 @@ import pytest
 from ducta.console.templates import TemplateGenerator, TemplateType
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.main import create_app
-from ducta_ai.server.models.auth import User
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.main import create_app
+from ducta_server.server.models.auth import User
 
 
 @pytest.fixture
@@ -91,7 +91,7 @@ def test_junk_ids_are_client_errors_not_500s(client, bad):
 def test_the_api_docs_are_not_served_to_anonymous_visitors_when_accounts_are_on(
     tmp_path, monkeypatch
 ):
-    from ducta_ai.server.config import get_settings
+    from ducta_server.server.config import get_settings
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("JWT_SECRET_KEY", "0123456789abcdef0123456789abcdef0123456789abcdef")

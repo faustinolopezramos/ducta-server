@@ -24,8 +24,8 @@ from typing import Any, Dict, List
 
 import pytest
 
-from ducta_ai.server.execution.manager import ExecutionManager
-from ducta_ai.server.models.execution import ExecutionResponse, ExecutionStatus
+from ducta_server.server.execution.manager import ExecutionManager
+from ducta_server.server.models.execution import ExecutionResponse, ExecutionStatus
 
 
 @pytest.fixture

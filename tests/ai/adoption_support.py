@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import List
 
-from ducta_ai.ai.config import AIConfig
-from ducta_ai.ai.errors import AIError
-from ducta_ai.ai.providers import (
+from ducta_server.ai.config import AIConfig
+from ducta_server.ai.errors import AIError
+from ducta_server.ai.providers import (
     ChatMessage,
     Completion,
 )

@@ -23,12 +23,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.config import Settings
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.main import check_shared_database, create_app
-from ducta_ai.server.models.auth import User
-from ducta_ai.server.services.data_access import names_in, refuse_hidden
-from ducta_ai.server.services.sql_rules import like_matcher, rule_mask
+from ducta_server.server.config import Settings
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.main import check_shared_database, create_app
+from ducta_server.server.models.auth import User
+from ducta_server.server.services.data_access import names_in, refuse_hidden
+from ducta_server.server.services.sql_rules import like_matcher, rule_mask
 
 
 def _as(role: str) -> TestClient:
@@ -104,7 +104,8 @@ def test_like_is_linear_on_the_pattern_that_took_21_seconds():
 @pytest.fixture
 def project(tmp_path, monkeypatch):
     from ducta.console.templates import TemplateGenerator, TemplateType
-    from ducta.setting.governance import FLOOR_ENV
+
+    from ducta_server.engine.protection import FLOOR_ENV
 
     monkeypatch.delenv(FLOOR_ENV, raising=False)
     monkeypatch.chdir(tmp_path)
@@ -207,7 +208,7 @@ def ml_project(tmp_path, monkeypatch) -> Path:
 
 
 def _registry(root):
-    from ducta_ai.server.routes.mlops import _registry_at, _resolve_mlops_storage
+    from ducta_server.server.routes.mlops import _registry_at, _resolve_mlops_storage
 
     return _registry_at(_resolve_mlops_storage(root, None, "dev", "score"))
 
@@ -299,7 +300,7 @@ def test_the_language_server_does_not_get_the_servers_secrets(tmp_path, monkeypa
     import asyncio
     import sys
 
-    from ducta_ai.server.services.language_server import LocalLanguageServerPool
+    from ducta_server.server.services.language_server import LocalLanguageServerPool
 
     monkeypatch.setenv("JWT_SECRET_KEY", "server-key-under-test")
     monkeypatch.setenv("DUCTA_CERTIFICATE_KEY", "cert-key-under-test")

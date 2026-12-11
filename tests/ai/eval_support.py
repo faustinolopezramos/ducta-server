@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import List
 
-from ducta_ai.ai.config import AIConfig
-from ducta_ai.ai.errors import AIError
-from ducta_ai.ai.providers import Completion
+from ducta_server.ai.config import AIConfig
+from ducta_server.ai.errors import AIError
+from ducta_server.ai.providers import Completion
 
 GOOD_EXPLANATION = (
     "**What happened** transform failed.\n**Why** column amount_usd is missing.\n"
@@ -14,7 +14,7 @@ GOOD_EXPLANATION = (
 )
 
 
-#: `ducta-ai new` drafts an intent (ADR-0002): the model writes no code.
+#: `ducta-server new` drafts an intent (ADR-0002): the model writes no code.
 DAILY = """```yaml file=intents/gold_daily.intent.yaml
 intent: 1
 want: The total amount per order_date.
@@ -86,7 +86,7 @@ class Canned:
 
 
 def _report(model: str, created_at: str, passed: List[bool]):
-    from ducta_ai.ai.evals import EvalReport, EvalResult
+    from ducta_server.ai.evals import EvalReport, EvalResult
 
     return EvalReport(
         provider="ollama",

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ducta_ai.projects.store.draft_validation import validate_draft
-from ducta_ai.projects.store.store import V2ProjectStore
+from ducta_server.projects.store.draft_validation import validate_draft
+from ducta_server.projects.store.store import V2ProjectStore
 
 
 def _project(tmp_path: Path, fn_source: str) -> V2ProjectStore:

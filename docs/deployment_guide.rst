@@ -4,9 +4,9 @@ Deployment and Cloud Environments Guide
 This guide provides instructions for deploying and running Ducta in the two standard operating models:
 
 1. **Model 1: Shared Central Cloud Server** (enterprise team hub hosted on AWS, Azure, or GCP).
-2. **Model 2: Local Developer Workstation** (running ``ducta-ai server start`` or ``ducta-ai ui`` on a local machine connected to cloud data).
+2. **Model 2: Local Developer Workstation** (running ``ducta-server server start`` or ``ducta-server ui`` on a local machine connected to cloud data).
 
-Both models run the web server of ducta-ai (``ducta-ai server start``): a package
+Both models run the web server of ducta-server (``ducta-server server start``): a package
 of its own that installs ``ducta``, its engine, with it. Machines that only run
 pipelines from the command line (a scheduler, CI) need ``ducta`` alone.
 
@@ -71,11 +71,11 @@ A production ``Dockerfile`` packaging Ducta with cloud connectors:
 
    WORKDIR /app
 
-   # ducta-ai already brings the PostgreSQL drivers (asyncpg, psycopg2-binary)
+   # ducta-server already brings the PostgreSQL drivers (asyncpg, psycopg2-binary)
    # and installs ducta. The cloud packages serve `ducta quality run`/`ducta profile`
    # and an S3 run lock — see "Cloud Storage Access" below for Spark.
    RUN pip install --no-cache-dir \
-       "ducta-ai" \
+       "ducta-server" \
        "ducta[spark]" \
        "boto3" \
        "s3fs" \
@@ -86,7 +86,7 @@ A production ``Dockerfile`` packaging Ducta with cloud connectors:
 
    EXPOSE 8000
 
-   CMD ["ducta-ai", "server", "start", "--host", "0.0.0.0", "--port", "8000", "--no-browser"]
+   CMD ["ducta-server", "server", "start", "--host", "0.0.0.0", "--port", "8000", "--no-browser"]
 
 Compose Configuration
 ~~~~~~~~~~~~~~~~~~~~~
@@ -153,7 +153,7 @@ one with::
 Keep it with the other server secrets (not in the workspace). To rotate it, give both
 keys, the new one first, encrypt what is stored again, then drop the old key::
 
-   DUCTA_SECRETS_KEY=<new>,<old> ducta-ai server rotate-secrets
+   DUCTA_SECRETS_KEY=<new>,<old> ducta-server server rotate-secrets
    # then restart the server with DUCTA_SECRETS_KEY=<new>
 
 The command exits with 2 and names the sources no key could read; their credentials
@@ -180,7 +180,7 @@ The central server needs permissions to clone and pull from your Git provider:
 
    .. code-block:: bash
 
-      ssh-keygen -t ed25519 -C "ducta-ai@company.com" -f /etc/ducta/ssh/id_ed25519 -N ""
+      ssh-keygen -t ed25519 -C "ducta-server@company.com" -f /etc/ducta/ssh/id_ed25519 -N ""
 
 2. **Register the public key with your provider**:
    - **Azure DevOps**: *User Settings* → *SSH Public Keys* → *New Key*.
@@ -251,7 +251,7 @@ Installation
    source .venv/bin/activate
 
    # Install Ducta's web app (it installs Ducta's engine and CLI with it)
-   pip install ducta-ai "ducta[spark]"
+   pip install ducta-server "ducta[spark]"
 
    # Optional: cloud filesystems for `ducta quality run` / `ducta profile`
    # (pipelines on Spark need its connector — see "Cloud Storage Access" above)
@@ -280,13 +280,13 @@ Log in with your corporate cloud CLI:
 Starting the UI
 ~~~~~~~~~~~~~~~
 
-Run ``ducta-ai server start`` (or ``ducta-ai ui``, the same) from your project directory or
+Run ``ducta-server server start`` (or ``ducta-server ui``, the same) from your project directory or
 specify a target with ``--source``:
 
 .. code-block:: bash
 
    cd ~/projects/sales_pipeline
-   ducta-ai server start
+   ducta-server server start
 
 The browser opens automatically at ``http://localhost:8000``.
 

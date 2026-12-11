@@ -9,7 +9,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { executionClient } from "./client";
 import { qk } from "./queryKeys";
 
-// ── Types (mirror ducta_ai.server.routes.certificates / projects.PreflightResponse) ──
+// ── Types (mirror ducta_server.server.routes.certificates / projects.PreflightResponse) ──
 
 /** The six outcomes `verify_certificate`/`verify_certificate_data` can report. */
 export type CertificateSignatureState =
@@ -61,7 +61,7 @@ export interface CertificateDiffQualityRow {
   match: boolean;
 }
 
-/** Mirrors ducta_ai.server.routes.certificates.CertificateDiffResponse. */
+/** Mirrors ducta_server.server.routes.certificates.CertificateDiffResponse. */
 export interface CertificateDiffResult {
   run_a: string | null;
   run_b: string | null;

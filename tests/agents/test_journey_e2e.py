@@ -13,11 +13,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ducta_ai.agents.base import Result
-from ducta_ai.agents.ledger import MemoryLedger
-from ducta_ai.agents.runtime import GATE_ACTIONS, Runtime
-from ducta_ai.agents.specialists import SPECIALISTS
-from ducta_ai.ai.providers import Completion
+from ducta_server.agents.base import Result
+from ducta_server.agents.ledger import MemoryLedger
+from ducta_server.agents.runtime import GATE_ACTIONS, Runtime
+from ducta_server.agents.specialists import SPECIALISTS
+from ducta_server.ai.providers import Completion
 
 pytest.importorskip("duckdb")
 ANA = {"id": "u1", "username": "ana", "permissions": ["*"]}

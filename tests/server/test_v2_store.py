@@ -17,12 +17,12 @@ pytest.importorskip("ruamel.yaml")
 
 from ducta.console.templates import TemplateGenerator, TemplateType  # noqa: E402
 
-from ducta_ai.projects.store.errors import ConcurrencyError, ValidationError  # noqa: E402
-from ducta_ai.projects.store.store import V2ProjectStore  # noqa: E402
-from ducta_ai.server.repositories.config_repository import ConfigRepository  # noqa: E402
-from ducta_ai.server.repositories.dataset_repository import DatasetRepository  # noqa: E402
-from ducta_ai.server.repositories.node_repository import NodeRepository  # noqa: E402
-from ducta_ai.server.repositories.project_repository import ProjectRepository  # noqa: E402
+from ducta_server.projects.store.errors import ConcurrencyError, ValidationError  # noqa: E402
+from ducta_server.projects.store.store import V2ProjectStore  # noqa: E402
+from ducta_server.server.repositories.config_repository import ConfigRepository  # noqa: E402
+from ducta_server.server.repositories.dataset_repository import DatasetRepository  # noqa: E402
+from ducta_server.server.repositories.node_repository import NodeRepository  # noqa: E402
+from ducta_server.server.repositories.project_repository import ProjectRepository  # noqa: E402
 
 
 @pytest.fixture
@@ -250,7 +250,7 @@ class TestSplitCatalog:
 
 
 def test_api_executions_load_format_2(project):
-    from ducta_ai.server.workspace.manager import WorkspaceManager
+    from ducta_server.server.workspace.manager import WorkspaceManager
 
     ctx = WorkspaceManager(project).load_context("dev")
     assert set(ctx.nodes_config) == {"extract", "transform", "load"}
@@ -262,8 +262,8 @@ def test_the_config_route_writes_through_the_store(project, monkeypatch):
     ``save_config`` does not take, so every config save answered 500)."""
     from fastapi.testclient import TestClient
 
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.main import create_app
 
     monkeypatch.setenv("DUCTA_WORKSPACE", str(project))
     monkeypatch.setenv("AUTH_ENABLED", "false")

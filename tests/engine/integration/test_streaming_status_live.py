@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from ducta_ai.server.services.streaming_status import streaming_status
+from ducta_server.server.services.streaming_status import streaming_status
 
 
 @pytest.fixture
@@ -19,7 +19,7 @@ def engine(spark, tmp_path, monkeypatch):
     TemplateGenerator(root).generate_project(TemplateType.STREAMING_BASIC, "sb")
     monkeypatch.chdir(root)
     monkeypatch.syspath_prepend(str(root))
-    from ducta_ai.projects.context import normalize_execution_context_paths
+    from ducta_server.projects.context import normalize_execution_context_paths
 
     context = load_project_v2(root, "dev")
     # As the API runner does: relative paths would resolve against the shared

@@ -1,6 +1,6 @@
 /**
  * CONNECT — a project's data sources (files and databases), as the API
- * (`ducta_ai.server.routes.sources`) serves them.
+ * (`ducta_server.server.routes.sources`) serves them.
  *
  * A file is uploaded as raw bytes, previewed (options can change the preview),
  * then imported; a database is tested, saved (credentials encrypted server-side),

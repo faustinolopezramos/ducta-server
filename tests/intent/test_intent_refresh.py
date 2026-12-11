@@ -13,8 +13,8 @@ from pathlib import Path
 
 import yaml
 
-from ducta_ai.intent.render import refresh_pipeline
-from ducta_ai.intent.spec import load_intent
+from ducta_server.intent.render import refresh_pipeline
+from ducta_server.intent.spec import load_intent
 from tests.intent.intent_refresh_support import _change_rule
 
 from .conftest import GOOD_CODE, write_code

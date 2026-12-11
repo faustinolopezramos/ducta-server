@@ -829,7 +829,7 @@
   .ai-review-group li { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* `ducta-ai new`: a drafted intent — what it says, and the examples to check. */
+/* `ducta-server new`: a drafted intent — what it says, and the examples to check. */
 .intent-draft {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -85,7 +85,7 @@ const score = (r: AIEvalResult) => `${r.passes}/${r.runs}`;
 const isFlaky = (r: AIEvalResult) => r.passes > 0 && r.passes < r.runs;
 
 /**
- * "Measure this model" in Settings › AI: `ducta-ai eval` for the server's model.
+ * "Measure this model" in Settings › AI: `ducta-server eval` for the server's model.
  * Admins only (the caller decides): it spends the server's key. Reports are the
  * CLI's and the server's alike, kept in ~/.ducta/ai/evals.
  */
@@ -164,7 +164,7 @@ export function ModelEval({ settings }: { settings: AISettings }) {
               <p className="ai-dim">
                 Runs Ducta’s fixed cases on fresh copies of the <span className="ai-mono">medallion_basic</span> template
                 and scores each with Ducta’s own checks. Nothing of any project is read or changed. Same cases as{" "}
-                <span className="ai-mono">ducta-ai eval</span>; its reports show up below too.
+                <span className="ai-mono">ducta-server eval</span>; its reports show up below too.
               </p>
             </div>
 
@@ -592,7 +592,7 @@ function EvalReports({
       </div>
       {reports.length === 0 ? (
         <p className="ai-dim">
-          {loading ? "Loading…" : "None yet. Run an evaluation here, or `ducta-ai eval` on the server."}
+          {loading ? "Loading…" : "None yet. Run an evaluation here, or `ducta-server eval` on the server."}
         </p>
       ) : (
         <div className="model-eval__table-box">

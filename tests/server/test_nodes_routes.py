@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 from fastapi import HTTPException
 
-from ducta_ai.server.routes.nodes import _validate_node_name
+from ducta_server.server.routes.nodes import _validate_node_name
 
 
 class TestValidateNodeName:
@@ -41,8 +41,8 @@ class TestUpdateNodeCallsTheServiceCorrectly:
     def test_the_route_passes_the_argument_the_service_declares(self):
         import inspect
 
-        from ducta_ai.server.routes import nodes as nodes_route
-        from ducta_ai.server.services.node_service import NodeService
+        from ducta_server.server.routes import nodes as nodes_route
+        from ducta_server.server.services.node_service import NodeService
 
         accepted = set(inspect.signature(NodeService.save_node).parameters)
         source = inspect.getsource(nodes_route.update_node)
@@ -56,8 +56,8 @@ class TestUpdateNodeCallsTheServiceCorrectly:
     def test_delete_still_passes_its_own_argument(self):
         import inspect
 
-        from ducta_ai.server.routes import nodes as nodes_route
-        from ducta_ai.server.services.node_service import NodeService
+        from ducta_server.server.routes import nodes as nodes_route
+        from ducta_server.server.services.node_service import NodeService
 
         accepted = set(inspect.signature(NodeService.delete_node).parameters)
         assert "expected_sha=" in inspect.getsource(nodes_route.delete_node)
@@ -81,7 +81,7 @@ def project(tmp_path, monkeypatch):
 def api(project):
     from fastapi.testclient import TestClient
 
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.main import create_app
 
     client = TestClient(create_app())
     client.params = {"source": str(project)}  # type: ignore[assignment]
@@ -178,7 +178,7 @@ class TestNodeRoutes:
         assert "Python identifier" in response.json()["message"]
 
     def test_node_executions_ask_the_manager_for_this_node(self, api, project):
-        from ducta_ai.server.dependencies import get_execution_manager
+        from ducta_server.server.dependencies import get_execution_manager
 
         seen = {}
 
@@ -201,7 +201,7 @@ class TestNodeRoutes:
         """
         from ducta.setting.project import compile_project
 
-        from ducta_ai.projects.store.store import V2ProjectStore
+        from ducta_server.projects.store.store import V2ProjectStore
 
         def compiled():
             return compile_project(V2ProjectStore(project).project(None))

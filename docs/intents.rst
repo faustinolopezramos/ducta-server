@@ -3,9 +3,9 @@ Intents
 
 An **intent** says what one dataset must be: its inputs, its columns, the rules
 it obeys and examples of rows in and the exact rows out. A model writes the code
-for it **once** (``ducta-ai compile``). Ducta then **proves** that code against the
-intent, with no model, and records the proof in a lock and in every run's
-certificate. Runs never call a model: they run ordinary, reviewable code.
+for it **once** (``ducta-server compile``). Ducta then **proves** that code against the
+intent, with no model, and records the proof in a lock. Runs never call a model: they
+run ordinary, reviewable code.
 
 .. code-block:: text
 
@@ -13,11 +13,11 @@ certificate. Runs never call a model: they run ordinary, reviewable code.
             │                                         │
             └── Ducta, no model: examples · types · rules on a sample ──▶ intents/x.lock.json
                                                                               │
-                                                    ducta start ◀── checks the lock (no model)
-                                                         │
-                                                  certificate.compiled_from
+                                 a run ducta-server launches ◀── checks the lock (no model)
 
-Why it is built this way (ADR-0002, ``docs/adr/0002-intent-compiled-pipelines.md``):
+Intents belong to ducta-server; Ducta, the engine, does not read them.
+
+Why it is built this way:
 
 - the model writes only the body of one function. Ducta writes the pipeline
   YAML and its quality checks itself, so they are the same every time;
@@ -26,14 +26,14 @@ Why it is built this way (ADR-0002, ``docs/adr/0002-intent-compiled-pipelines.md
   goes back to the model with its rows (yours). A rule that fails on real data
   goes back by name only: **real rows never reach the model**;
 - the code is yours: edit it, then prove it again without a model
-  (``ducta-ai compile --verify``).
+  (``ducta-server compile --verify``).
 
 Write an intent
 ---------------
 
 .. code-block:: bash
 
-   ducta-ai intent new daily_store_sales --from raw_sales raw_returns --produces gold.sales.daily_store_sales
+   ducta-server intent new daily_store_sales --from raw_sales raw_returns --produces gold.sales.daily_store_sales
 
 Both ends must be datasets of the catalog: the intent says *what*, the catalog
 says *where* (format, path), as for any other dataset.
@@ -42,10 +42,10 @@ Or let a model draft it from a description, then check its examples:
 
 .. code-block:: bash
 
-   ducta-ai new "net sales per store and day; a return counts on its sale day"
+   ducta-server new "net sales per store and day; a return counts on its sale day"
 
 It writes only the intent (and the catalog entry of a new output), never code.
-Drafting with a model is the separate ducta-ai package (``pip install ducta-ai``).
+Drafting with a model is the separate ducta-server package (``pip install ducta-server``).
 
 .. code-block:: yaml
 
@@ -178,7 +178,7 @@ the transform when that matters. A streaming intent has no ``requires_dates``.
 **ML.** ``type: ml`` compiles a feature-engineering node
 (``ml_stage: feature_engineering``), proved exactly like a batch one: its rows
 can be stated in examples. Training and evaluation depend on the model, so an
-intent does not compile them: write those nodes yourself (:doc:`mlops`).
+intent does not compile them: write those nodes yourself (`Ducta's MLOps guide <https://ducta.readthedocs.io/en/stable/mlops.html>`_).
 
 **Hybrid.** A hybrid flow is two intents: a batch one producing a table, and a
 streaming one listing that table in ``from`` after its stream. Ducta writes
@@ -189,12 +189,12 @@ refused with this explanation.
 Compile it with a model
 -----------------------
 
-Compiling with a model is part of ducta-ai (``pip install ducta-ai``). Choose a
-model once (``ducta-ai setup``), then:
+Compiling with a model is part of ducta-server (``pip install ducta-server``). Choose a
+model once (``ducta-server setup``), then:
 
 .. code-block:: bash
 
-   ducta-ai compile daily_store_sales -e dev
+   ducta-server compile daily_store_sales -e dev
 
 .. code-block:: text
 
@@ -227,12 +227,12 @@ nothing is written (exit 3). ``-e`` is the environment the sample of real data
 is read from (``--sample-rows``, 5000 by default); when the inputs cannot be
 read there, the rules are reported as not checked on real data and the lock
 says so. A draft that is not proved can still be revised
-(``ducta-ai revise <draft> --note "…"``) or applied with ``--force`` to finish by
-hand; forced code gets no lock until ``ducta-ai compile --verify`` proves it.
+(``ducta-server revise <draft> --note "…"``) or applied with ``--force`` to finish by
+hand; forced code gets no lock until ``ducta-server compile --verify`` proves it.
 
 For an intent with ``requires_dates: true`` the sample is read and computed with
-a run window: ``--start-date``/``--end-date`` (on ``ducta-ai compile`` and
-``ducta-ai compile --verify``), or by default the one the examples span (the earliest
+a run window: ``--start-date``/``--end-date`` (on ``ducta-server compile`` and
+``ducta-server compile --verify``), or by default the one the examples span (the earliest
 ``start_date`` to the latest ``end_date``). The lock keeps the window used.
 
 The proof runs in a copy of the project: the configuration and the folders the
@@ -249,8 +249,8 @@ you write the body:
 
 .. code-block:: bash
 
-   ducta-ai compile daily_store_sales --stub      # pipelines/daily_store_sales.{yaml,py}
-   ducta-ai compile --verify daily_store_sales    # prove it, write the lock (edited_by: human)
+   ducta-server compile daily_store_sales --stub      # pipelines/daily_store_sales.{yaml,py}
+   ducta-server compile --verify daily_store_sales    # prove it, write the lock (edited_by: human)
 
 ``--verify`` is also what you run after editing compiled code. It never asks a
 model and exits 3 when the code is not proved (the lock is left as it was).
@@ -260,59 +260,41 @@ Keep code and intent in step
 
 .. code-block:: bash
 
-   ducta-ai intent status          # add --deep to read the inputs' real schemas (starts Spark)
+   ducta-server intent status          # add --deep to read the inputs' real schemas (starts Spark)
 
 .. code-block:: text
 
    INTENT             STATE             SINCE LOCK                  DO
    daily_store_sales  ● in sync         —                           —
-   customer_ltv       ● intent changed  want, examples              ducta-ai compile customer_ltv
-   returns_by_reason  ● code edited     pipelines/returns_by_…      ducta-ai compile --verify returns_by_reason
-   stock_snapshot     ● source changed  raw_stock: catalog entry…   ducta-ai compile stock_snapshot
+   customer_ltv       ● intent changed  want, examples              ducta-server compile customer_ltv
+   returns_by_reason  ● code edited     pipelines/returns_by_…      ducta-server compile --verify returns_by_reason
+   stock_snapshot     ● source changed  raw_stock: catalog entry…   ducta-server compile stock_snapshot
 
-``ducta start`` makes the same check before the first node, in milliseconds and
-with no model. In a **protected environment** (``prod`` by default, see
-``governance.protected_environments``) it refuses to run code that no longer
-answers its intent (exit 2); elsewhere it warns and runs:
+Before a run it launches (from the web app, a schedule or Sentinel), ducta-server makes
+the same check, in milliseconds and with no model. In a **protected environment**
+(``prod`` by default, see ``governance.protected_environments``) it refuses to run code
+that no longer answers its intent; elsewhere it warns and runs:
 
 .. code-block:: text
 
    ✗ customer_ltv was compiled from an older intent.
      since the lock: want, examples
      prod is protected, so Ducta will not run code that no longer matches its intent.
-     fix:  ducta-ai compile customer_ltv
+     fix:  ducta-server compile customer_ltv
 
-When the pipeline runs as part of a chain (``ducta start`` with its upstream
-pipelines), a protected environment refuses before the chain's **first** step,
-so no upstream data is written for a run that would stop anyway.
+When the pipeline runs as part of a chain, a protected environment refuses before the
+chain's **first** step.
 
-When only the checks of an intent changed (``rules``, ``min``/``max``,
-``not_null``, ``grain``) the code may still answer it: ``ducta-ai compile --verify``
-writes ``pipelines/<name>.yaml`` again from the intent (Ducta owns that file),
-keeps your function, and proves it against the new checks — no model needed.
+.. warning::
 
-The certificate
----------------
+   A run started with ``ducta start`` is **not** checked: the engine knows nothing about
+   intents. Where that matters, run ``ducta-server intent status`` in CI and fail the
+   build unless every intent is in sync.
 
-Every run of a compiled pipeline records where its code came from (certificate
-schema 1.12):
-
-.. code-block:: json
-
-   {
-     "compiled_from": {
-       "intent": "intents/daily_store_sales.intent.yaml",
-       "intent_sha256": "407a9b3c…",
-       "lock_sha256": "4588f537…",
-       "compiler": {"provider": "ollama", "model": "qwen2.5-coder:14b", "prompt_version": "2e82aac9ddd7", "attempts": 2},
-       "edited_by": "model",
-       "verified_before_apply": {"ok": true, "examples": "2/2", "sample": "checked", "sample_rows": 870},
-       "state": "in_sync",
-       "code_matches_lock": true
-     }
-   }
-
-A pipeline written by hand has no such block; its certificate is unchanged.
+When only the checks of an intent changed (``rules``, ``min``/``max``, ``not_null``,
+``grain``) the code may still answer it: ``ducta-server compile --verify`` writes
+``pipelines/<name>.yaml`` again from the intent (that file is generated), keeps your
+function, and proves it against the new checks, with no model.
 
 In the web app
 --------------
@@ -333,11 +315,11 @@ An intent owns its files
 ------------------------
 
 ``pipelines/<name>.yaml`` and the intent's module are changed through the intent.
-``ducta-ai fix``, ``ducta-ai extend``, quality proposals and Sentinel's fix
-drafts refuse an intent's pipeline and point at ``ducta-ai compile <name>`` (a new
+``ducta-server fix``, ``ducta-server extend``, quality proposals and Sentinel's fix
+drafts refuse an intent's pipeline and point at ``ducta-server compile <name>`` (a new
 check is a rule in the intent); documentation proposals leave its file out; and
 no other draft may write those files. Editing the code by hand stays allowed:
-prove it with ``ducta-ai compile --verify <name>``.
+prove it with ``ducta-server compile --verify <name>``.
 
 What is not covered yet
 -----------------------
@@ -347,4 +329,4 @@ What is not covered yet
 - A streaming intent reads one stream (no stream-stream joins); ML intents
   compile features only, not training or evaluation.
 - Sentinel does not yet propose a recompile when a source changes;
-  ``ducta-ai intent status --deep`` shows it.
+  ``ducta-server intent status --deep`` shows it.

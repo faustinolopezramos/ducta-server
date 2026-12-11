@@ -2,7 +2,7 @@
 
 An intent (`intents/<name>.intent.yaml`) is the source of truth for one dataset:
 its inputs, typed columns, grain, rules and examples (rows in → the exact rows
-out). A model writes the code **once** (`ducta-ai compile`); Ducta proves it with no
+out). A model writes the code **once** (`ducta-server compile`); Ducta proves it with no
 model and keeps the proof in `intents/<name>.lock.json`. Runs never call a model.
 
 ## The file
@@ -41,21 +41,21 @@ examples:
 
 | Goal | Command |
 |---|---|
-| create an intent to fill in | `ducta-ai intent new <name> --from <ds> [<ds>…] --produces <ds>` |
-| compile with a model (draft → review → apply → lock) | `ducta-ai compile <name> -e dev` (`--yes` in CI; needs `pip install ducta-ai`) |
-| let a model draft the intent (no code) | `ducta-ai new "<description>"`, check every example row, `ducta-ai apply <draft>` |
-| write the function yourself | `ducta-ai compile <name> --stub`, then `ducta-ai compile --verify <name>` |
-| prove code again after an edit (no model) | `ducta-ai compile --verify <name>` |
-| only the intent's checks changed (rules, min/max, not_null, grain) | `ducta-ai compile --verify <name>`: rewrites the pipeline YAML from the intent, keeps the function |
-| see which intents are stale | `ducta-ai intent status` (`--deep` reads real schemas) |
+| create an intent to fill in | `ducta-server intent new <name> --from <ds> [<ds>…] --produces <ds>` |
+| compile with a model (draft → review → apply → lock) | `ducta-server compile <name> -e dev` (`--yes` in CI; needs `pip install ducta-server`) |
+| let a model draft the intent (no code) | `ducta-server new "<description>"`, check every example row, `ducta-server apply <draft>` |
+| write the function yourself | `ducta-server compile <name> --stub`, then `ducta-server compile --verify <name>` |
+| prove code again after an edit (no model) | `ducta-server compile --verify <name>` |
+| only the intent's checks changed (rules, min/max, not_null, grain) | `ducta-server compile --verify <name>`: rewrites the pipeline YAML from the intent, keeps the function |
+| see which intents are stale | `ducta-server intent status` (`--deep` reads real schemas) |
 
 `--verify` exits 3 when the code is not proved and leaves the lock alone.
 
 A `requires_dates: true` intent needs `start_date`/`end_date` on every example; the real
 sample is computed on `--start-date/--end-date` (default: the span of the examples).
 
-An intent owns `pipelines/<name>.yaml` and its module: `ducta-ai fix`, `ducta-ai extend`
-and quality proposals refuse them and point at `ducta-ai compile <name>` — add a rule or an
+An intent owns `pipelines/<name>.yaml` and its module: `ducta-server fix`, `ducta-server extend`
+and quality proposals refuse them and point at `ducta-server compile <name>` — add a rule or an
 example to the intent instead.
 
 ## Streaming, ML and hybrid
@@ -68,7 +68,7 @@ example to the intent instead.
   `stream: {output_mode, trigger}` is optional. `grain` is checked per micro-batch:
   a row repeated in a later batch is not caught — dedupe in the transform if it matters.
 - `type: ml`: feature engineering only (`ml_stage: feature_engineering`), proved like
-  batch. Training/evaluation nodes are written by hand (see [mlops](mlops.md)).
+  batch. Training/evaluation nodes are written by hand (see [mlops](https://ducta.readthedocs.io/en/stable/mlops.html)).
 - Hybrid = a batch intent producing a table + a streaming intent that lists it in `from`
   after its stream; Ducta writes `depends_on`. `type: hybrid` is refused.
 
@@ -83,15 +83,15 @@ example to the intent instead.
 
 ## Runs
 
-`ducta start` compares the lock with the project before the first node: a
-stale intent (intent changed, code edited, source changed) **fails with exit 2
-in a protected environment** and warns elsewhere. The certificate gets
-`compiled_from` (schema 1.12).
+Before a run it launches, ducta-server compares the lock with the project: a stale intent
+(intent changed, code edited, source changed) **is refused in a protected environment**
+and warned about elsewhere. `ducta start` does not check intents: use
+`ducta-server intent status` in CI.
 
 ## As an assistant
 
 - Prefer writing or improving the intent (columns, examples) over editing the
   generated YAML. Add an example for every rule that is not obvious.
-- After editing the function, always run `ducta-ai compile --verify <name>`.
+- After editing the function, always run `ducta-server compile --verify <name>`.
 - Never send real rows to a model: only the intent (examples are written by the
   engineer) is sent.

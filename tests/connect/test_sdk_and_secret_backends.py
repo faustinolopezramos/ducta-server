@@ -6,10 +6,10 @@ import sqlite3
 
 import pytest
 
-from ducta_ai.connect import connectors, secrets
-from ducta_ai.connect.errors import SecretsUnavailable
-from ducta_ai.connect.sdk import check_conformance
-from ducta_ai.connect.secrets import backends as secret_backends
+from ducta_server.connect import connectors, secrets
+from ducta_server.connect.errors import SecretsUnavailable
+from ducta_server.connect.sdk import check_conformance
+from ducta_server.connect.secrets import backends as secret_backends
 
 
 @pytest.fixture

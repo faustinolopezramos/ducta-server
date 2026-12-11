@@ -7,7 +7,7 @@ from typing import List
 
 import pytest
 
-from ducta_ai.intent.verify import run_verify, verify_project
+from ducta_server.intent.verify import run_verify, verify_project
 
 from .conftest import GOOD_CODE, WRONG_DAY_CODE, make_project, write_code
 
@@ -68,15 +68,15 @@ def test_a_stub_is_not_proved(project: Path, monkeypatch):
     write_code(
         project,
         "def daily_store_sales(raw_sales, raw_returns, **kwargs):\n"
-        '    raise NotImplementedError("written by `ducta-ai compile`")\n',
+        '    raise NotImplementedError("written by `ducta-server compile`")\n',
     )
     result = verify_project(project, "daily_store_sales")
     assert any("still a stub" in e for e in result.static_errors)
 
 
 def test_a_draft_is_proved_in_a_child_process_without_touching_the_project(project: Path):
-    from ducta_ai.intent.render import render
-    from ducta_ai.intent.spec import load_intent
+    from ducta_server.intent.render import render
+    from ducta_server.intent.spec import load_intent
 
     intent, _, _ = load_intent(project, "daily_store_sales")
     files = render(project, intent, module_source=WRONG_DAY_CODE)
@@ -105,8 +105,8 @@ def category_totals(source_data, **kwargs):
 
 def test_code_that_imports_from_lib_is_proved(project: Path):
     # A project whose code lives in lib/ (a folder Ducta imports from), with a helper.
-    from ducta_ai.intent.render import code_folder, render
-    from ducta_ai.intent.spec import load_intent
+    from ducta_server.intent.render import code_folder, render
+    from ducta_server.intent.spec import load_intent
 
     (project / "lib").mkdir()
     (project / "lib" / "__init__.py").write_text("")
@@ -132,8 +132,8 @@ def test_code_that_imports_from_lib_is_proved(project: Path):
 
 
 def test_a_dated_intent_is_proved_on_the_sample_window(project: Path):
-    from ducta_ai.intent.render import render
-    from ducta_ai.intent.spec import load_intent
+    from ducta_server.intent.render import render
+    from ducta_server.intent.spec import load_intent
 
     path = project / "intents" / "daily_store_sales.intent.yaml"
     text = path.read_text().replace("grain:", "requires_dates: true\ngrain:")

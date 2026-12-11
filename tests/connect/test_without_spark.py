@@ -30,9 +30,9 @@ from ducta.console.cli import UnifiedCLI
 assert UnifiedCLI().run(["init", "project", "--name", "proj", "--path", str(work / "proj")]) == 0
 
 from fastapi.testclient import TestClient
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.main import create_app
-from ducta_ai.server.models.auth import User
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.main import create_app
+from ducta_server.server.models.auth import User
 
 app = create_app()
 app.dependency_overrides[get_current_user] = lambda: User(

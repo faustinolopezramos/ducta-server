@@ -8,9 +8,9 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.analyst import answering
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.models.auth import User
+from ducta_server.analyst import answering
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.models.auth import User
 from tests.analyst.sales_support import project, vocab  # noqa: F401 — fixtures
 
 ADMIN = User(id="admin", username="admin", email="a@x", roles=["admin"])
@@ -27,19 +27,19 @@ def _fresh(root, env, dataset):
 
 @pytest.fixture
 def app(tmp_path, monkeypatch, project, vocab):  # noqa: F811
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.db import engine as engine_module
-    from ducta_ai.server.db import migrate as migrate_module
-    from ducta_ai.server.db import session as session_module
-    from ducta_ai.server.main import create_app
-    from ducta_ai.server.routes import analyst as analyst_routes
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.db import engine as engine_module
+    from ducta_server.server.db import migrate as migrate_module
+    from ducta_server.server.db import session as session_module
+    from ducta_server.server.main import create_app
+    from ducta_server.server.routes import analyst as analyst_routes
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'server.db'}")
     monkeypatch.setattr(engine_module, "_engine", None)
     monkeypatch.setattr(session_module, "_session_factory", None)
     monkeypatch.setattr(migrate_module, "_migrations_run", False)
-    monkeypatch.setattr("ducta_ai.trust.freshness.dataset_freshness", _fresh)
+    monkeypatch.setattr("ducta_server.trust.freshness.dataset_freshness", _fresh)
 
     async def scope(project_id, root, env, user):
         return answering.Scope(

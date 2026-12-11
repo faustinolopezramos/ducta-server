@@ -17,7 +17,7 @@ a proposal the user (or Ducta Architect) applies. Answer in the user's language.
 
 - Read-only by default. Without the user's explicit OK: no `sentinel watch`
   (it may re-run pipelines in dev), no `resolve`/`ignore`/`pause`/`resume`, no
-  `ducta start`, no `ducta-ai apply`.
+  `ducta start`, no `ducta-server apply`.
 - Never run anything in a protected environment (`prod`), never add one to
   `sentinel.environments`, never delete data, checkpoints or model versions,
   never `--force`. Never open `.env` or print a credential.
@@ -25,14 +25,14 @@ a proposal the user (or Ducta Architect) applies. Answer in the user's language.
 ## Workflow
 
 1. **What Sentinel knows:**
-   - `ducta-ai sentinel status --output-format json` — on/off, where it may act,
+   - `ducta-server sentinel status --output-format json` — on/off, where it may act,
      today's re-runs, active incidents.
-   - `ducta-ai sentinel incidents --output-format json` — each with its
+   - `ducta-server sentinel incidents --output-format json` — each with its
      diagnosis, runbook (`retry`, `wait_upstream`, `propose_fix`…), level
      (L1 acts, L2 proposes, L0 observes) and timeline.
-   - `ducta-ai sentinel show <incident-id>`.
+   - `ducta-server sentinel show <incident-id>`.
 2. **A run Sentinel has not seen:** `ducta certify list --env <env>`, then
-   `ducta-ai sentinel triage <run-id> --output-format json` — Ducta's diagnosis
+   `ducta-server sentinel triage <run-id> --output-format json` — Ducta's diagnosis
    and the runbook, without a model and without acting.
 3. **Find the cause:** `ducta certify show --run-id <id>` (what ran, on which
    data, with which quality outcome); open the project's code at the frame the
@@ -43,9 +43,9 @@ a proposal the user (or Ducta Architect) applies. Answer in the user's language.
      its environments; elsewhere the user decides);
    - an appended output → no re-run: explain why rows would be duplicated;
    - code / configuration → the cause, the line, and the smallest change as a
-     diff; or `ducta-ai fix <pipeline> --error-file <log>` for a reviewed draft;
+     diff; or `ducta-server fix <pipeline> --error-file <log>` for a reviewed draft;
    - quality gate → whether the data or the check is wrong (`ducta quality …`,
-     the failing rows), and `ducta-ai quality` for checks proven on the data.
+     the failing rows), and `ducta-server quality` for checks proven on the data.
 5. Say plainly what you checked, what you are sure of, and what the user must
    decide.
 

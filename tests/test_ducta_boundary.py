@@ -1,6 +1,6 @@
-"""ducta_ai's contract with Ducta, its engine.
+"""ducta_server's contract with Ducta, its engine.
 
-ducta_ai reaches Ducta in three ways only: Ducta's public API (``ducta`` and the modules
+ducta_server reaches Ducta in three ways only: Ducta's public API (``ducta`` and the modules
 it exports from), the utilities ``ducta.fsio``/``locking``/``redaction``, and its
 engine-side folders (``engine/``, the adapter, and ``projects/``, ``intent/``, ``data/``,
 ``trust/``, ``connect/``), the only places that may import Ducta's internal modules.
@@ -19,13 +19,13 @@ from typing import Dict, Iterator, Set, Tuple
 
 import ducta
 
-from ducta_ai.engine import UTILITIES
+from ducta_server.engine import UTILITIES
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "ducta_ai"
+SRC = Path(__file__).resolve().parents[1] / "src" / "ducta_server"
 #: The folders that may import Ducta's internal modules: the engine adapter, and the code
 #: that came out of Ducta's tree and works on its internals.
 ENGINE_SIDE = tuple(
-    f"ducta_ai/{name}/" for name in ("engine", "projects", "intent", "data", "trust", "connect")
+    f"ducta_server/{name}/" for name in ("engine", "projects", "intent", "data", "trust", "connect")
 )
 ALLOWLIST = Path(__file__).resolve().parent / "ducta_internal_imports.txt"
 
@@ -70,7 +70,7 @@ def test_the_scan_sees_the_imports():
 def test_no_new_internal_module_of_ducta_is_imported():
     new = {m: sorted(files) for m, files in _internal().items() if m not in _allowed()}
     assert not new, (
-        "ducta_ai imports Ducta internals not in tests/ducta_internal_imports.txt "
+        "ducta_server imports Ducta internals not in tests/ducta_internal_imports.txt "
         f"(use Ducta's public API instead): {new}"
     )
 
@@ -81,28 +81,13 @@ def test_the_list_of_internal_imports_only_shrinks():
 
 
 def test_nothing_imports_what_moved_out_of_ducta():
-    # `ducta.ai` and `ducta_server` are this package now (ducta_ai.ai, ducta_ai.server).
+    # `ducta.ai` and `ducta.api` are this package now (ducta_server.ai, ducta_server.server).
     moved = sorted(
         f"{file}: {module}"
         for file, module, _ in _imports()
         if module == "ducta.ai" or module.startswith(("ducta.ai.", "ducta.api"))
     )
-    servers = []
-    for path in sorted(SRC.rglob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            names = (
-                [a.name for a in node.names]
-                if isinstance(node, ast.Import)
-                else [node.module or ""]
-                if isinstance(node, ast.ImportFrom) and not node.level
-                else []
-            )
-            servers += [
-                f"{path.relative_to(SRC.parent)}: {n}"
-                for n in names
-                if n.split(".")[0] == "ducta_server"
-            ]
-    assert not moved and not servers, "\n".join(moved + servers)
+    assert not moved, "\n".join(moved)
 
 
 def test_no_private_name_of_ducta_is_imported():

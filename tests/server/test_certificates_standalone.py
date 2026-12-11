@@ -21,7 +21,7 @@ from ducta.core.certificate import RunCertificate  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ducta_ai.server.routes.certificates_standalone import router  # noqa: E402
+from ducta_server.server.routes.certificates_standalone import router  # noqa: E402
 
 
 def _make_cert(**overrides) -> RunCertificate:

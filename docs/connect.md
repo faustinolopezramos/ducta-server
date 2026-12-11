@@ -1,12 +1,11 @@
 # CONNECT — bring data into a project
 
-> Reading files and tables, the database connector and the network guard are Ducta's
-> (`ducta.gate.land`, `ducta.gate.gateway.netguard`); CONNECT keeps uploads, the source
-> registry, credentials and the web app ([ADR 0001](adr/0001-product-vision-and-engine.md) §6).
+> Ducta provides the read-only database connection rules and the network guard
+> (`ducta.gate.gateway`); ducta-server reads files, browses sources and keeps uploads,
+> the source registry and credentials.
 
 The **Sources** page (`/p/<project>/sources`) brings a file or database tables into a
-project as a Parquet dataset, without Spark and without code. Design and decisions:
-[ADR 0003](adr/0003-data-foundation-connect-understand.md).
+project as a Parquet dataset, without Spark and without code. 
 
 ## In the web app
 
@@ -30,9 +29,9 @@ are added to the project's `.gitignore`.
 
 **Declared keys reach UNDERSTAND.** Each imported table keeps the keys its database
 declared. **Find relationships** suggests them first, with confidence 1 and the origin
-*Declared by the database*; a person still confirms them (ADR 0003 §9).
+*Declared by the database*; a person still confirms them .
 
-**Engine.** The Sources page shows Ducta's advice (`ducta.advise_engine`; Ducta knows
+**Engine.** The Sources page shows Ducta's advice (`ducta_server.projects.store.engine.advise_engine`; Ducta knows
 what its engines read): which engine the project runs on and which one its data calls
 for: Ducta's **pandas** engine (no Java) when every dataset is a local CSV,
 JSON, Parquet or Excel file, no node ingests from a database and the data stays under
@@ -50,15 +49,15 @@ hours, and are never catalog datasets.
 |---|---|---|
 | `DUCTA_UPLOAD_MAX_MB` | 200 | Largest upload |
 | `DUCTA_EXCEL_MAX_MB` | 50 | Largest Excel workbook |
-| `DUCTA_SECRETS_KEY` | — | Fernet key that encrypts database passwords. Required when the server requires strong credentials; locally the OS keychain keeps a key when it is unset. Generate one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Several keys, comma-separated (`new,old`): the first encrypts, any decrypts; `ducta-ai server rotate-secrets` encrypts everything stored again with the first |
+| `DUCTA_SECRETS_KEY` | — | Fernet key that encrypts database passwords. Required when the server requires strong credentials; locally the OS keychain keeps a key when it is unset. Generate one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Several keys, comma-separated (`new,old`): the first encrypts, any decrypts; `ducta-server server rotate-secrets` encrypts everything stored again with the first |
 | `DUCTA_PANDAS_MAX_MB` | 1024 | Data on disk above which a project is advised to run on Spark |
 | `DUCTA_PRIVATE_NETWORKS` (old name `DUCTA_CONNECT_PRIVATE_NETWORKS` still read) | `allow` | `deny`: databases on loopback or private addresses are refused. Cloud metadata addresses (link-local, `fd00:ec2::254`, `100.100.100.200`, `192.0.0.192`) are refused always. A host is resolved once and the connection goes to the address that was checked |
 
 Uploads not imported expire after 24 hours. Database statements time out after
 60 seconds; previews return at most 500 rows.
 
-MySQL and SQL Server need their driver: `pip install "ducta-ai[mysql]"` or
-`"ducta-ai[sqlserver]"`.
+MySQL and SQL Server need their driver: `pip install "ducta-server[mysql]"` or
+`"ducta-server[sqlserver]"`.
 
 ## API
 
@@ -89,7 +88,7 @@ A **connection** is made once and serves many projects. It is *personal* (its ow
 `registered → active ⇄ suspended → retired`. Its credentials are versioned, encrypted at
 rest (Fernet) or kept as a **reference** to an external secret manager
 (`ref:vault:<mount>/<path>`, `ref:aws:<secret-id>`, `ref:azure:<vault>/<name>`,
-`ref:databricks:<scope>/<key>`; extras `ducta-ai[aws]`, `[azure]`, `[databricks]`; Vault
+`ref:databricks:<scope>/<key>`; extras `ducta-server[aws]`, `[azure]`, `[databricks]`; Vault
 uses `VAULT_ADDR` and `VAULT_TOKEN`). A credential is *shared* or *per user* (each person
 brings theirs, as Unity Catalog expects).
 
@@ -121,7 +120,7 @@ A project **binds** a connection as a source, with a scope (schemas or tables):
 | `GET /api/projects/{p}/sources/access-log` | Who read what, when |
 
 The old `/api/ingestion/connections` routes answer `410 Gone`. Saved `.env` credentials
-move into encrypted connections with `ducta-ai server import-env-credentials`.
+move into encrypted connections with `ducta-server server import-env-credentials`.
 
 ### Live mode
 
@@ -141,10 +140,10 @@ datasets already written.
 
 ### Connector SDK
 
-Every kind is a *connector type* (`ducta_ai.connect.connectors`): a kind, a label, its
+Every kind is a *connector type* (`ducta_server.connect.connectors`): a kind, a label, its
 capabilities and a function that opens it. A package adds one through the entry point
-group `ducta_ai.connectors`; it cannot replace a built-in, and a broken one is skipped
-with a warning. `ducta_ai.connect.sdk.check_conformance(type, sample_config)` checks that
+group `ducta_server.connectors`; it cannot replace a built-in, and a broken one is skipped
+with a warning. `ducta_server.connect.sdk.check_conformance(type, sample_config)` checks that
 it keeps CONNECT's rules: it only reads, names tables only from what the system lists,
 limits previews, times out, and sends hosts through Ducta's
 `ducta.gate.gateway.netguard`.

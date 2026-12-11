@@ -8,8 +8,8 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.models.auth import User
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.models.auth import User
 
 
 @pytest.fixture
@@ -30,11 +30,11 @@ def project(tmp_path, monkeypatch):
 def app(tmp_path, monkeypatch):
     from cryptography.fernet import Fernet
 
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.db import engine as engine_module
-    from ducta_ai.server.db import migrate as migrate_module
-    from ducta_ai.server.db import session as session_module
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.db import engine as engine_module
+    from ducta_server.server.db import migrate as migrate_module
+    from ducta_server.server.db import session as session_module
+    from ducta_server.server.main import create_app
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'server.db'}")
     monkeypatch.setenv("DUCTA_SECRETS_KEY", Fernet.generate_key().decode())
@@ -62,7 +62,7 @@ def client(app, project):
     with TestClient(app) as c:
 
         async def seed():
-            from ducta_ai.server.db.stores.user_store import get_db_user_store
+            from ducta_server.server.db.stores.user_store import get_db_user_store
 
             for name in ("dev", "dev2"):
                 user = await get_db_user_store().create_user(

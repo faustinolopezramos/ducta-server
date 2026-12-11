@@ -13,13 +13,13 @@ import pytest
 import yaml
 from ducta.setting.project.loader import compile_project, validate_project
 
-from ducta_ai.projects.store.errors import (
+from ducta_server.projects.store.errors import (
     ProjectAlreadyExistsError,
     ProjectNotFoundError,
     ValidationError,
 )
-from ducta_ai.server.models.project import ProjectCreateRequest, ProjectUpdateRequest
-from ducta_ai.server.services.project import ProjectService
+from ducta_server.server.models.project import ProjectCreateRequest, ProjectUpdateRequest
+from ducta_server.server.services.project import ProjectService
 
 
 @pytest.fixture

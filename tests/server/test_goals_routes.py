@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.agents.base import Result
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.models.auth import User
+from ducta_server.agents.base import Result
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.models.auth import User
 
 
 def _user(role: str) -> User:
@@ -36,12 +36,12 @@ def project(tmp_path, monkeypatch):
 
 @pytest.fixture
 def app(tmp_path, monkeypatch):
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.db import engine as engine_module
-    from ducta_ai.server.db import migrate as migrate_module
-    from ducta_ai.server.db import session as session_module
-    from ducta_ai.server.main import create_app
-    from ducta_ai.server.routes import goals
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.db import engine as engine_module
+    from ducta_server.server.db import migrate as migrate_module
+    from ducta_server.server.db import session as session_module
+    from ducta_server.server.main import create_app
+    from ducta_server.server.routes import goals
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'server.db'}")
     monkeypatch.setattr(engine_module, "_engine", None)
@@ -116,7 +116,7 @@ def test_a_goal_runs_to_its_gate_and_a_person_decides(app, project):
 def test_stage_cards_show_each_step_on_sample_rows(app, project):
     import pandas as pd
 
-    from ducta_ai.projects.store.store import V2ProjectStore
+    from ducta_server.projects.store.store import V2ProjectStore
 
     data = project / "data" / "sources" / "orders"
     data.mkdir(parents=True)

@@ -49,7 +49,7 @@ class TestWorkerSeesWhatTheParentRunChanged:
         from ducta.core.worker_bootstrap import bootstrap_worker_context, capture_run_overrides
         from ducta.setting.project.context import load_project_context
 
-        from ducta_ai.server.execution.runner import redirect_to_scratch
+        from ducta_server.server.execution.runner import redirect_to_scratch
 
         root = self._project(tmp_path)
         monkeypatch.chdir(root)

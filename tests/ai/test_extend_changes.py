@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import yaml
 
-from ducta_ai.ai.extend import _complete_pipeline, _module_changes
+from ducta_server.ai.extend import _complete_pipeline, _module_changes
 
 PIPELINE = """\
 description: etl

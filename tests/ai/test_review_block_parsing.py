@@ -28,7 +28,7 @@ pytestmark = pytest.mark.usefixtures("_home")
 
 
 def test_the_review_block_wins_over_a_quoted_one():
-    from ducta_ai.ai.review import answer_mapping
+    from ducta_server.ai.review import answer_mapping
 
     quoted = "```yaml\nextract:\n  run: pipelines.etl:extract\n```\n"
     review = "```yaml review\nfindings: []\nideas: [a node]\n```"
@@ -36,7 +36,7 @@ def test_the_review_block_wins_over_a_quoted_one():
 
 
 def test_a_json_review_block_is_read():
-    from ducta_ai.ai.review import answer_mapping
+    from ducta_server.ai.review import answer_mapping
 
     assert answer_mapping('```json\n{"findings": [], "ideas": []}\n```') == {
         "findings": [],
@@ -45,7 +45,7 @@ def test_a_json_review_block_is_read():
 
 
 def test_an_unfenced_review_is_read_but_prose_is_not():
-    from ducta_ai.ai.review import answer_mapping
+    from ducta_server.ai.review import answer_mapping
 
     assert answer_mapping("findings:\n  - title: x\n") == {"findings": [{"title": "x"}]}
     assert answer_mapping("Summary: the pipeline looks fine.") == {}
@@ -97,7 +97,7 @@ ideas:
 def test_a_review_with_pasted_numbered_code_is_still_read():
     import yaml
 
-    from ducta_ai.ai.review import answer_mapping
+    from ducta_server.ai.review import answer_mapping
 
     with pytest.raises(yaml.YAMLError):
         yaml.safe_load(BROKEN_REVIEW.split("\n", 1)[1].rsplit("```", 1)[0])
@@ -109,7 +109,7 @@ def test_a_review_with_pasted_numbered_code_is_still_read():
 
 
 def test_one_unreadable_finding_does_not_lose_the_others():
-    from ducta_ai.ai.review import answer_mapping
+    from ducta_server.ai.review import answer_mapping
 
     broken = (
         "```yaml review\nfindings:\n  - node: a\n    title: ok\n"

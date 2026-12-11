@@ -29,8 +29,8 @@ def workspace(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client(workspace):
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.main import create_app
 
     get_settings.cache_clear()
     with TestClient(create_app()) as c:

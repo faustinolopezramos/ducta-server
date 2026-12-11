@@ -1,4 +1,4 @@
-"""The UX/DX review of ``ducta-ai`` and ``ducta skill`` (2026-10-11).
+"""The UX/DX review of ``ducta-server`` and ``ducta skill`` (2026-10-11).
 
 Each test is a problem found by using the commands on a real project: the
 draft that could not put its code where the template keeps it, the model the
@@ -13,9 +13,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from ducta_ai.ai.builder import code_folder
-from ducta_ai.ai.errors import AIConfigError, AIError, AINotFoundError
-from ducta_ai.cli.commands.ai_cmds import AICommands, pick_model
+from ducta_server.ai.builder import code_folder
+from ducta_server.ai.errors import AIConfigError, AIError, AINotFoundError
+from ducta_server.cli.commands.ai_cmds import AICommands, pick_model
 from tests.ai.new_draft import generate
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -132,12 +132,12 @@ def test_ai_errors_exit_with_what_went_wrong(monkeypatch, error, code):
 
 
 def test_login_with_nothing_configured_says_what_to_run(tmp_path, monkeypatch):
-    from ducta_ai.cli.commands.ai_cmds import _key_target
+    from ducta_server.cli.commands.ai_cmds import _key_target
 
     monkeypatch.setenv("DUCTA_HOME", str(tmp_path))
     for var in ("DUCTA_AI_PROVIDER", "DUCTA_AI_MODEL", "DUCTA_AI_BASE_URL"):
         monkeypatch.delenv(var, raising=False)
-    with pytest.raises(AIConfigError, match="ducta-ai setup --provider"):
+    with pytest.raises(AIConfigError, match="ducta-server setup --provider"):
         _key_target(SimpleNamespace(provider=None))
 
 

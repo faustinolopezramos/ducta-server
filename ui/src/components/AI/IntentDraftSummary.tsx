@@ -62,7 +62,7 @@ function Rows({ rows }: { rows: Row[] }) {
 }
 
 /**
- * A drafted intent (`ducta-ai new`): what it says, and its examples — the
+ * A drafted intent (`ducta-server new`): what it says, and its examples — the
  * contract a model proposed, which a person checks before compiling it.
  */
 export function IntentDraftSummary({ draft }: { draft: AIDraft }) {

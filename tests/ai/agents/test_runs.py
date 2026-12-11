@@ -7,8 +7,8 @@ import sys
 
 import pytest
 
-from ducta_ai.ai.agents import runs
-from ducta_ai.ai.agents.runs import RunOutcome, ducta_command, run_pipeline, start_args
+from ducta_server.ai.agents import runs
+from ducta_server.ai.agents.runs import RunOutcome, ducta_command, run_pipeline, start_args
 
 
 def test_the_command_is_this_interpreter_with_safe_path():

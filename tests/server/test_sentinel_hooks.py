@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai" / "agents"))
 from conftest import no_real_model  # noqa: E402,F401
 from test_sentinel import INFRA, certs, sales  # noqa: E402,F401
 
-from ducta_ai.server import sentinel_hooks  # noqa: E402
+from ducta_server.server import sentinel_hooks  # noqa: E402
 
 
 def test_the_server_hook_queues_a_rerun_as_sentinel(sales, monkeypatch):
@@ -21,10 +21,10 @@ def test_the_server_hook_queues_a_rerun_as_sentinel(sales, monkeypatch):
             calls.append(kwargs)
 
     monkeypatch.setattr(
-        "ducta_ai.server.execution.manager.get_execution_manager", lambda: Manager()
+        "ducta_server.server.execution.manager.get_execution_manager", lambda: Manager()
     )
     monkeypatch.setattr(
-        "ducta_ai.server.routes.execution.run_errors",
+        "ducta_server.server.routes.execution.run_errors",
         lambda _id: [{"node_id": "land_orders", "message": INFRA}],
     )
     record = {

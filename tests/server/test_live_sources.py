@@ -7,8 +7,8 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.models.auth import User
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.models.auth import User
 
 PASSWORD = "S3cret-Live!"
 DEV = User(id="dev", username="dev", email="d@x", roles=["developer"])
@@ -28,13 +28,13 @@ def project(tmp_path, monkeypatch):
 def app(tmp_path, monkeypatch):
     from cryptography.fernet import Fernet
 
-    from ducta_ai.connect.database import DatabaseConnector
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.db import engine as engine_module
-    from ducta_ai.server.db import migrate as migrate_module
-    from ducta_ai.server.db import session as session_module
-    from ducta_ai.server.main import create_app
-    from ducta_ai.server.services import live_credentials
+    from ducta_server.connect.database import DatabaseConnector
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.db import engine as engine_module
+    from ducta_server.server.db import migrate as migrate_module
+    from ducta_server.server.db import session as session_module
+    from ducta_server.server.main import create_app
+    from ducta_server.server.services import live_credentials
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'server.db'}")
     monkeypatch.setenv("DUCTA_SECRETS_KEY", Fernet.generate_key().decode())
@@ -59,7 +59,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_a_bound_postgres_table_is_read_live_with_no_secret_on_disk(app, project):
-    from ducta_ai.server.services.live_credentials import env_for_project
+    from ducta_server.server.services.live_credentials import env_for_project
 
     src = {"source": str(project)}
     with TestClient(app) as client:
@@ -112,8 +112,8 @@ def test_a_sqlite_source_is_imported_not_live(app, project):
 def test_env_logins_move_into_encrypted_connections(app, project):
     from ducta.setting.connections import ConnectionSpec, IngestionService
 
-    from ducta_ai.server.services.env_migration import import_env_credentials
-    from ducta_ai.server.services.live_credentials import env_for_project
+    from ducta_server.server.services.env_migration import import_env_credentials
+    from ducta_server.server.services.live_credentials import env_for_project
 
     IngestionService(project).create_connection(
         ConnectionSpec("warehouse", "postgresql", "db.internal", 5432, "sales", "reader", PASSWORD)
@@ -157,17 +157,17 @@ def test_a_folder_of_monthly_files_is_imported_as_one_dataset_and_read_live(app,
         live = client.post(f"/api/projects/proj/sources/{sid}/live", params=src,
                            json={"tables": [{"table": "ventas_*.csv"}]}).json()  # fmt: skip
         assert "sources.exports.ventas_all" in live["details"]["live"]
-    from ducta_ai.projects.store.store import V2ProjectStore
+    from ducta_server.projects.store.store import V2ProjectStore
 
     entry = V2ProjectStore.detect(project).project().catalog["sources.exports.ventas_all"]
     assert entry.format == "csv" and str(entry.path).endswith("exports/ventas_*.csv")
 
 
 def test_s3_credentials_reach_a_run_as_the_engines_variables(app, project):
-    from ducta_ai.connect.secrets import encrypt
-    from ducta_ai.server.db.stores.connection_store import ConnectionStore
-    from ducta_ai.server.db.stores.source_store import SourceStore
-    from ducta_ai.server.services.live_credentials import env_for_project
+    from ducta_server.connect.secrets import encrypt
+    from ducta_server.server.db.stores.connection_store import ConnectionStore
+    from ducta_server.server.db.stores.source_store import SourceStore
+    from ducta_server.server.services.live_credentials import env_for_project
 
     async def seed():
         store = ConnectionStore()
@@ -190,8 +190,8 @@ def test_s3_credentials_reach_a_run_as_the_engines_variables(app, project):
 def test_a_unity_catalog_table_is_bound_and_read_live_on_databricks(app, project, monkeypatch):
     import importlib.util
 
-    from ducta_ai.projects.store.store import V2ProjectStore
-    from ducta_ai.server.services.live_credentials import env_for_project
+    from ducta_server.projects.store.store import V2ProjectStore
+    from ducta_server.server.services.live_credentials import env_for_project
 
     real = importlib.util.find_spec
     monkeypatch.setattr(importlib.util, "find_spec",

@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 from ducta.runtime_check import Stack
 
-from ducta_ai.server.utils import platform_utils
+from ducta_server.server.utils import platform_utils
 
 fastapi = pytest.importorskip("fastapi")
 
@@ -35,7 +35,7 @@ def test_the_stack_names_java_pyspark_and_the_arrow_problem(java21_spark35):
 
 
 def test_a_remote_caller_does_not_get_them(java21_spark35):
-    from ducta_ai.server.routes.health import router
+    from ducta_server.server.routes.health import router
 
     app = FastAPI()
     app.include_router(router)

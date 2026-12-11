@@ -10,8 +10,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from ducta_ai.intent.guard import check_before_run
-from ducta_ai.intent.lock import (
+from ducta_server.intent.guard import check_before_run
+from ducta_server.intent.lock import (
     CODE_EDITED,
     IN_SYNC,
     INTENT_CHANGED,
@@ -22,7 +22,7 @@ from ducta_ai.intent.lock import (
     read_lock,
     write_lock,
 )
-from ducta_ai.intent.render import (
+from ducta_server.intent.render import (
     all_checks,
     compile_time_checks,
     derived_checks,
@@ -31,8 +31,8 @@ from ducta_ai.intent.render import (
     stub_module,
     with_header,
 )
-from ducta_ai.intent.spec import list_intents, load_intent, parse_intent, project_problems
-from ducta_ai.intent.verify import VerifyResult, match_rows, normalize
+from ducta_server.intent.spec import list_intents, load_intent, parse_intent, project_problems
+from ducta_server.intent.verify import VerifyResult, match_rows, normalize
 
 from .conftest import GOOD_CODE, INTENT, write_code
 
@@ -197,7 +197,7 @@ def test_a_changed_intent_says_which_part(project: Path):
     state = intent_state(project, "daily_store_sales")
     assert state.state == INTENT_CHANGED
     assert state.details == ["rules"]
-    assert state.next_step == "ducta-ai compile daily_store_sales"
+    assert state.next_step == "ducta-server compile daily_store_sales"
 
 
 def test_a_hand_edit_is_code_edited(project: Path):
@@ -207,7 +207,7 @@ def test_a_hand_edit_is_code_edited(project: Path):
     module.write_text(module.read_text() + "\n# tweak\n")
     state = intent_state(project, "daily_store_sales")
     assert state.state == CODE_EDITED
-    assert state.next_step == "ducta-ai compile --verify daily_store_sales"
+    assert state.next_step == "ducta-server compile --verify daily_store_sales"
 
 
 def test_a_changed_source_entry_or_schema_is_source_changed(project: Path):
@@ -246,7 +246,7 @@ def test_stale_code_is_refused_in_prod_and_warned_about_in_dev(project: Path):
     with pytest.raises(ConfigurationError) as raised:
         check_before_run(ctx, "daily_store_sales", "PROD")
     assert "compiled from an older intent" in raised.value.message
-    assert "fix:  ducta-ai compile daily_store_sales" in raised.value.message
+    assert "fix:  ducta-server compile daily_store_sales" in raised.value.message
     block = check_before_run(ctx, "daily_store_sales", "dev")
     assert block["state"] == INTENT_CHANGED
 
@@ -290,7 +290,7 @@ def test_an_intent_with_dates_needs_dates_on_every_example():
 
 
 def test_the_sample_window_is_the_one_given_or_the_examples_span():
-    from ducta_ai.intent.verify import sample_window
+    from ducta_server.intent.verify import sample_window
 
     data = _data(requires_dates=True)
     data["examples"][0].update(start_date="2026-11-18", end_date="2026-11-19")
@@ -303,7 +303,7 @@ def test_the_sample_window_is_the_one_given_or_the_examples_span():
 
 
 def test_a_proof_without_a_model_keeps_when_the_model_compiled(project: Path):
-    from ducta_ai.intent.lock import relock_after_verify
+    from ducta_server.intent.lock import relock_after_verify
 
     write_code(project, GOOD_CODE)
     _lock(project)
@@ -315,7 +315,7 @@ def test_a_proof_without_a_model_keeps_when_the_model_compiled(project: Path):
 
 
 def test_the_scratch_copy_links_folders_it_does_not_write(project: Path, tmp_path: Path):
-    from ducta_ai.intent.verify import scratch_copy
+    from ducta_server.intent.verify import scratch_copy
 
     (project / "lib").mkdir()
     (project / "lib" / "helpers.py").write_text("X = 1\n")
@@ -333,7 +333,7 @@ def test_the_scratch_copy_links_folders_it_does_not_write(project: Path, tmp_pat
 
 
 def test_a_type_mismatch_names_the_cast_and_the_pyspark_class():
-    from ducta_ai.intent.verify import _pyspark_type
+    from ducta_server.intent.verify import _pyspark_type
 
     # A model's usual mistake: bigint is LongType, not IntegerType.
     assert _pyspark_type("bigint") == "pyspark.sql.types.LongType()"

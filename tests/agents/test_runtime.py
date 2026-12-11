@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from ducta_ai.agents import journey
-from ducta_ai.agents.base import Result
-from ducta_ai.agents.director import Director
-from ducta_ai.agents.ledger import MemoryLedger
-from ducta_ai.agents.runtime import AgentError, Runtime
+from ducta_server.agents import journey
+from ducta_server.agents.base import Result
+from ducta_server.agents.director import Director
+from ducta_server.agents.ledger import MemoryLedger
+from ducta_server.agents.runtime import AgentError, Runtime
 
 ALL = {"id": "u1", "username": "ana", "permissions": ["*"]}
 VIEWER = {"id": "u2", "username": "vic", "permissions": ["ai.use", "understand.run"]}
@@ -170,7 +170,7 @@ def test_the_ledger_never_changes_a_finished_task(tmp_path):
 
 def test_specialists_never_call_each_other_or_the_runtime():
     source = (
-        Path(__file__).resolve().parents[2] / "src/ducta_ai/agents/specialists.py"
+        Path(__file__).resolve().parents[2] / "src/ducta_server/agents/specialists.py"
     ).read_text()
     assert "SPECIALISTS[" not in source.split("SPECIALISTS: Dict")[0]
-    assert "from ducta_ai.agents.runtime" not in source and "Runtime(" not in source
+    assert "from ducta_server.agents.runtime" not in source and "Runtime(" not in source

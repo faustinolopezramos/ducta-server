@@ -24,9 +24,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from ducta.setting.governance import is_protected
 from fastapi import HTTPException
 
+from ducta_server.engine.protection import is_protected
 from tests.server.governance_support import (
     _as,
     _user,
@@ -48,7 +48,7 @@ def test_sandboxes_resolve_as_the_configuration_does():
 
 @pytest.mark.parametrize("env", ["PROD", "Production"])
 def test_a_developer_cannot_reach_prod_by_spelling_it_otherwise(project, env):
-    from ducta_ai.server.services.governance import check_can_run
+    from ducta_server.server.services.governance import check_can_run
 
     with pytest.raises(HTTPException) as e:
         check_can_run(_user("pipeline.execute"), env, project)
@@ -61,7 +61,7 @@ def test_a_developer_cannot_reach_prod_by_spelling_it_otherwise(project, env):
 
 
 def test_sentinel_never_acts_in_prod_spelt_otherwise(tmp_path):
-    from ducta_ai.ai.agents.sentinel.policy import may_act
+    from ducta_server.ai.agents.sentinel.policy import may_act
 
     settings = SimpleNamespace(
         policy=SimpleNamespace(enabled=True, environments=["dev", "PROD"], pipelines=["*"]),

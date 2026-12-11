@@ -65,7 +65,7 @@ const draft = {
   usage: { input_tokens: 14210, output_tokens: 1920 },
 };
 
-/** `ducta-ai new`: an intent the model drafted (no code). */
+/** `ducta-server new`: an intent the model drafted (no code). */
 const intentDraft = {
   ...draft,
   id: "d2",

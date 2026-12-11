@@ -17,7 +17,7 @@ import json
 import sys
 from pathlib import Path
 
-# Run from a source checkout without installing ducta_ai first (Ducta itself must
+# Run from a source checkout without installing ducta_server first (Ducta itself must
 # be installed: pip install -e ../ducta).
 _SRC = Path(__file__).resolve().parent.parent / "src"
 if _SRC.is_dir() and str(_SRC) not in sys.path:
@@ -28,11 +28,11 @@ def main(argv: list[str]) -> int:
     out = Path(argv[1]) if len(argv) > 1 else Path("openapi.json")
 
     try:
-        from ducta_ai.server.main import create_app
+        from ducta_server.server.main import create_app
     except ImportError as exc:
         print(
             f"error: could not import the API ({exc}).\n"
-            "The schema needs ducta_ai's dependencies: pip install -e .",
+            "The schema needs ducta_server's dependencies: pip install -e .",
             file=sys.stderr,
         )
         return 1

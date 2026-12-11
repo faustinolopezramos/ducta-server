@@ -1,5 +1,5 @@
 """
-``ducta-ai new`` drafts an intent (option A, 2026-11-20): the model writes the
+``ducta-server new`` drafts an intent (option A, 2026-11-20): the model writes the
 intent, never code; Ducta checks it without a model.
 """
 
@@ -10,14 +10,14 @@ from pathlib import Path
 
 import yaml
 
-from ducta_ai.intent.draft import (
+from ducta_server.intent.draft import (
     draft_intent,
     first_message,
     input_columns,
     next_step,
     spec_scope,
 )
-from ducta_ai.intent.spec import load_intent, project_problems
+from ducta_server.intent.spec import load_intent, project_problems
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai"))
 from test_builder import FakeProvider  # noqa: E402
@@ -71,13 +71,13 @@ def test_a_drafted_intent_writes_the_intent_and_its_new_output_only(project: Pat
     assert draft.ok, draft.blocking
     assert draft.kind == "intent_spec" and draft.target == "store_totals"
     intent_text = draft.files["intents/store_totals.intent.yaml"]
-    assert intent_text.startswith("# Drafted by `ducta-ai new` from: paid amount per store")
+    assert intent_text.startswith("# Drafted by `ducta-server new` from: paid amount per store")
     assert "check every row" in intent_text
     catalog_rel = next(r for r in draft.files if r.startswith("catalog/"))
     entry = yaml.safe_load(draft.files[catalog_rel])["gold.sales.store_totals"]
     assert entry == {"format": "parquet", "description": "Paid amount per store"}
     assert draft.new_datasets == ["gold.sales.store_totals"]
-    assert "ducta-ai compile store_totals" in next_step(draft)
+    assert "ducta-server compile store_totals" in next_step(draft)
 
 
 def test_an_example_with_a_column_the_input_lacks_goes_back_to_the_model(project: Path):
@@ -109,7 +109,7 @@ def test_the_catalog_block_gives_the_new_output_a_description_only(project: Path
 
 
 def test_applied_it_is_an_intent_ready_to_compile(project: Path):
-    from ducta_ai.ai.apply import apply_draft
+    from ducta_server.ai.apply import apply_draft
 
     draft = draft_intent(project, "paid amount per store", FakeProvider(GOOD))
     scope = spec_scope(project, draft)
@@ -121,7 +121,7 @@ def test_applied_it_is_an_intent_ready_to_compile(project: Path):
 
 
 def test_a_revision_keeps_the_kind_and_names_the_intent(project: Path):
-    from ducta_ai.ai.revise import revise
+    from ducta_server.ai.revise import revise
 
     draft = draft_intent(project, "paid amount per store", FakeProvider(GOOD))
     renamed = GOOD.replace("store_totals", "store_paid")

@@ -21,9 +21,9 @@ import pytest
 
 pytest.importorskip("fastapi")
 
-from ducta_ai.server.config import Settings  # noqa: E402
-from ducta_ai.server.execution import child_runner  # noqa: E402
-from ducta_ai.server.execution.runner import RunSpec  # noqa: E402
+from ducta_server.server.config import Settings  # noqa: E402
+from ducta_server.server.execution import child_runner  # noqa: E402
+from ducta_server.server.execution.runner import RunSpec  # noqa: E402
 
 #: The stand-in child. What it does is chosen by the spec's pipeline name.
 FAKE_CHILD = textwrap.dedent(
@@ -176,13 +176,13 @@ class TestIsolationMode:
         and the same server, which a checkout keeps in two trees."""
         import ducta
 
-        import ducta_ai.server
+        import ducta_server.server
 
         engine = tmp_path / "checkout" / "src"
         server = tmp_path / "checkout" / "server" / "src"
         monkeypatch.setattr(ducta, "__file__", str(engine / "ducta" / "__init__.py"))
         monkeypatch.setattr(
-            ducta_ai.server, "__file__", str(server / "ducta_ai.server" / "__init__.py")
+            ducta_server.server, "__file__", str(server / "ducta_server.server" / "__init__.py")
         )
         env = child_runner.child_environment({"PYTHONPATH": "/proj"})
         assert env["PYTHONPATH"].split(os.pathsep) == [
@@ -194,7 +194,7 @@ class TestIsolationMode:
         installed = tmp_path / "lib" / "site-packages"
         monkeypatch.setattr(ducta, "__file__", str(installed / "ducta" / "__init__.py"))
         monkeypatch.setattr(
-            ducta_ai.server, "__file__", str(installed / "ducta_ai.server" / "__init__.py")
+            ducta_server.server, "__file__", str(installed / "ducta_server.server" / "__init__.py")
         )
         assert child_runner.child_environment({}).get("PYTHONPATH") is None
 
@@ -294,8 +294,8 @@ class TestRunInChild:
 
 class TestServerSide:
     def test_a_process_run_skips_the_in_process_path(self, tmp_path, monkeypatch):
-        from ducta_ai.server.config import get_settings
-        from ducta_ai.server.execution import runner
+        from ducta_server.server.config import get_settings
+        from ducta_server.server.execution import runner
 
         calls: List[str] = []
         monkeypatch.setattr(
@@ -319,7 +319,7 @@ class TestServerSide:
         assert calls == ["e9"]
 
     def test_an_analysed_error_is_recorded_as_sent(self):
-        from ducta_ai.server.execution.error_recovery import ErrorContext, ExecutionErrorLog
+        from ducta_server.server.execution.error_recovery import ErrorContext, ExecutionErrorLog
 
         log = ExecutionErrorLog("e1")
         log.log_error_details(
@@ -336,7 +336,7 @@ class TestServerSide:
         assert error["hint"]
 
     def test_an_unknown_category_falls_back(self):
-        from ducta_ai.server.execution.error_recovery import ErrorContext, ExecutionErrorLog
+        from ducta_server.server.execution.error_recovery import ErrorContext, ExecutionErrorLog
 
         log = ExecutionErrorLog("e1")
         log.log_error_details({"category": "made-up"}, ErrorContext(execution_id="e1"))
@@ -350,8 +350,8 @@ def test_a_real_run_in_its_own_process_through_the_api(tmp_path, monkeypatch):
     from ducta.console.templates import TemplateGenerator, TemplateType
     from fastapi.testclient import TestClient
 
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.main import create_app
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("RUN_ISOLATION", "process")
@@ -363,7 +363,7 @@ def test_a_real_run_in_its_own_process_through_the_api(tmp_path, monkeypatch):
     etl = root / "pipelines" / "etl.py"
     etl.write_text(
         etl.read_text(encoding="utf-8")
-        + "\nimport os as _os\nfrom ducta_ai.server.config import get_settings as _gs\n"
+        + "\nimport os as _os\nfrom ducta_server.server.config import get_settings as _gs\n"
         + "print('PEEK', _os.environ.get('JWT_SECRET_KEY'), _gs().jwt_secret_key, _os.getpid())\n",
         encoding="utf-8",
     )
@@ -407,7 +407,7 @@ class TestChildSigterm:
     def test_sigterm_becomes_an_interrupt_once(self):
         import signal
 
-        from ducta_ai.server.execution import child
+        from ducta_server.server.execution import child
 
         before = signal.getsignal(signal.SIGTERM)
         try:
@@ -429,8 +429,8 @@ def test_a_cancelled_real_run_leaves_its_certificate_and_writes_nothing_more(tmp
     from ducta.console.templates import TemplateGenerator, TemplateType
     from fastapi.testclient import TestClient
 
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.main import create_app
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("RUN_ISOLATION", "process")
@@ -512,7 +512,7 @@ def test_deep_preflight_subprocess_does_not_get_the_servers_secrets(monkeypatch,
     used to read JWT_SECRET_KEY, DATABASE_URL and the admin password from the inherited env."""
     import subprocess
 
-    from ducta_ai.server.workspace import preflight
+    from ducta_server.server.workspace import preflight
 
     for name, value in (
         ("JWT_SECRET_KEY", "probe-secret"),
@@ -612,8 +612,8 @@ def test_a_real_run_cannot_read_the_signing_key_and_its_certificate_is_signed(
     from ducta.core.certificate import verify_certificate
     from fastapi.testclient import TestClient
 
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.main import create_app
 
     key = "server-certificate-key-under-test-0123456789"
     monkeypatch.chdir(tmp_path)
@@ -661,8 +661,8 @@ def test_run_logs_mask_credentials_on_every_path():
     """Viewers read run logs: the server masks them as the CLI masks its log file."""
     from datetime import datetime
 
-    from ducta_ai.server.execution.log_sink import log_entry
-    from ducta_ai.server.execution.output_capture import append_output_line
+    from ducta_server.server.execution.log_sink import log_entry
+    from ducta_server.server.execution.output_capture import append_output_line
 
     entry = log_entry(datetime.now(), "INFO", "connecting postgresql://etl:hunter2@db/sales", None)
     assert "hunter2" not in entry.message and "***" in entry.message

@@ -14,14 +14,14 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.server.config import Settings
+from ducta_server.server.config import Settings
 
 fastapi = pytest.importorskip("fastapi", reason="CORS tests require the api extra")
 
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ducta_ai.server.middleware import register_middleware  # noqa: E402
+from ducta_server.server.middleware import register_middleware  # noqa: E402
 
 EVIL = "https://evil.example.com"
 
@@ -29,7 +29,7 @@ EVIL = "https://evil.example.com"
 def _client(monkeypatch, **overrides):
     """Build a minimal app whose middleware is configured from `overrides`."""
     settings = Settings(**overrides)
-    monkeypatch.setattr("ducta_ai.server.middleware.get_settings", lambda: settings)
+    monkeypatch.setattr("ducta_server.server.middleware.get_settings", lambda: settings)
 
     app = FastAPI()
 

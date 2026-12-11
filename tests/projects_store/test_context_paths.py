@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from ducta_ai.projects.context import normalize_execution_context_paths
+from ducta_server.projects.context import normalize_execution_context_paths
 
 
 def _ctx(nodes):

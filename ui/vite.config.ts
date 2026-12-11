@@ -58,8 +58,8 @@ export default defineConfig({
 
   build: {
     // Inside the Python package, so the ducta-server wheel ships it
-    // (ducta_ai.server.main serves it). Outside this folder: emptied explicitly.
-    outDir: "../src/ducta_ai/server/ui_dist",
+    // (ducta_server.server.main serves it). Outside this folder: emptied explicitly.
+    outDir: "../src/ducta_server/server/ui_dist",
     emptyOutDir: true,
     assetsDir: "assets",
     minify: "esbuild",

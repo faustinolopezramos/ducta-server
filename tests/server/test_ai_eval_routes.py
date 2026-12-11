@@ -23,7 +23,7 @@ def local(home):  # noqa: F811
 
 def _use(monkeypatch, *answers):
     provider = Canned(*answers)
-    monkeypatch.setattr("ducta_ai.ai.providers.make_provider", lambda config: provider)
+    monkeypatch.setattr("ducta_server.ai.providers.make_provider", lambda config: provider)
     return provider
 
 
@@ -83,7 +83,7 @@ def test_an_unknown_case_is_a_400(local):
 
 
 def test_stopping_an_eval_keeps_no_report(local, monkeypatch):
-    from ducta_ai.ai import evals
+    from ducta_server.ai import evals
 
     real = evals.run_eval
 
@@ -106,7 +106,7 @@ def test_stopping_an_eval_keeps_no_report(local, monkeypatch):
 
 
 def test_compare_and_report_ids_are_never_paths(local):
-    from ducta_ai.ai import evals
+    from ducta_server.ai import evals
 
     old = _report("m", "2026-10-24T10:00:00+00:00", [False])
     new = _report("m", "2026-10-24T11:00:00+00:00", [True])

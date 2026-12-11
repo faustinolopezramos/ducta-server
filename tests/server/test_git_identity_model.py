@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from ducta_ai.server.models.git import GitIdentityConfig
+from ducta_server.server.models.git import GitIdentityConfig
 
 
 @pytest.mark.parametrize(

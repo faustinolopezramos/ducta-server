@@ -7,8 +7,8 @@ from typing import Any
 import httpx
 import pytest
 
-from ducta_ai.ai.config import build_config
-from ducta_ai.ai.providers import (
+from ducta_server.ai.config import build_config
+from ducta_server.ai.providers import (
     OpenAICompatibleProvider,
 )
 

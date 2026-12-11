@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from ducta_ai.server.services import debugger
+from ducta_server.server.services import debugger
 
 
 def test_attach_config_maps_the_project():
@@ -73,7 +73,7 @@ def _fake_popen(exit_code, result):
 def test_a_debug_run_runs_in_its_own_process(monkeypatch, tmp_path):
     import subprocess
 
-    from ducta_ai.server.execution import runner
+    from ducta_server.server.execution import runner
 
     seen = {}
     proc_cls = _fake_popen(0, {"outcome": None, "certificate_run_id": "abc123"})
@@ -91,14 +91,14 @@ def test_a_debug_run_runs_in_its_own_process(monkeypatch, tmp_path):
     cmd = seen["cmd"]
     assert cmd[cmd.index("-m") + 1] == "debugpy" and "--wait-for-client" in cmd
     assert f"127.0.0.1:{mgr.port}" in cmd
-    assert "ducta_ai.server.execution.debug_child" in cmd
+    assert "ducta_server.server.execution.debug_child" in cmd
     assert seen["env"]["PYDEVD_USE_SYS_MONITORING"] == "0"
 
 
 def test_a_failed_debug_run_fails_the_run(monkeypatch, tmp_path):
     import subprocess
 
-    from ducta_ai.server.execution import runner
+    from ducta_server.server.execution import runner
 
     monkeypatch.setattr(subprocess, "Popen", _fake_popen(1, {"error": "KeyError: 'G4'"}))
     monkeypatch.setattr(debugger, "available", lambda: True)
@@ -111,7 +111,7 @@ def test_a_debug_run_gets_the_same_environment_as_any_run(monkeypatch, tmp_path)
     """2026-11-20 security review: it used to get the server's whole environment."""
     import subprocess
 
-    from ducta_ai.server.execution import runner
+    from ducta_server.server.execution import runner
 
     seen = {}
     proc_cls = _fake_popen(0, {"outcome": None})

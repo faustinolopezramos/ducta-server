@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.auth.throttle import LoginThrottle, reset_login_throttle
+from ducta_server.server.auth.throttle import LoginThrottle, reset_login_throttle
 
 
 class Clock:
@@ -86,8 +86,8 @@ class TestLoginThrottle:
 
 @pytest.fixture
 def client(monkeypatch, tmp_path):
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.main import create_app
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("AUTH_ENABLED", "true")
@@ -96,8 +96,8 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setenv("LOGIN_MAX_ATTEMPTS", "3")
     monkeypatch.setenv("DATABASE_URL", "")
     # A user store or auth service left by an earlier test must not serve this app.
-    from ducta_ai.server.auth import service as service_module
-    from ducta_ai.server.auth import users as users_module
+    from ducta_server.server.auth import service as service_module
+    from ducta_server.server.auth import users as users_module
 
     monkeypatch.setattr(users_module, "_user_store", None)
     monkeypatch.setattr(service_module, "_auth_service", None)

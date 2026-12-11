@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ducta_ai.intent.guard import refuse_stale_chain
+from ducta_server.intent.guard import refuse_stale_chain
 from tests.intent.intent_refresh_support import _change_rule
 
 from .conftest import GOOD_CODE, write_code
@@ -47,7 +47,7 @@ def test_a_run_the_platform_launches_is_checked_before_it_starts(project: Path):
     """Ducta no longer looks at intents: the server's dispatch must."""
     from ducta.core.errors import ConfigurationError
 
-    from ducta_ai.server.execution.runner import _dispatch_pipeline_type
+    from ducta_server.server.execution.runner import _dispatch_pipeline_type
 
     write_code(project, GOOD_CODE)
     _lock(project)

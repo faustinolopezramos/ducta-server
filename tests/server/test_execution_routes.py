@@ -16,15 +16,15 @@ pytest.importorskip("fastapi")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ducta_ai.server.dependencies import (  # noqa: E402
+from ducta_server.server.dependencies import (  # noqa: E402
     get_current_user,
     get_execution_manager,
     get_source_path,
 )
-from ducta_ai.server.exceptions import ExecutionNotFoundError  # noqa: E402
-from ducta_ai.server.main import create_app  # noqa: E402
-from ducta_ai.server.models.auth import User  # noqa: E402
-from ducta_ai.server.models.execution import (  # noqa: E402
+from ducta_server.server.exceptions import ExecutionNotFoundError  # noqa: E402
+from ducta_server.server.main import create_app  # noqa: E402
+from ducta_server.server.models.auth import User  # noqa: E402
+from ducta_server.server.models.execution import (  # noqa: E402
     ExecutionResponse,
     ExecutionStatus,
     LogEntry,
@@ -347,7 +347,7 @@ class TestLogStream:
 
 class TestDiagnosis:
     def test_a_failed_run_without_a_project_is_still_diagnosed(self, client, monkeypatch):
-        import ducta_ai.server.execution.error_recovery as recovery
+        import ducta_server.server.execution.error_recovery as recovery
 
         monkeypatch.setattr(
             recovery,
@@ -367,8 +367,8 @@ class TestDiagnosis:
         assert "load" in response.text
 
     def test_run_errors_reads_the_error_log(self, monkeypatch):
-        import ducta_ai.server.execution.error_recovery as recovery
-        from ducta_ai.server.routes.execution import run_errors
+        import ducta_server.server.execution.error_recovery as recovery
+        from ducta_server.server.routes.execution import run_errors
 
         monkeypatch.setattr(
             recovery,

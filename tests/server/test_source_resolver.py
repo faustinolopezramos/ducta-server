@@ -1,4 +1,4 @@
-"""Unit tests for ducta_ai.server.source.resolver.SourceResolver (SSRF + parsing)."""
+"""Unit tests for ducta_server.server.source.resolver.SourceResolver (SSRF + parsing)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import pathlib
 
 import pytest
 
-from ducta_ai.server.source.resolver import SourceResolver as SR
+from ducta_server.server.source.resolver import SourceResolver as SR
 
 
 class TestExtractGitHost:
@@ -128,7 +128,7 @@ class TestResolveLocalConfinement:
 
 
 class TestWorkspaceRootIsReachableFromAProjectDirectory:
-    """`ducta-ai ui` is normally launched from inside a project, and the workspace
+    """`ducta-server ui` is normally launched from inside a project, and the workspace
     root sits *above* that. Confining to the raw cwd rejected the workspace as a
     traversal attempt and took every source-dependent endpoint down with it —
     all while `normalize_workspace_path` and `_detect_ducta_workspace` were
@@ -192,7 +192,7 @@ class TestWorkspaceRootIsReachableFromAProjectDirectory:
         assert SR._confinement_base() != home
 
     def test_an_explicit_ducta_workspace_is_honoured(self, tmp_path, monkeypatch):
-        # `ducta-ai ui --source` exports DUCTA_WORKSPACE; the base follows it
+        # `ducta-server ui --source` exports DUCTA_WORKSPACE; the base follows it
         # rather than whatever directory the process happens to sit in.
         root, project = self._workspace(tmp_path)
         elsewhere = tmp_path / "elsewhere"

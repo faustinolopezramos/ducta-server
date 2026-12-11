@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.ai import secrets
-from ducta_ai.ai.config import build_config
-from ducta_ai.ai.errors import AIConfigError, AIEnvironmentError
-from ducta_ai.ai.secrets import (
+from ducta_server.ai import secrets
+from ducta_server.ai.config import build_config
+from ducta_server.ai.errors import AIConfigError, AIEnvironmentError
+from ducta_server.ai.secrets import (
     delete_key,
     keychain_available,
     keychain_user,

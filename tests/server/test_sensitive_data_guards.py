@@ -68,7 +68,7 @@ def test_snapshot_fixtures_take_the_rows_permission_and_hide_pii(project):
 
 
 def test_mask_pii_keeps_each_values_kind_so_tests_still_run():
-    from ducta_ai.runs.node_tests import mask_pii
+    from ducta_server.runs.node_tests import mask_pii
 
     df = pd.DataFrame(
         {
@@ -92,8 +92,8 @@ def test_mask_pii_keeps_each_values_kind_so_tests_still_run():
 def test_deleting_prod_quality_reports_takes_the_write_permission(project):
     from ducta.check.engine import ValidationPhaseRunner
 
-    from ducta_ai.projects.context import normalize_execution_context_paths
-    from ducta_ai.server.workspace.manager import WorkspaceManager
+    from ducta_server.projects.context import normalize_execution_context_paths
+    from ducta_server.server.workspace.manager import WorkspaceManager
 
     ctx = WorkspaceManager(project).load_context("prod")
     normalize_execution_context_paths(ctx, project)
@@ -114,7 +114,7 @@ def test_deleting_prod_quality_reports_takes_the_write_permission(project):
 
 
 def test_ai_quality_facts_carry_no_extremes_of_pii_columns():
-    from ducta_ai.ai.proposals import QualityFacts, _column_facts, _quality_problems
+    from ducta_server.ai.proposals import QualityFacts, _column_facts, _quality_problems
 
     col = SimpleNamespace(
         name="Salary", kind="numeric", null_rate=0.0, distinct_count=3,

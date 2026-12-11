@@ -11,7 +11,7 @@ UX review 2026-11-16: the history must agree with itself.
 
 from __future__ import annotations
 
-from ducta_ai.server.models.execution import (
+from ducta_server.server.models.execution import (
     StreamingPipelineStatus,
     StreamingStatusResponse,
 )
@@ -29,21 +29,21 @@ class TestJournalStatus:
         )
 
     def test_a_finished_run_whose_journal_says_running_is_interrupted(self):
-        from ducta_ai.server.services.streaming_status import settle_interrupted
+        from ducta_server.server.services.streaming_status import settle_interrupted
 
         settled = settle_interrupted(self._status("running"), run_finished=True)
 
         assert settled.pipelines[0].status == "interrupted"
 
     def test_a_run_still_going_is_left_alone(self):
-        from ducta_ai.server.services.streaming_status import settle_interrupted
+        from ducta_server.server.services.streaming_status import settle_interrupted
 
         settled = settle_interrupted(self._status("running"), run_finished=False)
 
         assert settled.pipelines[0].status == "running"
 
     def test_a_journal_that_recorded_its_end_is_left_alone(self):
-        from ducta_ai.server.services.streaming_status import settle_interrupted
+        from ducta_server.server.services.streaming_status import settle_interrupted
 
         settled = settle_interrupted(self._status("stopped"), run_finished=True)
 

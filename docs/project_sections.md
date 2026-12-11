@@ -1,7 +1,7 @@
 # The platform's sections of `ducta.yaml`: `alerts`, `sentinel`, `ai`
 
-Ducta keeps these three sections in the project file and never reads them. ducta-ai
-validates them (`ducta_ai.project_sections`): when the web app validates a project,
+Ducta keeps these three sections in the project file and never reads them. ducta-server
+validates them (`ducta_server.project_sections`): when the web app validates a project,
 their problems are listed with Ducta's own, and the editor's schema describes them
 (`GET /api/projects/{id}/schema`).
 

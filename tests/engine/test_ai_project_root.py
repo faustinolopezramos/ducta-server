@@ -1,4 +1,4 @@
-"""``ducta-ai`` finds the project upward, as every Ducta command does (moved from
+"""``ducta-server`` finds the project upward, as every Ducta command does (moved from
 Ducta's tests/console/test_cli_project_paths.py)."""
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ def _cwd(path: Path):
         os.chdir(previous)
 
 
-def test_ducta_ai_finds_the_project_from_a_subfolder(tmp_path):
-    from ducta_ai.cli.commands.ai_cmds import _project_root
+def test_ducta_server_finds_the_project_from_a_subfolder(tmp_path):
+    from ducta_server.cli.commands.ai_cmds import _project_root
 
     project = tmp_path / "demo"
     rc = UnifiedCLI().run(

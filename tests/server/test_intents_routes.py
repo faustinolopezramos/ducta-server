@@ -11,9 +11,9 @@ fastapi = pytest.importorskip("fastapi", reason="intent route tests require the 
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ducta_ai.server.dependencies import get_current_user, get_source_path  # noqa: E402
-from ducta_ai.server.models.auth import User  # noqa: E402
-from ducta_ai.server.routes import intents as intents_route  # noqa: E402
+from ducta_server.server.dependencies import get_current_user, get_source_path  # noqa: E402
+from ducta_server.server.models.auth import User  # noqa: E402
+from ducta_server.server.routes import intents as intents_route  # noqa: E402
 from tests.intent.conftest import GOOD_CODE, make_project, write_code  # noqa: E402
 
 
@@ -48,7 +48,7 @@ def test_the_list_shows_each_intent_and_its_state(workspace: Path):
             "name": "daily_store_sales",
             "state": "not_compiled",
             "details": ["no lock: never compiled"],
-            "next_step": "ducta-ai compile daily_store_sales",
+            "next_step": "ducta-server compile daily_store_sales",
             "edited_by": None,
             "verified": {},
             "type": "batch",

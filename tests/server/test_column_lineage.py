@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ducta_ai.server.services.column_lineage import ingest_column_lineage
+from ducta_server.server.services.column_lineage import ingest_column_lineage
 
 
 def test_query_columns_trace_to_their_source_columns():

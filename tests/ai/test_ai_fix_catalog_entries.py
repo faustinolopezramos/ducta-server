@@ -4,10 +4,10 @@ AI adoption in pipeline configuration (2026-11-25).
 
 A draft is judged by what ``ducta check`` would say, a fix may correct the
 catalog entry of what its pipeline writes, the warnings a draft adds reach the
-model, and ``ducta-ai quality`` writes the checks where they already live.
+model, and ``ducta-server quality`` writes the checks where they already live.
 """
 
-from ducta_ai.ai.builder import fix, fix_scope
+from ducta_server.ai.builder import fix, fix_scope
 from tests.ai.config_draft_support import _project
 from tests.ai.test_builder import FakeProvider
 

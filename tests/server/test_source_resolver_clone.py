@@ -15,7 +15,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ducta_ai.server.source.resolver import SourceResolver
+from ducta_server.server.source.resolver import SourceResolver
 
 
 @pytest.fixture(autouse=True)
@@ -23,7 +23,7 @@ def _allowlist_github(monkeypatch):
     """Skip the DNS-resolution SSRF check by explicitly allow-listing the
     test host, so these tests don't need real network access."""
     settings = SimpleNamespace(git_clone_allowed_hosts=["github.com"])
-    monkeypatch.setattr("ducta_ai.server.config.get_settings", lambda: settings)
+    monkeypatch.setattr("ducta_server.server.config.get_settings", lambda: settings)
 
 
 class TestCloneAppliesRedirectGuard:

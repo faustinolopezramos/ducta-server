@@ -16,10 +16,10 @@ from typing import List
 import httpx
 import pytest
 
-from ducta_ai.ai.config import build_config
-from ducta_ai.ai.drafts import Attempt, add_usage, usage_line
-from ducta_ai.ai.errors import AIError
-from ducta_ai.ai.providers import (
+from ducta_server.ai.config import build_config
+from ducta_server.ai.drafts import Attempt, add_usage, usage_line
+from ducta_server.ai.errors import AIError
+from ducta_server.ai.providers import (
     AnthropicProvider,
     ChatMessage,
     OpenAICompatibleProvider,
@@ -32,12 +32,12 @@ from tests.ai.test_builder import GOOD, _project
 
 
 def test_builder_keeps_its_documented_names():
-    import ducta_ai.ai.builder as builder
+    import ducta_server.ai.builder as builder
 
     for name in builder.__all__:
         assert hasattr(builder, name), name
-    from ducta_ai.ai.drafts import Draft
-    from ducta_ai.ai.loop import parse_answer
+    from ducta_server.ai.drafts import Draft
+    from ducta_server.ai.loop import parse_answer
 
     assert builder.Draft is Draft and builder.parse_answer is parse_answer
 
@@ -45,13 +45,13 @@ def test_builder_keeps_its_documented_names():
 def test_run_loop_needs_an_assembler():
     import inspect
 
-    from ducta_ai.ai.loop import run_loop
+    from ducta_server.ai.loop import run_loop
 
     assert inspect.signature(run_loop).parameters["assembler"].default is inspect.Parameter.empty
 
 
 def test_install_hints_name_only_the_ai_extra():
-    root = Path(__file__).resolve().parents[2] / "src" / "ducta_ai" / "ai"
+    root = Path(__file__).resolve().parents[2] / "src" / "ducta_server" / "ai"
     for path in root.rglob("*.py"):
         assert "ducta[api,ai]" not in path.read_text(encoding="utf-8"), path
 
@@ -65,7 +65,7 @@ def test_usage_adds_up_and_reads_in_words():
 
 
 def test_a_draft_adds_up_its_attempts_and_records_its_prompt(tmp_path):
-    from ducta_ai.ai.loop import prompt_version
+    from ducta_server.ai.loop import prompt_version
     from tests.ai.new_draft import TEST_PROMPT, generate
 
     bad = GOOD.replace("def totals(orders, **kwargs):", "def totals(df):")
@@ -76,8 +76,8 @@ def test_a_draft_adds_up_its_attempts_and_records_its_prompt(tmp_path):
 
 
 def test_the_api_summary_carries_usage_and_prompt_version():
-    from ducta_ai.ai.drafts import Draft
-    from ducta_ai.server.routes.ai import _summary
+    from ducta_server.ai.drafts import Draft
+    from ducta_server.server.routes.ai import _summary
 
     draft = Draft(
         id="20261023-000000-abcdef",
@@ -222,7 +222,7 @@ def test_another_400_is_an_error(fake_anthropic):
 
 
 def test_ask_retries_an_unreadable_answer_and_adds_the_usage():
-    from ducta_ai.ai.loop import ask
+    from ducta_server.ai.loop import ask
 
     provider = Canned("no yaml here", "```yaml\nfindings: []\n```")
     completion, usage = ask(
@@ -233,7 +233,7 @@ def test_ask_retries_an_unreadable_answer_and_adds_the_usage():
 
 
 def test_ask_retries_a_cut_answer_and_keeps_the_first_if_the_retry_fails():
-    from ducta_ai.ai.loop import ask
+    from ducta_server.ai.loop import ask
 
     provider = Canned(("partial", True))
     completion, usage = ask(provider, "s", "m", readable=lambda t: True, again="Again.")

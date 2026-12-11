@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.server.config import Settings
+from ducta_server.server.config import Settings
 
 
 @pytest.mark.parametrize(

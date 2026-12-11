@@ -10,12 +10,12 @@ import ducta
 import pytest
 import yaml
 
-from ducta_ai.ai.agents.architect.blueprint import load_blueprint
-from ducta_ai.ai.agents.architect.build import build, module_problems
-from ducta_ai.ai.agents.architect.design import NeedsAnswers, blueprint_of, check, design
-from ducta_ai.ai.builder import apply_draft, revise
-from ducta_ai.ai.drafts import load_draft, save_draft
-from ducta_ai.ai.errors import AIConfigError, AIConflictError
+from ducta_server.ai.agents.architect.blueprint import load_blueprint
+from ducta_server.ai.agents.architect.build import build, module_problems
+from ducta_server.ai.agents.architect.design import NeedsAnswers, blueprint_of, check, design
+from ducta_server.ai.builder import apply_draft, revise
+from ducta_server.ai.drafts import load_draft, save_draft
+from ducta_server.ai.errors import AIConfigError, AIConflictError
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from test_builder import FakeProvider  # noqa: E402

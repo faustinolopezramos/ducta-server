@@ -6,8 +6,8 @@ from datetime import date
 
 import pytest
 
-from ducta_ai.analyst import periods
-from ducta_ai.analyst.plan import MAX_ROWS, InvalidPlan, Period, parse_plan
+from ducta_server.analyst import periods
+from ducta_server.analyst.plan import MAX_ROWS, InvalidPlan, Period, parse_plan
 
 
 @pytest.mark.parametrize(

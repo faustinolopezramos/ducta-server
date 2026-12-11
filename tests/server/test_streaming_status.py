@@ -8,11 +8,11 @@ import math
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.dependencies import get_current_user, get_execution_manager
-from ducta_ai.server.exceptions import ExecutionNotFoundError
-from ducta_ai.server.main import create_app
-from ducta_ai.server.models.auth import User
-from ducta_ai.server.services.streaming_status import streaming_status
+from ducta_server.server.dependencies import get_current_user, get_execution_manager
+from ducta_server.server.exceptions import ExecutionNotFoundError
+from ducta_server.server.main import create_app
+from ducta_server.server.models.auth import User
+from ducta_server.server.services.streaming_status import streaming_status
 
 SNAPSHOT = {
     "execution_id": "stream-1",

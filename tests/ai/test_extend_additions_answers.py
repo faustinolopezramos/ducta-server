@@ -53,7 +53,7 @@ def _additions(nodes: str = NEW_NODE, code: str = NEW_FUNCTION, extra: str = "")
 
 
 def test_an_additions_only_answer_is_put_into_the_files(sales):
-    from ducta_ai.ai.extend import extend
+    from ducta_server.ai.extend import extend
 
     before_pipeline, before_module = _pipeline(sales), _module(sales)
     answer = _additions(extra="from functools import reduce\n\n")
@@ -75,7 +75,7 @@ def test_an_additions_only_answer_is_put_into_the_files(sales):
 
 
 def test_a_whole_file_answer_is_still_taken(sales):
-    from ducta_ai.ai.extend import extend
+    from ducta_server.ai.extend import extend
 
     whole = (
         f"```yaml file=pipelines/silver.sales.yaml\n{_pipeline(sales).rstrip()}\n{NEW_NODE}```\n"
@@ -86,7 +86,7 @@ def test_a_whole_file_answer_is_still_taken(sales):
 
 
 def test_an_existing_node_changed_in_an_additions_answer_is_refused(sales):
-    from ducta_ai.ai.extend import extend
+    from ducta_server.ai.extend import extend
 
     changed = NEW_NODE + "  clean_orders:\n    run: pipelines.sales:clean_orders\n"
     good = _additions()
@@ -96,7 +96,7 @@ def test_an_existing_node_changed_in_an_additions_answer_is_refused(sales):
 
 
 def test_a_redefined_function_in_an_additions_answer_is_refused(sales):
-    from ducta_ai.ai.extend import extend
+    from ducta_server.ai.extend import extend
 
     redefined = NEW_FUNCTION + "\n\ndef clean_orders(orders, **kwargs):\n    return orders\n"
     draft = extend(
@@ -107,7 +107,7 @@ def test_a_redefined_function_in_an_additions_answer_is_refused(sales):
 
 
 def test_the_extend_prompt_asks_for_additions_only():
-    from ducta_ai.ai.extend import AGAIN_EXTEND, EXTEND_PROMPT
+    from ducta_server.ai.extend import AGAIN_EXTEND, EXTEND_PROMPT
 
     assert "ONLY what you add" in EXTEND_PROMPT and "COMPLETE pipeline file" not in EXTEND_PROMPT
     assert "ONLY the new nodes" in AGAIN_EXTEND

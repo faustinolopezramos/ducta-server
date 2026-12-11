@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 pytest.importorskip("alembic")
 pytest.importorskip("aiosqlite")
 
-import ducta_ai.server.db.migrate as migrate  # noqa: E402
+import ducta_server.server.db.migrate as migrate  # noqa: E402
 
 
 def _migrate(path):
@@ -56,8 +56,8 @@ def test_running_twice_is_a_no_op(tmp_path):
 
 def test_the_migrated_schema_is_the_orm_schema(tmp_path):
     """One migration builds the whole schema: every ORM table and column, nothing else."""
-    import ducta_ai.server.db.models  # noqa: F401 — registers the tables
-    from ducta_ai.server.db.base import Base
+    import ducta_server.server.db.models  # noqa: F401 — registers the tables
+    from ducta_server.server.db.base import Base
 
     db = tmp_path / "ducta.db"
     _migrate(db)
@@ -145,7 +145,7 @@ def test_existing_database_sources_become_personal_connections(tmp_path):
     from alembic.config import Config
     from sqlalchemy import create_engine
 
-    import ducta_ai.server.db.migrate as migrate_module
+    import ducta_server.server.db.migrate as migrate_module
 
     db = tmp_path / "old.db"
     cfg = Config()

@@ -6,8 +6,8 @@ from pathlib import Path
 
 import ducta
 
-from ducta_ai.projects.store.draft_validation import code_problems
-from ducta_ai.projects.store.store import V2ProjectStore
+from ducta_server.projects.store.draft_validation import code_problems
+from ducta_server.projects.store.store import V2ProjectStore
 
 SALES = (
     Path(ducta.__file__).parent / "console" / "skills" / "ducta" / "assets" / "examples" / "sales"

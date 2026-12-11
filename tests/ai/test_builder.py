@@ -7,12 +7,12 @@ from typing import List
 
 import pytest
 
-from ducta_ai.ai.builder import apply_draft, fix
-from ducta_ai.ai.config import AIConfig
-from ducta_ai.ai.drafts import list_drafts, load_draft, save_draft
-from ducta_ai.ai.errors import AIError
-from ducta_ai.ai.loop import parse_answer
-from ducta_ai.ai.providers import ChatMessage, Completion
+from ducta_server.ai.builder import apply_draft, fix
+from ducta_server.ai.config import AIConfig
+from ducta_server.ai.drafts import list_drafts, load_draft, save_draft
+from ducta_server.ai.errors import AIError
+from ducta_server.ai.loop import parse_answer
+from ducta_server.ai.providers import ChatMessage, Completion
 from tests.ai.new_draft import generate
 
 GOOD = """Here it is.
@@ -311,7 +311,7 @@ def test_a_model_that_fails_at_once_raises(tmp_path):
 
 
 def test_a_revision_continues_the_conversation_with_the_change(tmp_path):
-    from ducta_ai.ai.builder import revise
+    from ducta_server.ai.builder import revise
 
     # A fix: `new` drafts are intents since 0.4, and an old one cannot be revised.
     root = _broken(tmp_path)
@@ -329,7 +329,7 @@ def test_a_revision_continues_the_conversation_with_the_change(tmp_path):
 
 
 def test_a_fix_is_revised_within_its_scope(tmp_path):
-    from ducta_ai.ai.builder import revise
+    from ducta_server.ai.builder import revise
 
     root = _broken(tmp_path)
     first = fix(root, "etl", FakeProvider(FIXED_MODULE))
@@ -339,7 +339,7 @@ def test_a_fix_is_revised_within_its_scope(tmp_path):
 
 
 def test_an_applied_or_empty_revision_is_refused(tmp_path):
-    from ducta_ai.ai.builder import revise
+    from ducta_server.ai.builder import revise
 
     root = _project(tmp_path)
     draft = generate(root, "totals", FakeProvider(GOOD))
@@ -351,7 +351,7 @@ def test_an_applied_or_empty_revision_is_refused(tmp_path):
 
 
 def test_a_revision_refuses_when_a_file_its_prompt_showed_changed(tmp_path):
-    from ducta_ai.ai.builder import revise
+    from ducta_server.ai.builder import revise
 
     root = _broken(tmp_path)
     first = fix(root, "etl", FakeProvider(FIXED_MODULE))

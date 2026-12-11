@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from ducta_ai.runs.node_tests import render_test, run_tests
-from ducta_ai.runs.node_tests import tests_for as covering_tests
+from ducta_server.runs.node_tests import render_test, run_tests
+from ducta_server.runs.node_tests import tests_for as covering_tests
 
 
 def test_render_pandas_keyword_inputs():

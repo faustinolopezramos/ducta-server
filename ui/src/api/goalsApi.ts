@@ -1,6 +1,6 @@
 /**
  * Goals: a person's request carried through the journey by DUCTA's agents
- * (`ducta_ai.server.routes.goals`, ADR 0006/0007). The Director works in the
+ * (`ducta_server.server.routes.goals`, ADR 0006/0007). The Director works in the
  * background; a goal's timeline is polled while the agents run.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

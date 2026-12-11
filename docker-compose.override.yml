@@ -2,7 +2,7 @@
 # DEV override — loaded automatically by `docker compose up` (no flags needed).
 #
 # Turns the stack into a live development environment built on the miniconda
-# `dev` image: ./src (ducta_ai) and ../ducta/src (the engine) are mounted into the
+# `dev` image: ./src (ducta_server) and ../ducta/src (the engine) are mounted into the
 # container and the API hot-reloads on save. Nothing to install on your machine — no Python, Java,
 # Spark or Poetry setup. Just:
 #
@@ -30,18 +30,18 @@ services:
     # dev image has no ENTRYPOINT, so run the reload server directly.
     command:
       - uvicorn
-      - ducta_ai.server.main:app
+      - ducta_server.server.main:app
       - --host
       - "0.0.0.0"
       - --port
       - "8000"
       - --reload
       - --reload-dir
-      - /workspace/ducta_ai/src
+      - /workspace/ducta_server/src
       - --reload-dir
       - /workspace/ducta/src
     volumes:
-      - ./src:/workspace/ducta_ai/src                  # ducta_ai, live
+      - ./src:/workspace/ducta_server/src                  # ducta_server, live
       - ${DUCTA_SRC:-../ducta}/src:/workspace/ducta/src  # the engine, live
-      - ./tests:/workspace/ducta_ai/tests   # so `pytest` sees your tests
+      - ./tests:/workspace/ducta_server/tests   # so `pytest` sees your tests
       - ducta-data:/ducta/data

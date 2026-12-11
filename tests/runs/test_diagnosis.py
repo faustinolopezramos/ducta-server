@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ducta_ai.runs.diagnosis import classify, diagnose, first_user_frame, what_changed
+from ducta_server.runs.diagnosis import classify, diagnose, first_user_frame, what_changed
 
 
 @pytest.mark.parametrize(
@@ -121,7 +121,7 @@ def test_the_node_is_read_from_the_message_when_the_log_has_none():
 
 
 def test_a_partial_run_does_not_blame_nodes_it_did_not_run():
-    from ducta_ai.runs.diagnosis import what_changed
+    from ducta_server.runs.diagnosis import what_changed
 
     last_ok = {
         "code": {"nodes": {"a": {"source_hash": "1"}, "b": {"source_hash": "2"}}},

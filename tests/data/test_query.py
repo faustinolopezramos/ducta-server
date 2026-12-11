@@ -8,11 +8,16 @@ import ducta
 import pandas as pd
 import pytest
 
-from ducta_ai.data.datafiles import dataset_files
-from ducta_ai.data.locate import locate_dataset
-from ducta_ai.data.query.errors import DatasetNotFound, DatasetNotReadable, QueryError, QueryTooSlow
-from ducta_ai.data.query.reader import QueryReader
-from ducta_ai.data.sql_select import validate_select
+from ducta_server.data.datafiles import dataset_files
+from ducta_server.data.locate import locate_dataset
+from ducta_server.data.query.errors import (
+    DatasetNotFound,
+    DatasetNotReadable,
+    QueryError,
+    QueryTooSlow,
+)
+from ducta_server.data.query.reader import QueryReader
+from ducta_server.data.sql_select import validate_select
 
 pytest.importorskip("duckdb")
 

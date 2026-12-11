@@ -19,8 +19,8 @@ SRC = Path(__file__).resolve().parents[1] / "src" / "ducta"
 def test_ducta_home_moves_every_per_user_folder(tmp_path, monkeypatch):
     monkeypatch.setenv("DUCTA_HOME", str(tmp_path / "home"))
 
-    from ducta_ai.ai.config import config_path
-    from ducta_ai.server.config import Settings
+    from ducta_server.ai.config import config_path
+    from ducta_server.server.config import Settings
 
     assert state.user_dir("ai", "evals") == tmp_path / "home" / "ai" / "evals"
     assert config_path() == tmp_path / "home" / "ai.toml"

@@ -8,8 +8,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from ducta_ai.project_sections import AlertRule
-from ducta_ai.runs.alerts import AlertEvent, deliver, events_for_run, matching_rules
+from ducta_server.project_sections import AlertRule
+from ducta_server.runs.alerts import AlertEvent, deliver, events_for_run, matching_rules
 
 
 def _rule(on, pipelines=("*",), var="ALERT_URL", type_="webhook"):
@@ -119,9 +119,9 @@ class TestAnAlertNeverReadsTheServersSecrets:
 def test_sla_check_alerts_once_per_late_streak(monkeypatch):
     from types import SimpleNamespace
 
-    from ducta_ai.runs import metrics
-    from ducta_ai.server.services import alerts
-    from ducta_ai.trust import certificates as run_certificates
+    from ducta_server.runs import metrics
+    from ducta_server.server.services import alerts
+    from ducta_server.trust import certificates as run_certificates
 
     sent = []
     monkeypatch.setattr(alerts, "deliver", lambda event, rules: sent.append(event.pipeline) or [])

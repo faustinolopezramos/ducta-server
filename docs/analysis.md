@@ -1,6 +1,6 @@
 # Analysis on certified data products (Horizon 2)
 
-Design and decisions: [ADR 0008](adr/0008-horizon-2-analysis-on-certified-data.md). In the
+In the
 web app: **Analysis** (`/p/<project>/analysis`).
 
 Analysis reads **data products** only: a dataset whose run a person certified, published
@@ -8,9 +8,9 @@ with an owner, approved metrics and dimensions, and a freshness expectation. Eve
 answer names the certified run it came from. A newer run that is not certified, or that
 failed, is reported and never used.
 
-The rules are in `ducta_ai.analyst.products` and `ducta_ai.analyst.dashboards`; the
+The rules are in `ducta_server.analyst.products` and `ducta_server.analyst.dashboards`; the
 routes (`server/routes/data_products.py`, `dashboards.py`) are HTTP only. Freshness
-comes from Ducta (`ducta.dataset_freshness`): the newest run that wrote the
+comes from `ducta_server.trust.freshness`: the newest run that wrote the
 dataset, and the newest one with a valid certification.
 
 ## API
@@ -37,7 +37,7 @@ Approving the **certified** gate of a goal (Build) also refreshes the dashboards
 
 ## Insights
 
-Computed by code, never guessed by a model (`ducta_ai.analyst.insights`): a **trend**
+Computed by code, never guessed by a model (`ducta_server.analyst.insights`): a **trend**
 is the least-squares slope over the months, reported when the fitted change is at
 least 5 %; an **anomaly** is the last month at least two standard deviations from the
 earlier ones (four months at least).

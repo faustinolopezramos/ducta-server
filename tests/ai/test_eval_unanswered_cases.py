@@ -21,8 +21,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from ducta_ai.ai.errors import AIError, AIProviderError
-from ducta_ai.ai.providers import (
+from ducta_server.ai.errors import AIError, AIProviderError
+from ducta_server.ai.providers import (
     ChatMessage,
 )
 
@@ -57,7 +57,7 @@ def test_provider_failures_are_provider_errors():
 
 
 def test_an_unanswered_case_is_an_error_and_stays_out_of_the_pass_rate(tmp_path):
-    from ducta_ai.ai.evals import EvalReport, make_template, run_case, select
+    from ducta_server.ai.evals import EvalReport, make_template, run_case, select
 
     root = make_template(tmp_path)
     unanswered = run_case(root, select(["explain-keyerror"])[0], Unreachable())
@@ -76,7 +76,7 @@ def test_an_unanswered_case_is_an_error_and_stays_out_of_the_pass_rate(tmp_path)
 
 
 def test_merged_runs_keep_the_errors_and_a_failure_wins():
-    from ducta_ai.ai.evals import EvalResult, _merge
+    from ducta_server.ai.evals import EvalResult, _merge
 
     ok = EvalResult("c", "new", True, 1.0, passes=1)
     error = EvalResult("c", "new", False, 1.0, errors=1)
@@ -87,7 +87,7 @@ def test_merged_runs_keep_the_errors_and_a_failure_wins():
 
 
 def test_compare_calls_an_unanswered_side_inconclusive():
-    from ducta_ai.ai.evals import EvalReport, EvalResult, compare
+    from ducta_server.ai.evals import EvalReport, EvalResult, compare
 
     a = EvalReport("p", "m", "1", [EvalResult("c", "new", False, 1.0, errors=1)])
     b = EvalReport("p", "m", "2", [EvalResult("c", "new", True, 1.0, passes=1)])
@@ -96,7 +96,7 @@ def test_compare_calls_an_unanswered_side_inconclusive():
 
 
 def test_a_report_from_before_errors_were_counted_still_loads():
-    from ducta_ai.ai.evals import EvalReport
+    from ducta_server.ai.evals import EvalReport
 
     old = {
         "provider": "openai_compatible",

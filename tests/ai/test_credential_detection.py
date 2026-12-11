@@ -1,6 +1,6 @@
 """Credentials in Python and YAML are found and masked, in linear time.
 
-The 2026-10-20 review of ``ducta_ai.ai`` and the skill: an extension cannot rebind what
+The 2026-10-20 review of ``ducta_server.ai`` and the skill: an extension cannot rebind what
 a module already has; a credential is seen inside a connection string, a key or a token;
 a broken connection is an ``AIError``; ``new`` and ``fix`` code gets the review an
 extension's gets; the scanners stay linear on long text.

@@ -17,7 +17,7 @@ const changed: IntentSummary = {
   name: "customer_ltv",
   state: "intent_changed",
   details: ["want, examples"],
-  next_step: "ducta-ai compile customer_ltv",
+  next_step: "ducta-server compile customer_ltv",
   edited_by: "model",
   verified: {},
   type: "batch",

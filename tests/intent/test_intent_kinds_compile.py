@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import yaml
 
-from ducta_ai.intent.render import render, stub_module
-from ducta_ai.intent.spec import intent_type_of, load_intent, parse_intent
+from ducta_server.intent.render import render, stub_module
+from ducta_server.intent.spec import intent_type_of, load_intent, parse_intent
 from tests.intent.intent_kinds_support import (
     GOOD_FEATURES,
     GOOD_STREAM,
@@ -19,7 +19,7 @@ from tests.intent.intent_kinds_support import (
 
 
 def test_a_streaming_intent_compiles_into_a_stream_node_named_by_catalog(stream_project):
-    from ducta_ai.projects.store.draft_validation import config_problems
+    from ducta_server.projects.store.draft_validation import config_problems
 
     root = stream_project
     _write(root, "events_clean", GOOD_STREAM)
@@ -49,7 +49,7 @@ def test_the_stub_of_a_stream_is_a_registered_transform():
 
 
 def test_an_ml_intent_compiles_into_a_feature_node(stream_project):
-    from ducta_ai.projects.store.draft_validation import config_problems
+    from ducta_server.projects.store.draft_validation import config_problems
 
     root = stream_project
     _write(root, "store_features", GOOD_FEATURES)
@@ -83,7 +83,7 @@ def test_hybrid_by_composition_orders_the_stream_after_the_table(stream_project)
 
 
 def test_the_model_is_told_the_streams_shape(stream_project):
-    from ducta_ai.intent.compile import STREAM_INTENT_PROMPT, first_message, prompt_for
+    from ducta_server.intent.compile import STREAM_INTENT_PROMPT, first_message, prompt_for
 
     intent, _, text = load_intent(stream_project, "events_clean")
     assert prompt_for(intent) is STREAM_INTENT_PROMPT
@@ -94,7 +94,7 @@ def test_the_model_is_told_the_streams_shape(stream_project):
 
 
 def test_a_stream_transform_must_keep_its_signature():
-    from ducta_ai.intent.compile import stream_problems
+    from ducta_server.intent.compile import stream_problems
 
     intent, _ = parse_intent("events_clean", yaml.safe_load(STREAM_INTENT))
     assert stream_problems(GOOD_STREAM, "m.py", intent) == []
@@ -103,7 +103,7 @@ def test_a_stream_transform_must_keep_its_signature():
 
 
 def test_an_ml_features_request_says_so(stream_project):
-    from ducta_ai.intent.compile import INTENT_PROMPT, ML_NOTE, first_message, prompt_for
+    from ducta_server.intent.compile import INTENT_PROMPT, ML_NOTE, first_message, prompt_for
 
     intent, _, text = load_intent(stream_project, "store_features")
     assert prompt_for(intent) is INTENT_PROMPT

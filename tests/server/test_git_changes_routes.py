@@ -10,9 +10,9 @@ from fastapi.testclient import TestClient
 
 git = pytest.importorskip("git")
 
-from ducta_ai.server.dependencies import get_current_user  # noqa: E402
-from ducta_ai.server.main import create_app  # noqa: E402
-from ducta_ai.server.models.auth import User  # noqa: E402
+from ducta_server.server.dependencies import get_current_user  # noqa: E402
+from ducta_server.server.main import create_app  # noqa: E402
+from ducta_server.server.models.auth import User  # noqa: E402
 
 
 def _client() -> TestClient:
@@ -225,7 +225,7 @@ def test_a_commit_of_only_secrets_shows_an_empty_diff(repo):
     ],
 )  # fmt: skip
 def test_which_files_hold_secrets(name, secret):
-    from ducta_ai.server.workspace.manager import is_secret_file
+    from ducta_server.server.workspace.manager import is_secret_file
 
     assert is_secret_file(name) is secret
 

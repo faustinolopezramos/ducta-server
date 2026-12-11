@@ -9,8 +9,8 @@ import pytest
 
 pytest.importorskip("ruamel.yaml")
 
-from ducta_ai.projects.store.errors import ValidationError  # noqa: E402
-from ducta_ai.projects.store.store import V2ProjectStore  # noqa: E402
+from ducta_server.projects.store.errors import ValidationError  # noqa: E402
+from ducta_server.projects.store.store import V2ProjectStore  # noqa: E402
 
 DEMOS = Path.home() / "Desktop" / "demo_ducta" / "projects"
 

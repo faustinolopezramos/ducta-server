@@ -1,4 +1,4 @@
-"""How the modules of ``ducta_ai.ai`` may depend on each other — read from the source.
+"""How the modules of ``ducta_server.ai`` may depend on each other — read from the source.
 
 * No two modules import each other at module level. ``builder`` ↔ ``kinds`` and
   ``builder`` ↔ ``extend`` did; applying and revising a draft now live in
@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Dict, Iterator, List, Set, Tuple
 
 SRC = Path(__file__).resolve().parents[2] / "src"
-AI = SRC / "ducta_ai" / "ai"
+AI = SRC / "ducta_server" / "ai"
 
 
 def _module(path: Path) -> str:
@@ -34,7 +34,7 @@ def _top_level_imports(tree: ast.Module) -> Set[str]:
     return {
         n.module
         for n in tree.body
-        if isinstance(n, ast.ImportFrom) and n.module and n.module.startswith("ducta_ai.ai")
+        if isinstance(n, ast.ImportFrom) and n.module and n.module.startswith("ducta_server.ai")
     }
 
 
@@ -61,7 +61,7 @@ def test_no_ai_module_imports_another_modules_private_name():
         for node in ast.walk(tree)
         if isinstance(node, ast.ImportFrom)
         and node.module
-        and node.module.startswith("ducta_ai.ai")
+        and node.module.startswith("ducta_server.ai")
         and node.module != name
         for alias in node.names
         if alias.name.startswith("_") and not alias.name.startswith("__")
@@ -71,13 +71,17 @@ def test_no_ai_module_imports_another_modules_private_name():
 
 def test_builder_only_drafts_new_and_fix():
     """``builder`` re-exports the drafting API; it does not depend on what uses it."""
-    builder = dict(_modules())["ducta_ai.ai.builder"]
+    builder = dict(_modules())["ducta_server.ai.builder"]
     every = {n.module for n in ast.walk(builder) if isinstance(n, ast.ImportFrom)}
-    assert not every & {"ducta_ai.ai.kinds", "ducta_ai.ai.extend", "ducta_ai.ai.proposals"}
+    assert not every & {
+        "ducta_server.ai.kinds",
+        "ducta_server.ai.extend",
+        "ducta_server.ai.proposals",
+    }
 
 
 def test_a_scope_says_what_it_may_touch_once():
-    from ducta_ai.ai.loop import ADD, LISTED, REWRITE, Scope
+    from ducta_server.ai.loop import ADD, LISTED, REWRITE, Scope
 
     fields = set(Scope.__dataclass_fields__)
     assert {"access", "draft_kind"} <= fields and not {"kind", "purpose"} & fields

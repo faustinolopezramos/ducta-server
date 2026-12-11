@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from ducta_ai.server.execution.store import ExecutionStore
-from ducta_ai.server.models.execution import ExecutionResponse, ExecutionStatus
+from ducta_server.server.execution.store import ExecutionStore
+from ducta_server.server.models.execution import ExecutionResponse, ExecutionStatus
 
 
 def _record(exec_id, status=ExecutionStatus.SUCCESS, finished_at=None):

@@ -11,7 +11,7 @@ from typing import List
 
 import pytest
 
-from ducta_ai.ai.errors import AIPolicyError
+from ducta_server.ai.errors import AIPolicyError
 from tests.ai.adoption_support import REMOTE, Canned
 from tests.ai.test_builder import GOOD, _project
 
@@ -23,9 +23,9 @@ def _with_ai(root: Path, block: str) -> Path:
 
 
 def test_ai_off_stops_every_feature_before_any_request(tmp_path):
-    from ducta_ai.ai.builder import fix
-    from ducta_ai.ai.explain import explain_failure
-    from ducta_ai.ai.pipeline_review import review_pipeline
+    from ducta_server.ai.builder import fix
+    from ducta_server.ai.explain import explain_failure
+    from ducta_server.ai.pipeline_review import review_pipeline
     from tests.ai.new_draft import generate
 
     root = _with_ai(_project(tmp_path), "ai: {enabled: false}\n")
@@ -52,7 +52,7 @@ def test_local_only_refuses_a_remote_model_and_accepts_a_local_one(tmp_path):
 
 
 def test_an_unreadable_ai_block_allows_nothing(tmp_path):
-    from ducta_ai.ai.policy import project_policy
+    from ducta_server.ai.policy import project_policy
 
     root = _with_ai(_project(tmp_path), "ai: {remote: maybe}\n")
     with pytest.raises(AIPolicyError, match="ai.remote"):
@@ -60,7 +60,7 @@ def test_an_unreadable_ai_block_allows_nothing(tmp_path):
 
 
 def test_the_policy_is_read_even_when_the_project_does_not_validate(tmp_path):
-    from ducta_ai.ai.policy import project_policy
+    from ducta_server.ai.policy import project_policy
 
     root = _with_ai(_project(tmp_path), "ai: {remote: false}\n")
     (root / "pipelines" / "etl.yaml").write_text("nodes: [broken")
@@ -70,15 +70,15 @@ def test_the_policy_is_read_even_when_the_project_does_not_validate(tmp_path):
 def test_the_ai_block_is_part_of_the_project_schema(tmp_path):
     from ducta.setting.project.loader import validate_project
 
-    from ducta_ai.project_sections import sections_of
+    from ducta_server.project_sections import sections_of
 
-    # Ducta keeps the block (it ignores it); ducta-ai reads it.
+    # Ducta keeps the block (it ignores it); ducta-server reads it.
     root = _with_ai(_project(tmp_path), "ai: {enabled: true, remote: false}\n")
     assert sections_of(validate_project(root)).ai.remote is False
 
 
 def test_sentinel_notes_a_project_that_turns_ai_off(tmp_path):
-    from ducta_ai.ai.agents.sentinel.propose import propose
+    from ducta_server.ai.agents.sentinel.propose import propose
 
     root = _with_ai(_project(tmp_path), "ai: {enabled: false}\n")
     notes: List[str] = []

@@ -35,7 +35,7 @@ interface RetryConfig {
 type RetryableRequestConfig = InternalAxiosRequestConfig & { _retryConfig?: RetryConfig };
 
 // Shape of the JSON body returned by the API's exception handlers
-// (see ducta_ai.server.middleware.register_middleware / DuctaAPIError.to_dict()).
+// (see ducta_server.server.middleware.register_middleware / DuctaAPIError.to_dict()).
 interface ApiErrorBody {
   error?: string;
   message?: string;

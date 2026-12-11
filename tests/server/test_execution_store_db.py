@@ -16,14 +16,14 @@ pytest.importorskip("aiosqlite")
 from sqlalchemy import func, select  # noqa: E402
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine  # noqa: E402
 
-from ducta_ai.server.db import migrate  # noqa: E402
-from ducta_ai.server.db import session as session_module  # noqa: E402
-from ducta_ai.server.db.engine import enforce_sqlite_foreign_keys  # noqa: E402
-from ducta_ai.server.db.models import ExecutionLogRow  # noqa: E402
-from ducta_ai.server.db.stores import execution_store as store_module  # noqa: E402
-from ducta_ai.server.db.stores.execution_store import DatabaseExecutionStore  # noqa: E402
-from ducta_ai.server.exceptions import ExecutionNotFoundError  # noqa: E402
-from ducta_ai.server.models.execution import (  # noqa: E402
+from ducta_server.server.db import migrate  # noqa: E402
+from ducta_server.server.db import session as session_module  # noqa: E402
+from ducta_server.server.db.engine import enforce_sqlite_foreign_keys  # noqa: E402
+from ducta_server.server.db.models import ExecutionLogRow  # noqa: E402
+from ducta_server.server.db.stores import execution_store as store_module  # noqa: E402
+from ducta_server.server.db.stores.execution_store import DatabaseExecutionStore  # noqa: E402
+from ducta_server.server.exceptions import ExecutionNotFoundError  # noqa: E402
+from ducta_server.server.models.execution import (  # noqa: E402
     ExecutionResponse,
     ExecutionStatus,
     LogEntry,
@@ -228,7 +228,7 @@ def test_the_application_engine_turns_sqlite_foreign_keys_on(tmp_path, monkeypat
 
     from sqlalchemy import text
 
-    from ducta_ai.server.db import engine as engine_module
+    from ducta_server.server.db import engine as engine_module
 
     url = f"sqlite+aiosqlite:///{tmp_path / 'ducta.db'}"
     monkeypatch.setattr(engine_module, "_engine", None)

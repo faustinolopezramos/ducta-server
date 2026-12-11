@@ -11,10 +11,10 @@ pytest.importorskip("fastapi", reason="requires the api extra")
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ducta_ai.server.auth.service import AuthService, get_auth_service  # noqa: E402
-from ducta_ai.server.auth.users import get_user_store  # noqa: E402
-from ducta_ai.server.models.auth import User  # noqa: E402
-from ducta_ai.server.routes import auth as auth_routes  # noqa: E402
+from ducta_server.server.auth.service import AuthService, get_auth_service  # noqa: E402
+from ducta_server.server.auth.users import get_user_store  # noqa: E402
+from ducta_server.server.models.auth import User  # noqa: E402
+from ducta_server.server.routes import auth as auth_routes  # noqa: E402
 
 
 class _FakeRedis:
@@ -62,7 +62,7 @@ class TestRefreshRotation:
         app.dependency_overrides[get_user_store] = lambda: _Store()
         # Rotation is the authenticated path: with auth off, refresh hands out a
         # dev-admin session without looking at the presented token.
-        from ducta_ai.server.config import get_settings
+        from ducta_server.server.config import get_settings
 
         on = get_settings().model_copy(update={"auth_enabled": True})
         app.dependency_overrides[get_settings] = lambda: on
@@ -83,9 +83,9 @@ class TestRefreshRotation:
 
 class TestBoundedFileRead:
     def test_oversized_file_is_413(self, tmp_path, monkeypatch):
-        from ducta_ai.server.dependencies import get_current_user, get_source_path
-        from ducta_ai.server.routes import workspace_files
-        from ducta_ai.server.workspace.manager import WorkspaceManager
+        from ducta_server.server.dependencies import get_current_user, get_source_path
+        from ducta_server.server.routes import workspace_files
+        from ducta_server.server.workspace.manager import WorkspaceManager
 
         (tmp_path / "big.txt").write_text("x" * 100)
         monkeypatch.setattr(WorkspaceManager, "MAX_READ_BYTES", 10)

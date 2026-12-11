@@ -71,8 +71,8 @@ class TestApi:
     def client(self, tmp_path, monkeypatch):
         from fastapi.testclient import TestClient
 
-        from ducta_ai.server.config import get_settings
-        from ducta_ai.server.main import create_app
+        from ducta_server.server.config import get_settings
+        from ducta_server.server.main import create_app
 
         _project(tmp_path, profile="release")
         monkeypatch.setenv("DUCTA_WORKSPACE", str(tmp_path))

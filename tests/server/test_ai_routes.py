@@ -9,15 +9,15 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.ai import secrets
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.main import create_app
-from ducta_ai.server.models.auth import User
+from ducta_server.ai import secrets
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.main import create_app
+from ducta_server.server.models.auth import User
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai"))
 from test_builder import FIXED_MODULE, GOOD, FakeProvider, _project  # noqa: E402
 
-#: `ducta-ai new` (a "new" job) drafts an intent (ADR-0002): the model writes no code.
+#: `ducta-server new` (a "new" job) drafts an intent (ADR-0002): the model writes no code.
 INTENT = """```yaml file=intents/order_totals.intent.yaml
 intent: 1
 want: Order totals per order.
@@ -88,7 +88,7 @@ def project(tmp_path, monkeypatch):
 
 def _use(monkeypatch, *answers):
     provider = FakeProvider(*answers)
-    monkeypatch.setattr("ducta_ai.ai.providers.make_provider", lambda config: provider)
+    monkeypatch.setattr("ducta_server.ai.providers.make_provider", lambda config: provider)
     return provider
 
 
@@ -108,7 +108,7 @@ def _wait(client, project_root, job_id):
 def test_unconfigured_settings_say_so_and_list_the_providers(home):
     body = _client().get("/api/ai/settings").json()
     assert body["configured"] is False
-    assert "ducta-ai setup" in body["error"]
+    assert "ducta-server setup" in body["error"]
     names = {p["name"]: p for p in body["providers"]}
     assert names["ollama"]["local"] and not names["ollama"]["needs_key"]
     assert names["anthropic"]["needs_key"] and names["anthropic"]["default_model"]
@@ -241,7 +241,7 @@ def test_no_provider_is_a_400_before_any_job(home, project):
     src = {"source": str(project)}
     r = _client().post("/api/projects/proj/ai/jobs", params=src, json={"request": "x"})
     assert r.status_code == 400
-    assert "ducta-ai setup" in r.text
+    assert "ducta-server setup" in r.text
 
 
 def test_an_unknown_draft_is_a_404_and_a_bad_id_a_400(home, project):
@@ -269,7 +269,7 @@ def test_a_draft_is_discarded(home, project, monkeypatch):
 def test_a_failed_runs_errors_become_text_for_the_model():
     from types import SimpleNamespace
 
-    from ducta_ai.server.routes.ai import _format_run_errors
+    from ducta_server.server.routes.ai import _format_run_errors
 
     summary = {
         "errors": [
@@ -388,14 +388,14 @@ def test_a_job_can_be_stopped_and_saves_no_draft(home, project, monkeypatch):
         return real(system, messages)
 
     provider.complete = slow
-    monkeypatch.setattr("ducta_ai.ai.providers.make_provider", lambda config: provider)
+    monkeypatch.setattr("ducta_server.ai.providers.make_provider", lambda config: provider)
     client = _client()
     src = {"source": str(project)}
     job = client.post("/api/projects/proj/ai/jobs", params=src, json={"request": "x"}).json()
     r = client.delete(f"/api/projects/proj/ai/jobs/{job['id']}", params=src)
     assert r.status_code == 202 and r.json()["status"] == "cancelled"
     release.set()
-    from ducta_ai.server.routes import ai as ai_routes
+    from ducta_server.server.routes import ai as ai_routes
 
     for _ in range(250):  # until the worker has seen the stop and ended
         if not ai_routes._jobs.running():
@@ -442,7 +442,7 @@ def test_settings_are_tested_before_they_are_saved(home, monkeypatch):
         def list_models(self):
             return ["qwen2.5-coder:14b"]
 
-    monkeypatch.setattr("ducta_ai.ai.providers.make_provider", Lister)
+    monkeypatch.setattr("ducta_server.ai.providers.make_provider", Lister)
     body = {
         "provider": "ollama",
         "model": "qwen2.5-coder:14b",
@@ -460,7 +460,7 @@ def test_settings_are_tested_before_they_are_saved(home, monkeypatch):
 def test_a_quality_job_proposes_a_nodes_checks(home, project, monkeypatch):
     import pandas as pd
 
-    from ducta_ai.ai import proposals
+    from ducta_server.ai import proposals
 
     _configure(home)
     frame = pd.DataFrame({"order_id": [1, 2]})
@@ -520,10 +520,10 @@ def test_an_explain_job_explains_a_failed_run_and_keeps_it(home, project, monkey
             }
 
     monkeypatch.setattr(
-        "ducta_ai.server.routes.ai.get_execution_manager", lambda request: Executions()
+        "ducta_server.server.routes.ai.get_execution_manager", lambda request: Executions()
     )
     monkeypatch.setattr(
-        "ducta_ai.server.routes.execution.build_diagnosis",
+        "ducta_server.server.routes.execution.build_diagnosis",
         lambda record, manager, root: {"kind": "data", "node": "etl.clean", "title": "Data"},
     )
     client, src = _client(), {"source": str(project)}

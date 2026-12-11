@@ -1,4 +1,4 @@
-"""`ducta-ai new` drafts an intent; a draft of the old `new` kind is refused.
+"""`ducta-server new` drafts an intent; a draft of the old `new` kind is refused.
 
 AI adoption review (2026-11-26): what a streaming intent promises, where its code goes,
 how its proof fails, and the end of the old ``ai new`` drafts.
@@ -12,9 +12,9 @@ from .conftest import make_project
 
 
 def test_a_draft_of_the_old_new_kind_is_refused_and_says_why(tmp_path):
-    from ducta_ai.ai.drafts import Draft
-    from ducta_ai.ai.errors import AIConfigError
-    from ducta_ai.ai.revise import revise
+    from ducta_server.ai.drafts import Draft
+    from ducta_server.ai.errors import AIConfigError
+    from ducta_server.ai.revise import revise
 
     make_project(tmp_path)
     old = Draft(
@@ -36,7 +36,7 @@ def test_a_draft_of_the_old_new_kind_is_refused_and_says_why(tmp_path):
 
 
 def test_the_builder_has_no_new_pipeline_entry_point_any_more():
-    import ducta_ai.ai.builder as builder
+    import ducta_server.ai.builder as builder
 
     assert not hasattr(builder, "generate")
     assert not hasattr(builder, "SYSTEM_PROMPT")

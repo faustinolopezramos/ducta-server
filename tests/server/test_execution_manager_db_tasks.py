@@ -13,7 +13,7 @@ import gc
 
 import pytest
 
-from ducta_ai.server.execution.manager import _DB_TASKS, _spawn_db_task
+from ducta_server.server.execution.manager import _DB_TASKS, _spawn_db_task
 
 
 @pytest.fixture(autouse=True)

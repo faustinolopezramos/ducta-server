@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import asyncio
 
-from ducta_ai.server.auth.service import AuthService
-from ducta_ai.server.db.stores import user_store as user_store_module
-from ducta_ai.server.db.stores.user_store import DatabaseUserStore
+from ducta_server.server.auth.service import AuthService
+from ducta_server.server.db.stores import user_store as user_store_module
+from ducta_server.server.db.stores.user_store import DatabaseUserStore
 
 
 def _make_store() -> DatabaseUserStore:

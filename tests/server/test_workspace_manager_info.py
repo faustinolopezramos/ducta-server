@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.server.utils.git_utils import GIT_AVAILABLE
-from ducta_ai.server.workspace.manager import WorkspaceManager
+from ducta_server.server.utils.git_utils import GIT_AVAILABLE
+from ducta_server.server.workspace.manager import WorkspaceManager
 
 pytestmark = pytest.mark.skipif(not GIT_AVAILABLE, reason="GitPython not installed")
 

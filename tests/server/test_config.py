@@ -1,11 +1,11 @@
-"""Unit tests for ducta_ai.server.config.Settings production guards."""
+"""Unit tests for ducta_server.server.config.Settings production guards."""
 
 from __future__ import annotations
 
 import pytest
 from pydantic import ValidationError as PydanticValidationError
 
-from ducta_ai.server.config import Settings
+from ducta_server.server.config import Settings
 
 
 class TestProductionGuards:

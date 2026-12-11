@@ -9,9 +9,9 @@ import pytest
 from ducta.setting.governance import governance_problems
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.main import create_app
-from ducta_ai.server.models.auth import User
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.main import create_app
+from ducta_server.server.models.auth import User
 
 DEMOS = Path.home() / "Desktop" / "demo_ducta" / "projects"
 
@@ -40,7 +40,7 @@ def _client(roles) -> TestClient:
 def test_only_an_operator_or_admin_runs_in_prod(batch):
     from fastapi import HTTPException
 
-    from ducta_ai.server.services.governance import check_can_run
+    from ducta_server.server.services.governance import check_can_run
 
     developer = User(id="d", username="d", email="d@x.io", roles=["developer"])
     operator = User(id="o", username="o", email="o@x.io", roles=["operator"])
@@ -52,7 +52,7 @@ def test_only_an_operator_or_admin_runs_in_prod(batch):
 
 
 def test_a_project_adds_protected_environments_but_cannot_remove_the_floor(batch, monkeypatch):
-    from ducta.setting.governance import FLOOR_ENV, protected_environments
+    from ducta_server.engine.protection import FLOOR_ENV, protected_environments
 
     monkeypatch.delenv(FLOOR_ENV, raising=False)
     text = (batch / "ducta.yaml").read_text()
@@ -61,7 +61,7 @@ def test_a_project_adds_protected_environments_but_cannot_remove_the_floor(batch
 
 
 def test_the_floor_is_the_servers_setting(batch, monkeypatch):
-    from ducta.setting.governance import FLOOR_ENV, protected_environments
+    from ducta_server.engine.protection import FLOOR_ENV, protected_environments
 
     text = (batch / "ducta.yaml").read_text()
     (batch / "ducta.yaml").write_text(text + "\ngovernance:\n  protected_environments: []\n")
@@ -73,7 +73,7 @@ def test_the_floor_is_the_servers_setting(batch, monkeypatch):
 
 def test_a_developer_cannot_unprotect_prod_by_editing_the_project(batch, monkeypatch):
     """Found 2026-11-20: `protected_environments: [nothing]` in ducta.yaml, then 202 in prod."""
-    from ducta.setting.governance import FLOOR_ENV
+    from ducta_server.engine.protection import FLOOR_ENV
 
     monkeypatch.delenv(FLOOR_ENV, raising=False)
     monkeypatch.chdir(batch.parent)
@@ -89,9 +89,8 @@ def test_a_developer_cannot_unprotect_prod_by_editing_the_project(batch, monkeyp
 
 
 def test_sentinel_keeps_out_of_the_floor_too(batch, monkeypatch):
-    from ducta.setting.governance import FLOOR_ENV
-
-    from ducta_ai.ai.agents.sentinel.policy import Settings as SentinelSettings
+    from ducta_server.ai.agents.sentinel.policy import Settings as SentinelSettings
+    from ducta_server.engine.protection import FLOOR_ENV
 
     monkeypatch.delenv(FLOOR_ENV, raising=False)
     text = (batch / "ducta.yaml").read_text()

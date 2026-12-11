@@ -6,7 +6,7 @@ from typing import List
 
 import pytest
 
-from ducta_ai.trust import certificates as run_certificates
+from ducta_server.trust import certificates as run_certificates
 
 
 @pytest.fixture

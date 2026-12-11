@@ -12,7 +12,7 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
-from ducta_ai.server.middleware.rate_limit import (
+from ducta_server.server.middleware.rate_limit import (
     SlidingWindowLimiter,
     get_websocket_client_key,
     get_websocket_connection_limiter,

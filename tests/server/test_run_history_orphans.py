@@ -15,9 +15,9 @@ import asyncio
 import json
 import os
 
-from ducta_ai.server.execution.file_log_store import FileLogStore
-from ducta_ai.server.execution.manager_reads import as_interrupted_if_orphaned
-from ducta_ai.server.models.execution import (
+from ducta_server.server.execution.file_log_store import FileLogStore
+from ducta_server.server.execution.manager_reads import as_interrupted_if_orphaned
+from ducta_server.server.models.execution import (
     ExecutionStatus,
 )
 from tests.server.run_history_support import (

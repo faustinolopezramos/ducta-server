@@ -1,4 +1,4 @@
-"""`ducta-ai eval` cases: the known ones, the template breaks, runs on copies.
+"""`ducta-server eval` cases: the known ones, the template breaks, runs on copies.
 
 AI adoption review (2026-10-23): measurement, cost, robustness, policy, structure.
 """
@@ -10,12 +10,12 @@ from typing import List
 
 import pytest
 
-from ducta_ai.ai.errors import AIConfigError
+from ducta_server.ai.errors import AIConfigError
 from tests.ai.adoption_support import REMOTE, Canned
 
 
 def test_eval_cases_are_known_and_unknown_ones_refused():
-    from ducta_ai.ai.evals import CASES, select
+    from ducta_server.ai.evals import CASES, select
 
     assert len({c.id for c in CASES}) == len(CASES) >= 7
     assert [c.id for c in select(["review-pipeline"])] == ["review-pipeline"]
@@ -26,7 +26,7 @@ def test_eval_cases_are_known_and_unknown_ones_refused():
 def test_every_break_applies_to_the_template(tmp_path):
     import shutil
 
-    from ducta_ai.ai.evals import CASES, _break, make_template
+    from ducta_server.ai.evals import CASES, _break, make_template
 
     templates = {}
     for case in CASES:
@@ -39,7 +39,7 @@ def test_every_break_applies_to_the_template(tmp_path):
 
 
 def test_eval_runs_cases_on_copies_and_reports(tmp_path):
-    from ducta_ai.ai.evals import run_eval, select
+    from ducta_server.ai.evals import run_eval, select
 
     good_explanation = (
         "**What happened** transform failed.\n**Why** column amount_usd is missing.\n"
@@ -67,7 +67,7 @@ def test_eval_runs_cases_on_copies_and_reports(tmp_path):
 
 
 def test_a_fix_case_passes_when_the_draft_repairs_the_template(tmp_path):
-    from ducta_ai.ai.evals import make_template, run_case, select
+    from ducta_server.ai.evals import make_template, run_case, select
 
     case = select(["fix-wrong-dataset"])[0]
     root = make_template(tmp_path)
@@ -79,12 +79,14 @@ def test_a_fix_case_passes_when_the_draft_repairs_the_template(tmp_path):
 
 
 def test_the_eval_command_asks_before_sending_the_template_to_a_remote_model(monkeypatch):
-    from ducta_ai.cli.commands import ai_cmds
+    from ducta_server.cli.commands import ai_cmds
 
-    monkeypatch.setattr("ducta_ai.ai.config.load_config", lambda: REMOTE)
-    monkeypatch.setattr("ducta_ai.ai.providers.make_provider", lambda config: Canned(config=config))
+    monkeypatch.setattr("ducta_server.ai.config.load_config", lambda: REMOTE)
+    monkeypatch.setattr(
+        "ducta_server.ai.providers.make_provider", lambda config: Canned(config=config)
+    )
     monkeypatch.setattr(ai_cmds.sys.stdin, "isatty", lambda: False)
     ran: List[int] = []
-    monkeypatch.setattr("ducta_ai.ai.evals.run_eval", lambda *a, **k: ran.append(1))
+    monkeypatch.setattr("ducta_server.ai.evals.run_eval", lambda *a, **k: ran.append(1))
     args = SimpleNamespace(ai_command="eval", case=None, out=None, yes=False, output_format="rich")
     assert ai_cmds.AICommands.handle(args) != 0 and ran == []

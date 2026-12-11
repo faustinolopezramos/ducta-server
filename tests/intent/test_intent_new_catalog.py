@@ -1,4 +1,4 @@
-"""`ducta-ai intent new` names the datasets missing from the catalog.
+"""`ducta-server intent new` names the datasets missing from the catalog.
 
 Found by running an intent end to end on the batch demo (2026-11-20):
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 def test_intent_new_says_which_datasets_are_not_in_the_catalog(project: Path):
-    from ducta_ai.intent.commands import _not_in_catalog
+    from ducta_server.intent.commands import _not_in_catalog
 
     assert _not_in_catalog(project, ["raw_sales", "nope"], "gold.missing") == [
         "nope",

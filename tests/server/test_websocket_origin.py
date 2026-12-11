@@ -26,7 +26,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi import WebSocketDisconnect
 
-from ducta_ai.server.middleware.origin import is_allowed_websocket_origin
+from ducta_server.server.middleware.origin import is_allowed_websocket_origin
 
 VITE_ORIGINS = [
     "http://localhost:5173",
@@ -104,7 +104,7 @@ class TestLogStreamWebSocket:
     """The log stream had no tests of any kind."""
 
     def test_a_foreign_origin_is_closed_before_accept(self, monkeypatch):
-        from ducta_ai.server.routes import execution as execution_module
+        from ducta_server.server.routes import execution as execution_module
 
         ws = _ws(origin="http://evil.example")
         settings = _settings()
@@ -124,7 +124,7 @@ class TestLogStreamWebSocket:
 
     @pytest.mark.parametrize("origin", [None, "http://localhost:5173", "http://127.0.0.1:8000"])
     def test_permitted_origins_reach_the_handler(self, origin):
-        from ducta_ai.server.routes import execution as execution_module
+        from ducta_server.server.routes import execution as execution_module
 
         ws = _ws(origin=origin)
         ws.receive_text = AsyncMock(side_effect=WebSocketDisconnect())

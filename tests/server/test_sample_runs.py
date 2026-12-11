@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from ducta.gate.input import sample
 
-from ducta_ai.server.execution.runner import redirect_to_scratch
+from ducta_server.server.execution.runner import redirect_to_scratch
 
 
 def test_sample_takes_the_first_rows_of_pandas():
@@ -66,7 +66,7 @@ def test_everything_a_sample_run_writes_goes_to_the_scratch(tmp_path):
 
 
 def test_a_reproduction_from_the_api_writes_to_its_own_folder(tmp_path):
-    from ducta_ai.server.execution.runner import RunSpec, redirect_run_writes
+    from ducta_server.server.execution.runner import RunSpec, redirect_run_writes
 
     out = tmp_path / "data"
     ctx = SimpleNamespace(

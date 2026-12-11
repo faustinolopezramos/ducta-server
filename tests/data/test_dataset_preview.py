@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.data.dataset_preview import PreviewUnavailable, preview
+from ducta_server.data.dataset_preview import PreviewUnavailable, preview
 
 pd = pytest.importorskip("pandas")
 pytest.importorskip("pyarrow")

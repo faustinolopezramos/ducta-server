@@ -1,4 +1,4 @@
-"""Shared pytest fixtures and configuration for the ducta_ai test suite (adapted from Ducta's).
+"""Shared pytest fixtures and configuration for the ducta_server test suite (adapted from Ducta's).
 
 The suite is intentionally engine-light: the vast majority of tests exercise
 pure Python logic (config parsing/validation, dependency resolution, security
@@ -38,7 +38,7 @@ os.environ.setdefault(
 )
 
 # Every Python subprocess a test starts (the CLI, the server's isolated run) must import
-# this checkout of ducta_ai (Ducta itself comes from its editable install).
+# this checkout of ducta_server (Ducta itself comes from its editable install).
 # PYTHONPATH is on sys.path before site-packages from the first line of the child, so
 # coverage's subprocess hook, which resolves `ducta` when the child starts, measures
 # these files too; a `sys.path.insert` inside the child comes too late for that.

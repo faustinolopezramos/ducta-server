@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.data.dataset_preview import PreviewUnavailable, read_frame
+from ducta_server.data.dataset_preview import PreviewUnavailable, read_frame
 
 pytest.importorskip("duckdb")
 

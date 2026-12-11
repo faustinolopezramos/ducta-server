@@ -7,7 +7,7 @@ import warnings
 import pytest
 from pydantic import ValidationError
 
-from ducta_ai.server.config import Settings
+from ducta_server.server.config import Settings
 
 
 def _settings(**kwargs) -> Settings:

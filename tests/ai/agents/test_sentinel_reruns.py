@@ -1,6 +1,6 @@
 """Sentinel re-runs started by the server, and the certificate of a re-run.
 
-Regressions for the 2026-11-12 review of ducta_ai.ai (Sentinel, child runs).
+Regressions for the 2026-11-12 review of ducta_server.ai (Sentinel, child runs).
 
 Each test failed on the code before the fix (see the review's reproduction scripts).
 """
@@ -16,14 +16,14 @@ from typing import Any, Dict
 
 import pytest
 
-from ducta_ai.ai.agents.runs import ducta_command
-from ducta_ai.ai.agents.sentinel import actions
+from ducta_server.ai.agents.runs import ducta_command
+from ducta_server.ai.agents.sentinel import actions
 from tests.ai.agents.sentinel_support import certs  # noqa: F401 — pytest fixtures, used by name
 
 
 class TestServerReruns:
     def test_execute_off_the_event_loop_records_nothing(self, tmp_path):
-        from ducta_ai.server.execution.manager import ExecutionManager
+        from ducta_server.server.execution.manager import ExecutionManager
 
         manager = ExecutionManager()
         with pytest.raises(RuntimeError):
@@ -32,7 +32,7 @@ class TestServerReruns:
         assert manager._execution_queue.queue_depth == 0
 
     def test_execute_from_thread_without_a_running_manager_is_refused(self, tmp_path):
-        from ducta_ai.server.execution.manager import ExecutionManager
+        from ducta_server.server.execution.manager import ExecutionManager
 
         manager = ExecutionManager()
         with pytest.raises(RuntimeError, match="not running"):
@@ -40,7 +40,7 @@ class TestServerReruns:
         assert manager._store.list_all() == []
 
     def test_a_sentinel_rerun_from_a_worker_thread_runs_on_the_loop(self, tmp_path, monkeypatch):
-        from ducta_ai.server.execution.manager import ExecutionManager
+        from ducta_server.server.execution.manager import ExecutionManager
 
         manager = ExecutionManager()
         seen: Dict[str, Any] = {}
@@ -95,7 +95,7 @@ class TestCertificateOfTheRerun:
         now = datetime.now(timezone.utc).isoformat()
         certs.append(("dev", {"run_id": "holder", "pipeline": "p", "started_at": now}))
         monkeypatch.setattr(
-            "ducta_ai.ai.agents.runs.run_pipeline",
+            "ducta_server.ai.agents.runs.run_pipeline",
             lambda *a, **k: SimpleNamespace(exit_code=7, output="locked", ok=False, locked=True),
         )
         event = actions.CliExecutor()._run(tmp_path, "dev", "p", [], False)

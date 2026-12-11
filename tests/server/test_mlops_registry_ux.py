@@ -17,10 +17,10 @@ import pytest
 from ducta.mlrun.model_registry import ModelStage
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.main import create_app
-from ducta_ai.server.models.auth import User
-from ducta_ai.server.routes.mlops import _registry_at, _resolve_mlops_storage
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.main import create_app
+from ducta_server.server.models.auth import User
+from ducta_server.server.routes.mlops import _registry_at, _resolve_mlops_storage
 
 PIPELINE = "score"
 

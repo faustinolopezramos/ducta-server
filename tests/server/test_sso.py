@@ -10,7 +10,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.auth import oidc
+from ducta_server.server.auth import oidc
 
 META = {"issuer": "https://idp.example", "authorization_endpoint": "https://idp.example/auth",
         "token_endpoint": "https://idp.example/token", "jwks_uri": "https://idp.example/jwks"}  # fmt: skip
@@ -71,11 +71,11 @@ def test_a_forged_or_replayed_sign_in_is_refused(bad):
 
 @pytest.fixture
 def app(tmp_path, monkeypatch):
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.db import engine as engine_module
-    from ducta_ai.server.db import migrate as migrate_module
-    from ducta_ai.server.db import session as session_module
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.db import engine as engine_module
+    from ducta_server.server.db import migrate as migrate_module
+    from ducta_server.server.db import session as session_module
+    from ducta_server.server.main import create_app
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'server.db'}")
     monkeypatch.chdir(tmp_path)
@@ -100,8 +100,8 @@ def app(tmp_path, monkeypatch):
         lambda *a, **k: {"sub": "9", "preferred_username": "eva", "email": "eva@corp"},
     )
     # This app's user store and auth service must not outlive the test.
-    from ducta_ai.server.auth import service as service_module
-    from ducta_ai.server.auth import users as users_module
+    from ducta_server.server.auth import service as service_module
+    from ducta_server.server.auth import users as users_module
 
     monkeypatch.setattr(users_module, "_user_store", None)
     monkeypatch.setattr(service_module, "_auth_service", None)

@@ -16,8 +16,8 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.models.auth import User
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.models.auth import User
 
 P = "/api/projects/proj"
 
@@ -41,13 +41,13 @@ def project(tmp_path, monkeypatch) -> Path:
 def app(tmp_path, monkeypatch):
     from cryptography.fernet import Fernet
 
-    from ducta_ai.server.auth import users as users_module
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.db import engine as engine_module
-    from ducta_ai.server.db import migrate as migrate_module
-    from ducta_ai.server.db import session as session_module
-    from ducta_ai.server.db.stores import user_store as user_store_module
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.auth import users as users_module
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.db import engine as engine_module
+    from ducta_server.server.db import migrate as migrate_module
+    from ducta_server.server.db import session as session_module
+    from ducta_server.server.db.stores import user_store as user_store_module
+    from ducta_server.server.main import create_app
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'server.db'}")
     monkeypatch.setenv("DUCTA_SECRETS_KEY", Fernet.generate_key().decode())
@@ -132,7 +132,7 @@ def _import(user: As, filename: str, data: bytes, name: str) -> str:
 
 
 def _add_pii(project: Path, dataset: str, columns: list[str]) -> None:
-    from ducta_ai.projects.store.store import V2ProjectStore
+    from ducta_server.projects.store.store import V2ProjectStore
 
     V2ProjectStore.detect(project).update_datasets({dataset: {"metadata": {"pii": columns}}})
 
@@ -257,7 +257,7 @@ def test_load_describe_relate_and_define(app, project, monkeypatch):
         # 4. AI suggestions stay suggestions.
         class Fake:
             def complete(self, system, messages):
-                from ducta_ai.ai.providers import Completion
+                from ducta_server.ai.providers import Completion
 
                 Fake.sent = messages[0].content
                 return Completion(text="""```json
@@ -269,7 +269,7 @@ def test_load_describe_relate_and_define(app, project, monkeypatch):
             "dataset": "%s", "check": {"range": {"column": "importe", "min": 0}}}]}
 ```""" % ((pedidos,) * 4), model="fake-1")  # fmt: skip
 
-        from ducta_ai.understand import suggest
+        from ducta_server.understand import suggest
 
         monkeypatch.setattr(suggest, "provider_for", lambda root: (Fake(), "fake"))
         assert viewer.post("/understand/suggest").status_code == 403
@@ -312,7 +312,7 @@ def test_load_describe_relate_and_define(app, project, monkeypatch):
         assert not plan["applied"] and {c["what"] for c in plan["changes"]} == {
             "description of estado", "quality check rule_importe_positivo"}  # fmt: skip
         assert dev.post("/semantic/export", params={"dry_run": "false"}).json()["applied"]
-        from ducta_ai.projects.store.store import V2ProjectStore
+        from ducta_server.projects.store.store import V2ProjectStore
 
         entry = V2ProjectStore.detect(project).project().catalog[pedidos]
         assert entry.metadata["columns"] == {"estado": "Payment state"}
@@ -329,7 +329,7 @@ def test_a_column_that_disappears_makes_its_definition_stale(app, project):
         made = dev.post("/semantic", json={"kind": "metric", "name": "Precio medio",
                                            "body": {"aggregation": "avg", "dataset": dataset, "column": "precio"}})  # fmt: skip
         operator.post(f"/semantic/{made.json()['id']}/revisions/1/approve")
-        from ducta_ai.understand.reader import locate
+        from ducta_server.understand.reader import locate
 
         assert dev.get(f"/semantic/{made.json()['id']}").json()["state"] == "active"
         (only,) = locate(project, "dev", dataset).files

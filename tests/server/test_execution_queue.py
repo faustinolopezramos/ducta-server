@@ -19,7 +19,7 @@ import asyncio
 
 import pytest
 
-from ducta_ai.server.execution.queue import ExecutionPriority, ExecutionQueue
+from ducta_server.server.execution.queue import ExecutionPriority, ExecutionQueue
 
 
 def _queue(max_concurrent: int = 2) -> ExecutionQueue:

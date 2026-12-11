@@ -1,5 +1,5 @@
 """Unit tests for the storage-path resolution helpers in
-ducta_ai.server.routes.mlops.
+ducta_server.server.routes.mlops.
 
 These endpoints used to resolve storage_path by parsing global_config.*
 directly off disk — never building a real Context — so a pipeline run that
@@ -16,8 +16,8 @@ from unittest import mock
 
 import pytest
 
-from ducta_ai.projects.store.errors import ValidationError
-from ducta_ai.server.routes import mlops as mlops_routes
+from ducta_server.projects.store.errors import ValidationError
+from ducta_server.server.routes import mlops as mlops_routes
 
 
 def _fake_context(output_path, env="dev"):
@@ -53,7 +53,7 @@ class TestResolveMlopsStoragePrecedence:
                 return ctx
 
         with mock.patch.object(
-            __import__("ducta_ai.server.workspace.manager", fromlist=["WorkspaceManager"]),
+            __import__("ducta_server.server.workspace.manager", fromlist=["WorkspaceManager"]),
             "WorkspaceManager",
             FakeWorkspaceManager,
         ):
@@ -86,7 +86,7 @@ class TestResolveGlobalConfigSharedWithPromotionPolicy:
                 return ctx
 
         with mock.patch.object(
-            __import__("ducta_ai.server.workspace.manager", fromlist=["WorkspaceManager"]),
+            __import__("ducta_server.server.workspace.manager", fromlist=["WorkspaceManager"]),
             "WorkspaceManager",
             FakeWorkspaceManager,
         ):

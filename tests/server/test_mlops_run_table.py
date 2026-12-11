@@ -12,10 +12,10 @@ from ducta.mlrun.experiment_tracking import ExperimentTracker, RunStatus
 from ducta.mlrun.storage import LocalStorageBackend
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.main import create_app
-from ducta_ai.server.models.auth import User
-from ducta_ai.server.routes.mlops import _registry_at, _resolve_mlops_storage
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.main import create_app
+from ducta_server.server.models.auth import User
+from ducta_server.server.routes.mlops import _registry_at, _resolve_mlops_storage
 
 PIPELINE = "score"
 
@@ -155,7 +155,7 @@ class TestTheRunTableChecksCertificates:
     """A run's certificate is looked up where the certificate routes look for it."""
 
     def _certify(self, project, run_id):
-        from ducta_ai.trust.certificates import _configured_runs_dir
+        from ducta_server.trust.certificates import _configured_runs_dir
 
         runs_dir = project / _configured_runs_dir(project, "dev")
         cert = RunCertificate(

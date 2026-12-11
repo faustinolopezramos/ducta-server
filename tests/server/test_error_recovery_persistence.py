@@ -10,8 +10,8 @@ import json
 
 import pytest
 
-from ducta_ai.server.execution import error_recovery
-from ducta_ai.server.execution.error_recovery import (
+from ducta_server.server.execution import error_recovery
+from ducta_server.server.execution.error_recovery import (
     ErrorAnalyzer,
     ErrorContext,
     ExecutionErrorLog,

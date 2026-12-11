@@ -23,15 +23,15 @@ fastapi = pytest.importorskip("fastapi", reason="schedules tests require the api
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ducta_ai.server.dependencies import get_current_user, get_source_path  # noqa: E402
-from ducta_ai.server.execution.scheduler import (  # noqa: E402
+from ducta_server.server.dependencies import get_current_user, get_source_path  # noqa: E402
+from ducta_server.server.execution.scheduler import (  # noqa: E402
     AsyncCronScheduler,
     PipelineSchedule,
     compute_next_run,
     validate_cron,
 )
-from ducta_ai.server.models.auth import User  # noqa: E402
-from ducta_ai.server.routes import schedules as schedules_route  # noqa: E402
+from ducta_server.server.models.auth import User  # noqa: E402
+from ducta_server.server.routes import schedules as schedules_route  # noqa: E402
 
 
 class TestValidateCron:
@@ -138,7 +138,7 @@ class TestAsyncCronSchedulerScoping:
 
 @pytest.fixture()
 def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FastAPI:
-    import ducta_ai.server.execution.scheduler as scheduler_module
+    import ducta_server.server.execution.scheduler as scheduler_module
 
     # A fresh scheduler persisting under tmp_path: the default one reads and
     # writes ~/.ducta/schedules.json, so entries left by earlier runs (or by the
@@ -279,8 +279,8 @@ class TestTriggerTimeGovernance:
 
     @staticmethod
     def _auth(monkeypatch, roles):
-        import ducta_ai.server.auth.users as users_module
-        import ducta_ai.server.config as config_module
+        import ducta_server.server.auth.users as users_module
+        import ducta_server.server.config as config_module
 
         class _Store:
             async def get_by_id(self, uid):
@@ -292,20 +292,20 @@ class TestTriggerTimeGovernance:
         monkeypatch.setattr(users_module, "get_user_store", lambda: _Store())
 
     def test_developers_schedule_in_prod_is_not_triggered(self, monkeypatch):
-        from ducta_ai.server.execution.scheduler import _may_run_in_env
+        from ducta_server.server.execution.scheduler import _may_run_in_env
 
         self._auth(monkeypatch, ["developer"])
         assert asyncio.run(_may_run_in_env(self._sched(env="prod"))) is False
         assert asyncio.run(_may_run_in_env(self._sched(env="dev"))) is True
 
     def test_operators_schedule_in_prod_is_triggered(self, monkeypatch):
-        from ducta_ai.server.execution.scheduler import _may_run_in_env
+        from ducta_server.server.execution.scheduler import _may_run_in_env
 
         self._auth(monkeypatch, ["operator"])
         assert asyncio.run(_may_run_in_env(self._sched(env="prod"))) is True
 
     def test_deleted_user_does_not_keep_running_in_prod(self, monkeypatch):
-        from ducta_ai.server.execution.scheduler import _may_run_in_env
+        from ducta_server.server.execution.scheduler import _may_run_in_env
 
         self._auth(monkeypatch, None)
         assert asyncio.run(_may_run_in_env(self._sched(env="prod"))) is False

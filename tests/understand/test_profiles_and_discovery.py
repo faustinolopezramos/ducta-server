@@ -5,8 +5,8 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from ducta_ai.understand import discovery, profiles, reader
-from ducta_ai.understand.errors import NotFound, NotReadable, TooSlow
+from ducta_server.understand import discovery, profiles, reader
+from ducta_server.understand.errors import NotFound, NotReadable, TooSlow
 
 DATASETS = ("sources.clientes", "sources.productos", "sources.pedidos")
 

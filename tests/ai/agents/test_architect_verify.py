@@ -1,4 +1,4 @@
-"""`ducta-ai architect verify`: what it checks, what it runs, and where it never runs.
+"""`ducta-server architect verify`: what it checks, what it runs, and where it never runs.
 
 The project is the skill's `sales` example (bronze.sales, then silver.sales, which
 depends on it). Nothing here starts a real run: `run_pipeline` and the
@@ -15,11 +15,11 @@ from pathlib import Path
 import ducta
 import pytest
 
-from ducta_ai.ai.agents import runs
-from ducta_ai.ai.agents.architect import verify as verify_module
-from ducta_ai.ai.agents.architect.verify import verify
-from ducta_ai.ai.agents.runs import RunOutcome
-from ducta_ai.ai.errors import AIConfigError
+from ducta_server.ai.agents import runs
+from ducta_server.ai.agents.architect import verify as verify_module
+from ducta_server.ai.agents.architect.verify import verify
+from ducta_server.ai.agents.runs import RunOutcome
+from ducta_server.ai.errors import AIConfigError
 
 SALES = (
     Path(ducta.__file__).parent / "console" / "skills" / "ducta" / "assets" / "examples" / "sales"
@@ -109,7 +109,7 @@ def test_it_runs_in_dependency_order_in_the_environment_asked(sales, runs_made):
     ]
     assert report.ok
     # Each node with code gets the follow-up that proves checks on real output.
-    assert any("ducta-ai quality silver.sales clean_orders" in s for s in report.next_steps)
+    assert any("ducta-server quality silver.sales clean_orders" in s for s in report.next_steps)
 
 
 def test_the_first_failure_stops_the_rest(sales, runs_made):
@@ -122,7 +122,7 @@ def test_the_first_failure_stops_the_rest(sales, runs_made):
         {"pipeline": "bronze.sales", "ok": False, "exit_code": 4, "output": "ran bronze.sales"}
     ]
     assert not report.ok
-    assert any(s.startswith("ducta-ai fix bronze.sales") for s in report.next_steps)
+    assert any(s.startswith("ducta-server fix bronze.sales") for s in report.next_steps)
 
 
 def test_a_pipeline_that_needs_dates_is_not_run_without_them(sales, runs_made):

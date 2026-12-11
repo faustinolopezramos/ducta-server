@@ -1,4 +1,4 @@
-"""``ducta-ai server user``: the accounts that may sign in.
+"""``ducta-server server user``: the accounts that may sign in.
 
 Only ``admin`` could exist (seeded from the environment), so the developer, operator and
 viewer roles, and the protection of production environments, could not be reached.
@@ -10,12 +10,12 @@ import asyncio
 
 import pytest
 
-from ducta_ai.server.auth.service import get_auth_service
-from ducta_ai.server.config import get_settings
-from ducta_ai.server.db import engine as db_engine
-from ducta_ai.server.db import session as db_session
-from ducta_ai.server.db.migrate import run_migrations
-from ducta_ai.server.db.stores.user_store import DatabaseUserStore, UserAdminError
+from ducta_server.server.auth.service import get_auth_service
+from ducta_server.server.config import get_settings
+from ducta_server.server.db import engine as db_engine
+from ducta_server.server.db import session as db_session
+from ducta_server.server.db.migrate import run_migrations
+from ducta_server.server.db.stores.user_store import DatabaseUserStore, UserAdminError
 
 PASSWORD = "a-long-enough-password"
 
@@ -26,7 +26,7 @@ def store(tmp_path, monkeypatch):
     get_settings.cache_clear()
     for module, name in ((db_engine, "_engine"), (db_session, "_session_factory")):
         monkeypatch.setattr(module, name, None, raising=False)
-    monkeypatch.setattr("ducta_ai.server.db.migrate._migrations_run", False, raising=False)
+    monkeypatch.setattr("ducta_server.server.db.migrate._migrations_run", False, raising=False)
     engine = db_engine.get_engine()
     asyncio.run(run_migrations(engine))
     yield DatabaseUserStore(auth_service=get_auth_service())
@@ -109,7 +109,7 @@ def fresh_db_state(monkeypatch):
     """No engine, session factory or migration flag left by an earlier test."""
     monkeypatch.setattr(db_engine, "_engine", None, raising=False)
     monkeypatch.setattr(db_session, "_session_factory", None, raising=False)
-    monkeypatch.setattr("ducta_ai.server.db.migrate._migrations_run", False, raising=False)
+    monkeypatch.setattr("ducta_server.server.db.migrate._migrations_run", False, raising=False)
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -118,7 +118,7 @@ def fresh_db_state(monkeypatch):
 @pytest.mark.usefixtures("fresh_db_state")
 class TestCommand:
     def test_the_whole_cycle_through_the_command(self, tmp_path, monkeypatch, capsys):
-        from ducta_ai.server.cli import main
+        from ducta_server.server.cli import main
 
         monkeypatch.delenv("DATABASE_URL", raising=False)
         monkeypatch.setenv("PW", PASSWORD)
@@ -141,7 +141,7 @@ class TestCommand:
     def test_without_a_terminal_the_password_comes_from_the_environment(
         self, tmp_path, monkeypatch
     ):
-        from ducta_ai.server.cli import main
+        from ducta_server.server.cli import main
 
         monkeypatch.delenv("DATABASE_URL", raising=False)
         monkeypatch.setattr("sys.stdin.isatty", lambda: False, raising=False)
@@ -149,6 +149,6 @@ class TestCommand:
             main(["user", "--db", str(tmp_path / "c.db"), "add", "dana"])
 
     def test_starting_the_server_is_unchanged(self):
-        from ducta_ai.server.cli import build_parser
+        from ducta_server.server.cli import build_parser
 
         assert build_parser().parse_args(["--port", "9000", "--no-browser"]).port == 9000

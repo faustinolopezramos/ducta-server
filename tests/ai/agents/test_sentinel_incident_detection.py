@@ -1,6 +1,6 @@
 """Sentinel opens incidents for slow, late and stale runs, and archives old ones.
 
-Regressions for the 2026-11-12 review of ducta_ai.ai (Sentinel, child runs).
+Regressions for the 2026-11-12 review of ducta_server.ai (Sentinel, child runs).
 
 Each test failed on the code before the fix (see the review's reproduction scripts).
 """
@@ -16,9 +16,9 @@ from typing import Any, Dict
 import ducta
 import pytest
 
-from ducta_ai.ai.agents.sentinel.engine import Sentinel
-from ducta_ai.ai.agents.sentinel.incidents import Incident, Incidents
-from ducta_ai.ai.agents.sentinel.triage import RunEvent, event_from_certificate
+from ducta_server.ai.agents.sentinel.engine import Sentinel
+from ducta_server.ai.agents.sentinel.incidents import Incident, Incidents
+from ducta_server.ai.agents.sentinel.triage import RunEvent, event_from_certificate
 from tests.ai.agents.sentinel_support import certs  # noqa: F401 — pytest fixtures, used by name
 
 SALES = (
@@ -96,14 +96,14 @@ def test_a_late_pipeline_opens_an_sla_incident(sales, certs):
 def test_stale_nodes_open_a_stale_incident(sales, certs, monkeypatch):
     (sales / "ducta.yaml").write_text((sales / "ducta.yaml").read_text() + "  rerun_stale: true\n")
     monkeypatch.setattr(
-        "ducta_ai.projects.store.staleness.node_freshness",
+        "ducta_server.projects.store.staleness.node_freshness",
         lambda store, latest: {
             "land_orders": SimpleNamespace(
                 state="stale", pipeline="bronze.sales", node="land_orders"
             )
         },
     )
-    monkeypatch.setattr("ducta_ai.trust.certificates.latest_successful", lambda root, env: {})
+    monkeypatch.setattr("ducta_server.trust.certificates.latest_successful", lambda root, env: {})
     Sentinel(sales, NoRuns(), notify=False).run_once(["dev"])
     (incident,) = Incidents(sales).list()
     assert incident.kind == "stale"

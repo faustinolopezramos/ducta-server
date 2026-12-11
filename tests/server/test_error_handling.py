@@ -18,12 +18,12 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, field_validator
 
-from ducta_ai.projects.store.errors import PipelineNotFoundError
-from ducta_ai.server.core.git_sync import GitSyncError
-from ducta_ai.server.exceptions import http_error_on
-from ducta_ai.server.middleware import register_middleware
-from ducta_ai.server.repositories.project_repository import ProjectRepository
-from ducta_ai.server.utils.validators import validate_environment_name, validate_project_name
+from ducta_server.projects.store.errors import PipelineNotFoundError
+from ducta_server.server.core.git_sync import GitSyncError
+from ducta_server.server.exceptions import http_error_on
+from ducta_server.server.middleware import register_middleware
+from ducta_server.server.repositories.project_repository import ProjectRepository
+from ducta_server.server.utils.validators import validate_environment_name, validate_project_name
 
 
 class _Body(BaseModel):

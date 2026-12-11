@@ -17,9 +17,9 @@ from fastapi.testclient import TestClient  # noqa: E402
 from loguru import logger  # noqa: E402
 from starlette.websockets import WebSocketDisconnect  # noqa: E402
 
-from ducta_ai.server.config import Settings  # noqa: E402
-from ducta_ai.server.middleware import register_middleware  # noqa: E402
-from ducta_ai.server.middleware.origin import (  # noqa: E402
+from ducta_server.server.config import Settings  # noqa: E402
+from ducta_server.server.middleware import register_middleware  # noqa: E402
+from ducta_server.server.middleware.origin import (  # noqa: E402
     allowed_host_patterns,
     host_name,
     is_allowed_host,
@@ -31,8 +31,8 @@ EVIL_ORIGIN = "https://evil.example"
 def _settings(monkeypatch, **overrides) -> Settings:
     overrides.setdefault("allowed_hosts", [])
     settings = Settings(**overrides)
-    monkeypatch.setattr("ducta_ai.server.config.get_settings", lambda: settings)
-    monkeypatch.setattr("ducta_ai.server.middleware.get_settings", lambda: settings)
+    monkeypatch.setattr("ducta_server.server.config.get_settings", lambda: settings)
+    monkeypatch.setattr("ducta_server.server.middleware.get_settings", lambda: settings)
     return settings
 
 
@@ -192,7 +192,7 @@ class TestCrossSiteStateChange:
     def test_the_real_git_pull_route_is_guarded(self, monkeypatch):
         """The route proven exploitable in the review: refused before it runs."""
         _settings(monkeypatch)
-        from ducta_ai.server.main import app
+        from ducta_server.server.main import app
 
         response = TestClient(app).post(
             "/api/git/pull",
@@ -216,20 +216,20 @@ class TestStartupWarnings:
         logger.disable("ducta")
 
     def test_hosts_unchecked_warns_on_wildcard_bind(self, messages):
-        from ducta_ai.server.main import warn_if_hosts_unchecked
+        from ducta_server.server.main import warn_if_hosts_unchecked
 
         assert warn_if_hosts_unchecked(Settings(host="0.0.0.0", allowed_hosts=[]))
         assert any("ALLOWED_HOSTS" in m for m in messages)
 
     def test_hosts_checked_does_not_warn(self, messages):
-        from ducta_ai.server.main import warn_if_hosts_unchecked
+        from ducta_server.server.main import warn_if_hosts_unchecked
 
         assert not warn_if_hosts_unchecked(Settings(host="127.0.0.1", allowed_hosts=[]))
         assert not warn_if_hosts_unchecked(Settings(host="0.0.0.0", allowed_hosts=["ducta.lan"]))
         assert messages == []
 
     def test_in_process_runs_note_only_with_accounts(self, messages, monkeypatch):
-        from ducta_ai.server.main import warn_about_in_process_runs
+        from ducta_server.server.main import warn_about_in_process_runs
 
         assert not warn_about_in_process_runs(Settings(auth_enabled=False))
         assert messages == []
@@ -239,8 +239,8 @@ class TestStartupWarnings:
         assert any("JWT_SECRET_KEY" in m and "developer" in m for m in messages)
 
     def test_runs_in_their_own_process_get_a_different_note(self, messages, monkeypatch):
-        from ducta_ai.server.execution import child_runner
-        from ducta_ai.server.main import warn_about_in_process_runs
+        from ducta_server.server.execution import child_runner
+        from ducta_server.server.main import warn_about_in_process_runs
 
         monkeypatch.setattr(child_runner, "protect_server_process", lambda: False)
         settings = Settings(auth_enabled=False)  # auto: process once accounts are on
@@ -251,11 +251,11 @@ class TestStartupWarnings:
 
 
 class TestContentSecurityPolicy:
-    """One strict policy everywhere: the packaged UI served by `ducta-ai ui` got `default-src *`."""
+    """One strict policy everywhere: the packaged UI served by `ducta-server ui` got `default-src *`."""
 
     @pytest.mark.parametrize("production", [False, True])
     def test_no_wildcard_and_no_eval(self, production):
-        from ducta_ai.server.middleware import content_security_policy
+        from ducta_server.server.middleware import content_security_policy
 
         csp = content_security_policy(production)
         assert "default-src 'self'" in csp
@@ -265,7 +265,7 @@ class TestContentSecurityPolicy:
         assert "'unsafe-inline'" not in csp.split("script-src", 1)[1].split(";", 1)[0]
 
     def test_only_framing_differs(self):
-        from ducta_ai.server.middleware import content_security_policy
+        from ducta_server.server.middleware import content_security_policy
 
         assert content_security_policy(True).endswith("frame-ancestors 'none'")
         assert content_security_policy(False).endswith("frame-ancestors 'self'")

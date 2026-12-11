@@ -1,12 +1,12 @@
 # The web UI and the API server
 
-A separate package from the CLI, at the same version: `pip install ducta-ai`
+A separate package from the CLI, at the same version: `pip install ducta-server`
 (it installs `ducta` too). `check_env.py` reports it as `server`.
 
 ```bash
-ducta-ai server start --source /path/to/project    # web app + API, opens the browser
-ducta-ai ui --source /path/to/project        # the same, when `ducta` is installed too
-ducta-ai server start --port 8000 --no-browser
+ducta-server server start --source /path/to/project    # web app + API, opens the browser
+ducta-server ui --source /path/to/project        # the same, when `ducta` is installed too
+ducta-server server start --port 8000 --no-browser
 ```
 
 Options for all three: `--port` (8000), `--host` (127.0.0.1), `--source PATH_OR_GIT_URL`,
@@ -79,7 +79,7 @@ Returns `202` with an execution id; poll `GET /api/executions/{id}`;
 
 | Symptom | Fix |
 |---|---|
-| `ducta-ai ui` says the web UI is installed separately (exit 5) | `pip install ducta-ai` |
+| `ducta-server ui` says the web UI is installed separately (exit 5) | `pip install ducta-server` |
 | port already in use | `--port 8010`, or stop the other process |
 | the UI shows no project | start with `--source /path/to/project`, or select the workspace in the app |
 | a save is refused with problems | the edit would make some environment invalid: fix what it lists |

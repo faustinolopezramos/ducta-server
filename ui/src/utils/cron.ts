@@ -1,6 +1,6 @@
 /**
  * Client-side mirror of the cron validation/matching rules in
- * `ducta_ai.server.execution.scheduler` (validate_cron / is_cron_due / compute_next_run).
+ * `ducta_server.server.execution.scheduler` (validate_cron / is_cron_due / compute_next_run).
  * Kept here so the create/edit schedule form can reject an invalid cron and
  * preview its next run inline, without a round trip to the API.
  *

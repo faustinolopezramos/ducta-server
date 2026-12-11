@@ -9,9 +9,9 @@
 | **Purpose** | Visual workspace: build pipelines, edit config/code, run and observe executions |
 | **Layer** | Interface (web front-end) |
 | **Stack** | React 18 · TypeScript 5 · Vite 6 · React Router 7 · TanStack Query · Zustand · Zod |
-| **Depends on** | [`ducta_ai.server`](../docs/server.md) over REST + WebSocket |
-| **Used by** | End users (browser); built to `../src/ducta_ai/server/ui_dist/` and served by the API (shipped in the `ducta-ai` wheel) |
-| **Key entry points** | `main.tsx` / `App.tsx`, `npm run dev`, `npm run build`, `ducta-ai server` |
+| **Depends on** | [`ducta_server.server`](../docs/server.md) over REST + WebSocket |
+| **Used by** | End users (browser); built to `../src/ducta_server/server/ui_dist/` and served by the API (shipped in the `ducta-server` wheel) |
+| **Key entry points** | `main.tsx` / `App.tsx`, `npm run dev`, `npm run build`, `ducta-server server` |
 
 ## Where it fits
 
@@ -96,7 +96,7 @@ npm run lint               # ESLint
 npm run spec:generate      # write the API's openapi.json (reference only)
 ```
 
-Served together with the backend: `ducta-ai server --port 8000` (or `ducta-ai ui`) serves the built UI alongside the API on one origin. `npm run build` must run first: the `ducta-ai` wheel packages what it wrote.
+Served together with the backend: `ducta-server server start --port 8000` (or `ducta-server ui`) serves the built UI alongside the API on one origin. `npm run build` must run first: the `ducta-server` wheel packages what it wrote.
 
 ---
 

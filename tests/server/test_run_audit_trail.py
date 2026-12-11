@@ -34,7 +34,11 @@ from tests.server.governance_support import (
 
 
 def test_allowed_sensitive_reads_are_noted_for_the_audit(project):
-    from ducta_ai.server.services.data_access import DATA_READS, check_can_read_rows, hidden_columns
+    from ducta_server.server.services.data_access import (
+        DATA_READS,
+        check_can_read_rows,
+        hidden_columns,
+    )
 
     reads: list = []
     token = DATA_READS.set(reads)
@@ -51,7 +55,7 @@ def test_allowed_sensitive_reads_are_noted_for_the_audit(project):
 
 
 def test_audit_entries_carry_the_data_reads(tmp_path):
-    from ducta_ai.server.utils.audit import write_audit_entry
+    from ducta_server.server.utils.audit import write_audit_entry
 
     log = tmp_path / "audit.log"
     write_audit_entry(
@@ -74,7 +78,7 @@ def test_certificates_say_who_started_the_run():
 
 
 def test_server_runs_mark_the_user_on_the_context():
-    from ducta_ai.server.execution.runner import RunSpec, mark_started_by
+    from ducta_server.server.execution.runner import RunSpec, mark_started_by
 
     ctx = SimpleNamespace()
     mark_started_by(
@@ -85,8 +89,8 @@ def test_server_runs_mark_the_user_on_the_context():
 
 @pytest.mark.parametrize("env", ["prod", "PROD"])
 def test_protected_run_output_stays_visible_and_is_audited(project, env):
-    from ducta_ai.server.routes.execution import note_protected_run_output
-    from ducta_ai.server.services.data_access import DATA_READS
+    from ducta_server.server.routes.execution import note_protected_run_output
+    from ducta_server.server.services.data_access import DATA_READS
 
     record = SimpleNamespace(id="e1", env=env, project_id=None)
     note_protected_run_output(record, root=project)  # auth off: nothing, no error

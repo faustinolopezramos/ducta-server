@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from ducta_ai.ai.errors import AIConfigError
-from ducta_ai.ai.kinds import KINDS, kind_of
+from ducta_server.ai.errors import AIConfigError
+from ducta_server.ai.kinds import KINDS, kind_of
 
 UI = Path(__file__).resolve().parents[2] / "ui" / "src" / "api" / "aiApi.ts"
 
@@ -32,7 +32,7 @@ def test_only_an_intent_draft_may_write_intent_files():
 
 def test_every_job_kind_runs_something():
     pytest.importorskip("fastapi")
-    from ducta_ai.server.routes import ai
+    from ducta_server.server.routes import ai
 
     kinds = set(typing.get_args(ai.JobRequest.model_fields["kind"].annotation))
     assert kinds == set(ai._DRAFT_JOBS) | set(ai._RESULT_JOBS)

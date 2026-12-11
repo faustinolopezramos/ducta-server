@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from ducta_ai.connect import connectors, explore
-from ducta_ai.connect.database import DatabaseConnector, DatabaseSpec, check_database
-from ducta_ai.connect.errors import ConnectError
-from ducta_ai.understand import discovery
+from ducta_server.connect import connectors, explore
+from ducta_server.connect.database import DatabaseConnector, DatabaseSpec, check_database
+from ducta_server.connect.errors import ConnectError
+from ducta_server.understand import discovery
 
 
 @pytest.fixture

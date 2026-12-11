@@ -15,8 +15,8 @@ import threading
 
 import pytest
 
-from ducta_ai.server.exceptions import ExecutionError
-from ducta_ai.server.execution.runner import _acquire_stdout_capture_lock, _stdout_capture_lock
+from ducta_server.server.exceptions import ExecutionError
+from ducta_server.server.execution.runner import _acquire_stdout_capture_lock, _stdout_capture_lock
 
 
 class TestAcquireStdoutCaptureLock:

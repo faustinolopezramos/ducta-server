@@ -16,8 +16,8 @@ from datetime import timedelta
 
 import pytest
 
-from ducta_ai.server.execution import cli_runs
-from ducta_ai.server.models.execution import (
+from ducta_server.server.execution import cli_runs
+from ducta_server.server.models.execution import (
     ExecutionStatus,
 )
 from tests.server.run_history_support import (
@@ -98,7 +98,9 @@ class TestCliRuns:
             return [r for r in cli if r.id not in known]
 
         monkeypatch.setattr(cli_runs, "workspace_cli_runs", fake)
-        monkeypatch.setattr("ducta_ai.server.execution.manager_reads._project_ids", lambda _w: None)
+        monkeypatch.setattr(
+            "ducta_server.server.execution.manager_reads._project_ids", lambda _w: None
+        )
 
         runs, total = mgr.list_executions_paginated(workspace=tmp_path)
 

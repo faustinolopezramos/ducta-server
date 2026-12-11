@@ -13,9 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai" / "agents"))
 from test_ai_routes import _client, _configure, _use, _wait, home  # noqa: E402,F401
 from test_architect import BLUEPRINT, GOLD, SALES, SILVER  # noqa: E402
 
-from ducta_ai.ai.agents.sentinel.engine import Sentinel  # noqa: E402
-from ducta_ai.ai.agents.sentinel.incidents import Incidents  # noqa: E402
-from ducta_ai.ai.agents.sentinel.triage import RunEvent  # noqa: E402
+from ducta_server.ai.agents.sentinel.engine import Sentinel  # noqa: E402
+from ducta_server.ai.agents.sentinel.incidents import Incidents  # noqa: E402
+from ducta_server.ai.agents.sentinel.triage import RunEvent  # noqa: E402
 
 POLICY = (
     "\nsentinel: {enabled: true, environments: [dev], retry_infra: {backoff_seconds: [3600]}}\n"
@@ -232,7 +232,7 @@ def test_a_retry_is_the_persons_run(home, proj, monkeypatch):
             calls.append(kwargs)
 
     monkeypatch.setattr(
-        "ducta_ai.server.execution.manager.get_execution_manager", lambda: Manager()
+        "ducta_server.server.execution.manager.get_execution_manager", lambda: Manager()
     )
     incident = _incident(proj)
     client = _client("operator")
@@ -250,7 +250,7 @@ def test_a_retry_is_the_persons_run(home, proj, monkeypatch):
 
 
 def test_a_persons_change_waits_for_the_engine(home, proj, monkeypatch):
-    from ducta_ai.ai.agents.sentinel import engine
+    from ducta_server.ai.agents.sentinel import engine
 
     incident = _incident(proj)
     monkeypatch.setattr(engine, "LOCK_WAIT", 0.3)

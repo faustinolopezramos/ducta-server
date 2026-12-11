@@ -13,9 +13,9 @@ import textwrap
 
 import pytest
 
-from ducta_ai.server.services.dataset_service import DatasetService, io_names, node_io
-from ducta_ai.server.services.node_service import NodeService
-from ducta_ai.server.services.project import ProjectService
+from ducta_server.server.services.dataset_service import DatasetService, io_names, node_io
+from ducta_server.server.services.node_service import NodeService
+from ducta_server.server.services.project import ProjectService
 
 
 def _write(path, body: str) -> None:
@@ -230,7 +230,7 @@ class TestStreamEndpoints:
         assert node_io({"inputs": [{"df": "silver.a"}]}, "input") == ["silver.a"]
 
     def test_a_stream_endpoints_path_carries_its_medallion_layer(self):
-        from ducta_ai.server.models.dataset import medallion_layer
+        from ducta_server.server.models.dataset import medallion_layer
 
         assert medallion_layer("bronze/fraud_events") == "bronze"
         assert medallion_layer("silver.education.student") == "silver"

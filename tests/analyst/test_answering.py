@@ -5,10 +5,10 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from ducta_ai.analyst import answering
-from ducta_ai.analyst.errors import Ambiguous, Forbidden, Unsupported
-from ducta_ai.analyst.plan import parse_plan
-from ducta_ai.understand.errors import TooSlow
+from ducta_server.analyst import answering
+from ducta_server.analyst.errors import Ambiguous, Forbidden, Unsupported
+from ducta_server.analyst.plan import parse_plan
+from ducta_server.understand.errors import TooSlow
 from tests.analyst.sales_support import CLIENTES, PRODUCTOS, TODAY, VENTAS
 
 NOVEMBER = (VENTAS.fecha >= "2026-11-01") & (VENTAS.fecha < "2026-12-01")
@@ -197,7 +197,7 @@ def test_personal_data_needs_its_permission(scope):
 
 
 def test_a_slow_query_is_stopped_and_the_process_survives(project, monkeypatch):
-    from ducta_ai.understand import reader
+    from ducta_server.understand import reader
 
     files = [reader.locate(project, "dev", "sources.ventas")]
     with reader.Reader(files, timeout=1) as rd:
@@ -207,7 +207,7 @@ def test_a_slow_query_is_stopped_and_the_process_survives(project, monkeypatch):
 
 
 def test_a_query_over_the_memory_limit_fails_cleanly(project, monkeypatch):
-    from ducta_ai.understand import reader
+    from ducta_server.understand import reader
 
     monkeypatch.setenv("DUCTA_UNDERSTAND_MEMORY_MB", "16")
     files = [reader.locate(project, "dev", "sources.ventas")]
@@ -247,7 +247,7 @@ def test_output_names_never_repeat(scope):
 
 
 def test_a_column_approved_as_personal_data_is_personal_at_once(project):
-    from ducta_ai.analyst import vocabulary
+    from ducta_server.analyst import vocabulary
     from tests.analyst.sales_support import OBJECTS, RELATIONSHIPS, _profile, approved
 
     objects = OBJECTS + [approved("column", "familia", {"dataset": "sources.productos", "column": "familia",

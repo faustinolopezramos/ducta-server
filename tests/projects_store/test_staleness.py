@@ -7,8 +7,8 @@ import inspect
 import sys
 from pathlib import Path
 
-from ducta_ai.projects.store.staleness import function_source_hash, node_freshness
-from ducta_ai.projects.store.store import V2ProjectStore
+from ducta_server.projects.store.staleness import function_source_hash, node_freshness
+from ducta_server.projects.store.store import V2ProjectStore
 
 SRC = """import functools
 

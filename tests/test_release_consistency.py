@@ -1,4 +1,4 @@
-"""One version for ducta_ai's two halves: the Python package and the web app it ships."""
+"""One version for ducta_server's two halves: the Python package and the web app it ships."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def test_the_package_and_the_web_app_have_one_version():
 
 
 def test_ducta_is_pinned_to_one_minor_release():
-    """ADR 0001, point 8: ducta_ai imports Ducta internals, which only a Ducta patch
+    """ADR 0001, point 8: ducta_server imports Ducta internals, which only a Ducta patch
     release promises to keep: ``~X.Y.Z`` (that minor version's patches), nothing wider."""
     pin = _poetry()["dependencies"]["ducta"]
     pin = pin["version"] if isinstance(pin, dict) else pin  # with extras: {version, extras}
@@ -31,7 +31,7 @@ def test_ducta_is_pinned_to_one_minor_release():
 
 def test_the_wheel_ships_the_web_app():
     include = _poetry()["include"]
-    assert any(i["path"] == "src/ducta_ai/server/ui_dist" for i in include)
+    assert any(i["path"] == "src/ducta_server/server/ui_dist" for i in include)
 
 
 def test_the_license_is_apache():
@@ -58,13 +58,13 @@ def test_every_third_party_module_the_code_imports_is_declared():
 
     declared = {name.lower() for name in _poetry()["dependencies"]}
     imported = set()
-    for path in (REPO / "src" / "ducta_ai").rglob("*.py"):
+    for path in (REPO / "src" / "ducta_server").rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Import):
                 imported |= {a.name.split(".")[0] for a in node.names}
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 imported.add(node.module.split(".")[0])
-    third_party = imported - set(sys.stdlib_module_names) - {"ducta_ai"}
+    third_party = imported - set(sys.stdlib_module_names) - {"ducta_server"}
     missing = sorted(
         m
         for m in third_party

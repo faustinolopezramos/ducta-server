@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from ducta_ai.server.execution.manager import ExecutionManager
+from ducta_server.server.execution.manager import ExecutionManager
 
 
 def test_a_relative_source_path_reaches_the_run_absolute(tmp_path, monkeypatch):

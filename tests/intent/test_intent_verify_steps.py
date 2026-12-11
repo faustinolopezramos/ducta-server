@@ -5,8 +5,8 @@ from __future__ import annotations
 import ducta
 import pytest
 
-from ducta_ai.intent.spec import parse_intent
-from ducta_ai.intent.verify import verify_plan, verify_steps
+from ducta_server.intent.spec import parse_intent
+from ducta_server.intent.verify import verify_plan, verify_steps
 
 pytest.importorskip("duckdb")
 

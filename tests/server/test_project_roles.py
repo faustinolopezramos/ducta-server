@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.dependencies import get_current_user, project_of_request
-from ducta_ai.server.models.auth import User
+from ducta_server.server.dependencies import get_current_user, project_of_request
+from ducta_server.server.models.auth import User
 
 
 @pytest.fixture
@@ -24,11 +24,11 @@ def workspace(tmp_path, monkeypatch):
 
 @pytest.fixture
 def app(tmp_path, monkeypatch):
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.db import engine as engine_module
-    from ducta_ai.server.db import migrate as migrate_module
-    from ducta_ai.server.db import session as session_module
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.db import engine as engine_module
+    from ducta_server.server.db import migrate as migrate_module
+    from ducta_server.server.db import session as session_module
+    from ducta_server.server.main import create_app
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'server.db'}")
     monkeypatch.setattr(engine_module, "_engine", None)
@@ -71,8 +71,8 @@ def test_the_project_of_a_request_is_read_from_its_path_query_or_file_path():
 
 
 def test_a_member_sees_and_works_on_their_project_only(app, workspace):
-    from ducta_ai.server.db.stores.member_store import MemberStore
-    from ducta_ai.server.db.stores.user_store import get_db_user_store
+    from ducta_server.server.db.stores.member_store import MemberStore
+    from ducta_server.server.db.stores.user_store import get_db_user_store
 
     src = {"source": str(workspace)}
     admin = User(id="admin", username="admin", email="ad@x", roles=["admin"])

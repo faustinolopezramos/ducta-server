@@ -1,4 +1,4 @@
-"""``ducta-ai architect`` and ``ducta-ai sentinel`` from the terminal: the
+"""``ducta-server architect`` and ``ducta-server sentinel`` from the terminal: the
 commands that need no model answer in JSON, for scripts and assistants."""
 
 from __future__ import annotations
@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from ducta_ai.cli.commands.ai_cmds import AICommands
-from ducta_ai.cli.parser import build_parser
+from ducta_server.cli.commands.ai_cmds import AICommands
+from ducta_server.cli.parser import build_parser
 
 sys.path.insert(0, str(Path(__file__).parent))
 from test_architect import BLUEPRINT, SALES  # noqa: E402
@@ -60,9 +60,9 @@ def test_sentinel_status_and_incidents(sales, capsys):
 
 
 def test_sentinel_watch_once_runs_due_reruns(sales, capsys, monkeypatch):
-    from ducta_ai.ai.agents.sentinel.engine import Sentinel
-    from ducta_ai.ai.agents.sentinel.incidents import Incidents
-    from ducta_ai.ai.agents.sentinel.triage import RunEvent
+    from ducta_server.ai.agents.sentinel.engine import Sentinel
+    from ducta_server.ai.agents.sentinel.incidents import Incidents
+    from ducta_server.ai.agents.sentinel.triage import RunEvent
 
     class Recorder:
         calls: list = []
@@ -83,19 +83,19 @@ def test_sentinel_watch_once_runs_due_reruns(sales, capsys, monkeypatch):
         )
     )
     monkeypatch.setattr(
-        "ducta_ai.ai.agents.sentinel.actions.CliExecutor", lambda *a, **k: Recorder()
+        "ducta_server.ai.agents.sentinel.actions.CliExecutor", lambda *a, **k: Recorder()
     )
-    monkeypatch.setattr("ducta_ai.trust.certificates.certificates", lambda root, env: iter([]))
+    monkeypatch.setattr("ducta_server.trust.certificates.certificates", lambda root, env: iter([]))
     assert _run("sentinel", "watch", "--once", "--env", "dev", "--output-format", "json") == 0
     assert Recorder.calls == ["bronze.sales"]
     assert [i.status for i in Incidents(sales).list()] == ["resolved"]
 
 
 def test_sentinel_pause_resume_and_close(sales):
-    from ducta_ai.ai.agents.sentinel import policy as gate
-    from ducta_ai.ai.agents.sentinel.engine import Sentinel
-    from ducta_ai.ai.agents.sentinel.incidents import Incidents
-    from ducta_ai.ai.agents.sentinel.triage import RunEvent
+    from ducta_server.ai.agents.sentinel import policy as gate
+    from ducta_server.ai.agents.sentinel.engine import Sentinel
+    from ducta_server.ai.agents.sentinel.incidents import Incidents
+    from ducta_server.ai.agents.sentinel.triage import RunEvent
 
     assert _run("sentinel", "pause", "--reason", "upgrade") == 0 and gate.is_paused(sales)
     assert _run("sentinel", "resume") == 0 and not gate.is_paused(sales)

@@ -23,10 +23,10 @@ from datetime import datetime, timezone
 
 import pytest
 
-from ducta_ai.server.exceptions import ExecutionNotFoundError
-from ducta_ai.server.execution.file_log_store import FileLogStore
-from ducta_ai.server.execution.manager import ExecutionManager
-from ducta_ai.server.models.execution import ExecutionResponse, ExecutionStatus, LogEntry
+from ducta_server.server.exceptions import ExecutionNotFoundError
+from ducta_server.server.execution.file_log_store import FileLogStore
+from ducta_server.server.execution.manager import ExecutionManager
+from ducta_server.server.models.execution import ExecutionResponse, ExecutionStatus, LogEntry
 
 
 def _record(execution_id: str = "run-1", **overrides) -> ExecutionResponse:

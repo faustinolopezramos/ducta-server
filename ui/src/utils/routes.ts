@@ -124,7 +124,7 @@ export function projectIdFromPath(pathname: string): string | null {
 
 /**
  * The remembered project (the last one opened, kept in the browser) if this
- * server still has it. The memory outlives the server: `ducta-ai ui` started in
+ * server still has it. The memory outlives the server: `ducta-server ui` started in
  * another workspace kept offering the old project and the rail asked for its
  * pipelines (404 "Project 'streaming' not found").
  *

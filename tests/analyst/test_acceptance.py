@@ -51,7 +51,7 @@ class Model:
     sent: list = []
 
     def complete(self, system, messages):
-        from ducta_ai.ai.providers import Completion
+        from ducta_server.ai.providers import Completion
 
         Model.sent.append(messages[0].content)
         answer = Model.script.pop(0)
@@ -70,8 +70,8 @@ def _expected(month_start: str, month_end: str) -> list:
 
 
 def test_ask_the_five_best_selling_products_this_month(app, project, monkeypatch):
-    from ducta_ai.server.routes import analyst
-    from ducta_ai.understand import suggest
+    from ducta_server.server.routes import analyst
+    from ducta_server.understand import suggest
 
     monkeypatch.setattr(analyst, "_today", lambda: TODAY)
     monkeypatch.setattr(suggest, "provider_for", lambda root: (Model(), "fake"))
@@ -210,8 +210,8 @@ def test_who_may_ask(app, project, monkeypatch):
 
 
 def test_a_failure_is_audited_and_answered_never_a_bare_500(app, project, monkeypatch):
-    from ducta_ai.analyst import agents
-    from ducta_ai.understand import suggest
+    from ducta_server.analyst import agents
+    from ducta_server.understand import suggest
 
     def boom(self, question, context):
         raise RuntimeError("Conversion Error: something DuckDB did not expect")

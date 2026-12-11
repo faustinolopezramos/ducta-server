@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from ducta_ai.connect.database import DatabaseConnector, DatabaseSpec, check_database
-from ducta_ai.connect.errors import ConnectionFailed
+from ducta_server.connect.database import DatabaseConnector, DatabaseSpec, check_database
+from ducta_server.connect.errors import ConnectionFailed
 
 pytestmark = [
     pytest.mark.postgres,
@@ -45,8 +45,8 @@ def test_tables_are_imported_into_a_project(connector, tmp_path):
     import pyarrow.parquet as pq
     from ducta.console.cli import UnifiedCLI
 
-    from ducta_ai.connect import importer
-    from ducta_ai.data.dataset_preview import dataset_location, preview
+    from ducta_server.connect import importer
+    from ducta_server.data.dataset_preview import dataset_location, preview
 
     root = tmp_path / "proj"
     assert UnifiedCLI().run(["init", "project", "--name", "proj", "--path", str(root)]) == 0

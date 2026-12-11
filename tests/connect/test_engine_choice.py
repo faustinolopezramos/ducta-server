@@ -12,8 +12,8 @@ import pandas as pd
 import pytest
 import yaml
 
-from ducta_ai.connect import engine_choice
-from ducta_ai.connect.errors import ConnectError
+from ducta_server.connect import engine_choice
+from ducta_server.connect.errors import ConnectError
 
 
 def _project(root: Path, rows: int = 50) -> Path:

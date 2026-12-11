@@ -17,8 +17,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from ducta_ai.projects.store.errors import NodeNotFoundError, PipelineNotFoundError
-from ducta_ai.server.services.node_schema_service import NodeSchemaService
+from ducta_server.projects.store.errors import NodeNotFoundError, PipelineNotFoundError
+from ducta_server.server.services.node_schema_service import NodeSchemaService
 
 PIPELINES = {
     "silver.clean": {"nodes": ["silver.clean_student", "silver.clean_education"]},
@@ -176,7 +176,7 @@ class TestRoute:
     PATH = "/projects/{project_id}/pipelines/{pipeline_name}/nodes/schema"
 
     def _route(self):
-        from ducta_ai.server.routes.projects import router
+        from ducta_server.server.routes.projects import router
 
         return next(r for r in router.routes if getattr(r, "path", None) == self.PATH)
 
@@ -189,13 +189,13 @@ class TestRoute:
         assert "node.read" in perms
 
     def test_serves_all_nodes_without_being_shadowed_by_the_per_node_route(self, tmp_path):
-        from ducta_ai.server.dependencies import (
+        from ducta_server.server.dependencies import (
             get_current_user,
             get_execution_manager,
             get_node_service,
         )
-        from ducta_ai.server.models.auth import User
-        from ducta_ai.server.routes import projects
+        from ducta_server.server.models.auth import User
+        from ducta_server.server.routes import projects
 
         app = FastAPI()
         app.include_router(projects.router, prefix="/api")
@@ -268,7 +268,7 @@ class TestNodeDurationIsTheNodes:
         )
 
     def test_reads_the_nodes_own_time_from_the_runs_certificate(self, tmp_path, monkeypatch):
-        import ducta_ai.trust.certificates as rc
+        import ducta_server.trust.certificates as rc
 
         monkeypatch.setattr(
             rc,
@@ -299,7 +299,7 @@ class TestLastRunIncludesPipelineRuns:
     canvas showed that run's state."""
 
     def _service(self, tmp_path, monkeypatch, runs, certs):
-        import ducta_ai.trust.certificates as rc
+        import ducta_server.trust.certificates as rc
 
         monkeypatch.setattr(
             rc, "load_run_certificate", lambda project_dir, run_id, env=None: certs.get(run_id)
@@ -386,7 +386,7 @@ class TestLastRunIncludesPipelineRuns:
         assert nodes["silver.clean_education"].last_execution_status is None
 
     def test_a_cli_run_counts_through_the_environments_certificates(self, tmp_path, monkeypatch):
-        import ducta_ai.trust.certificates as rc
+        import ducta_server.trust.certificates as rc
 
         cli_cert = {
             "pipeline": "silver.clean",
@@ -421,7 +421,7 @@ class TestResolvedPaths:
     """The panel showed `${output_path}/${environment}/silver/…`, the template."""
 
     def test_fills_in_the_environment_and_output_path(self, tmp_path, monkeypatch):
-        import ducta_ai.server.workspace.manager as wm
+        import ducta_server.server.workspace.manager as wm
 
         class Projects(_Projects):
             def project_dir(self, project_id):

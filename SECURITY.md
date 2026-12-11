@@ -30,6 +30,18 @@ no backports to earlier versions.
 | 0.3.x | ❌ — upgrade to 0.4 (0.3.1 has the security fixes of its time; 0.3.0's API server lets any signed-in account (a `viewer`) run code in the server process through `POST /api/projects/{id}/quality/failing-rows`, and so sign itself an admin token). |
 | ≤ 0.2.x | ❌ — upgrade: the same flaw as 0.3.0. |
 
+## Known limitations in this alpha
+
+Not fixed yet. Until they are:
+
+- **Per-project roles are not an isolation boundary.** Run one server per team.
+- **Do not enable single sign-on.**
+- **Treat the `developer` role, and the right to create connections, as administrator
+  access.**
+- **A "certified" label is informative**: it does not prove that the data shown is the
+  data that was certified.
+- **Column masking can be bypassed** in the preview of declarative steps.
+
 ## Threat model
 
 It matters which of these you are running, because they have very different
@@ -42,7 +54,7 @@ nodes point at Python functions and business rules are evaluated expressions.
 Ducta does not sandbox any of that, and is not trying to. **Treat a Ducta project directory with exactly the trust you
 would give a repository of Python scripts** — because that is what it is.
 
-**The API server** (part of the `ducta-ai` package: `ducta-ai server start`, `ducta-ai ui`, the web app)
+**The API server** (part of the `ducta-server` package: `ducta-server server start`, `ducta-server ui`, the web app)
 *is* a security boundary, and is the part this policy is really about. It can
 read and write files in the workspace, execute pipelines, run git operations,
 and — when explicitly enabled — hand out a shell.
@@ -56,7 +68,7 @@ and — when explicitly enabled — hand out a shell.
   expression validator (`ducta.check.checks.business`).
 - Running code in the server process through a request. What the server
   evaluates itself from a request (SQL rules on sampled rows,
-  `ducta_ai.server.services.sql_rules`) is interpreted against a short list of
+  `ducta_server.server.services.sql_rules`) is interpreted against a short list of
   operations, never turned into code.
 - A role seeing what its permissions withhold: rows of a protected environment
   without `data.read.protected` (through any route: preview, the file API, git),
@@ -92,7 +104,7 @@ and — when explicitly enabled — hand out a shell.
 ## Production checklist
 
 The API is **local-first by default**: it binds to `127.0.0.1` and ships with
-authentication off, so that `ducta-ai server start` works on a laptop with no
+authentication off, so that `ducta-server server start` works on a laptop with no
 setup. Every item below is what you must change before it is reachable by
 anyone else. `environment=production` enforces the first three at startup and
 refuses to boot otherwise.
@@ -107,7 +119,7 @@ refuses to boot otherwise.
 - [ ] **`DUCTA_SECRETS_KEY`** set to a Fernet key
       (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`)
       and passed like `JWT_SECRET_KEY`: it encrypts the passwords of connected
-      databases. Rotate it with `DUCTA_SECRETS_KEY=<new>,<old> ducta-ai server
+      databases. Rotate it with `DUCTA_SECRETS_KEY=<new>,<old> ducta-server server
       rotate-secrets`, then keep only `<new>`.
 - [ ] **`DUCTA_CONNECT_PRIVATE_NETWORKS=deny`** unless people must connect
       databases on the server's own network: otherwise a source's connection
@@ -154,9 +166,9 @@ refuses to boot otherwise.
       multiplies by `WORKERS`.
 - [ ] **Accounts beyond `admin`.** The server starts with the one administrator
       (`DUCTA_ADMIN_PASSWORD`). Give everyone else the narrowest role with
-      `ducta-ai server user add <name> --role developer|operator|viewer` (a
+      `ducta-server server user add <name> --role developer|operator|viewer` (a
       developer can edit and run but not run in `prod`; an operator runs in `prod`
-      but edits nothing; a viewer only reads), and `ducta-ai server user disable <name>`
+      but edits nothing; a viewer only reads), and `ducta-server server user disable <name>`
       when they leave. Passwords are asked for or read from `--password-env`,
       never taken as an argument.
 - [ ] **`LOGIN_MAX_ATTEMPTS`** (default 5) wrong passwords for one user from one

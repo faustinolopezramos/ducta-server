@@ -1,35 +1,35 @@
-# `ducta-ai`: drafting pipelines with a model
+# `ducta-server`: drafting pipelines with a model
 
 Ducta can draft a new pipeline, or a fix for one, with a local model (Ollama, LM
 Studio, vLLM…) or a remote one (Anthropic, OpenAI, any OpenAI-compatible endpoint).
 A draft is validated, shown as a diff, and written only when accepted; nothing is run
-or committed. Needs `pip install ducta-ai`.
+or committed. Needs `pip install ducta-server`.
 
 ## Set up the model (per machine: `~/.ducta/ai.toml`)
 
 ```bash
-ducta-ai setup --provider ollama --model qwen2.5-coder:14b      # local
-ducta-ai setup --provider anthropic                             # claude-opus-5-5 by default
-ducta-ai setup --provider openai_compatible --base-url http://gpu:8000/v1 --model my-model
-ducta-ai login            # stores an API key in the system keychain (hidden prompt)
-ducta-ai doctor           # shows provider, endpoint, key source (masked), and lists models
+ducta-server setup --provider ollama --model qwen2.5-coder:14b      # local
+ducta-server setup --provider anthropic                             # claude-opus-5-5 by default
+ducta-server setup --provider openai_compatible --base-url http://gpu:8000/v1 --model my-model
+ducta-server login            # stores an API key in the system keychain (hidden prompt)
+ducta-server doctor           # shows provider, endpoint, key source (masked), and lists models
 ```
 
 Running `setup` again changes only what is passed. Keys come from the provider's
 variable (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `--api-key-env NAME`) or the
 keychain. A key only goes to its own endpoint: with `--base-url` pointing elsewhere,
-the provider's variable is not used — set `--api-key-env NAME` or `ducta-ai login`. `ducta-ai login`
+the provider's variable is not used — set `--api-key-env NAME` or `ducta-server login`. `ducta-server login`
 needs a terminal: ask the user to run it, and never ask for the key in the chat.
 
 Local models: use a code model of ~7B+ (`qwen2.5-coder:7b`/`:14b`); 3B models rarely
 produce a valid draft. For Ollama, raise `context_tokens` in `ai.toml` if the request
 "fills the context window".
 
-`ducta-ai eval` measures the configured model on Ducta's own template (fixed
+`ducta-server eval` measures the configured model on Ducta's own template (fixed
 cases: intents, fixes, an extension, a revision, a blueprint, a review, an
 explanation, and stream and quality-file configurations) and reports pass rate, attempts, tokens and time; nothing of the
 user's is read. `--repeat N` runs each case N times and names the *flaky* ones.
-Reports are kept in `~/.ducta/ai/evals/`: `ducta-ai eval --list` and
+Reports are kept in `~/.ducta/ai/evals/`: `ducta-server eval --list` and
 `--compare A [B]` read them without a model. With a remote model it sends the
 template there and asks first — do not pass `--yes` without the user's OK.
 
@@ -40,20 +40,20 @@ suggest removing it to get a draft.
 ## Draft, review, apply
 
 ```bash
-ducta-ai new "paid amount per store; cancelled orders do not count"   # drafts an INTENT, no code
-ducta-ai compile store_totals -e dev                     # after applying it and checking its examples
-ducta-ai fix silver.clean                             # its validation problems
-ducta-ai fix silver.clean --error-file failure.log    # a failed run's traceback
-ducta-ai fix silver.clean --note "amounts come in cents"
-ducta-ai extend silver.clean "one row per customer, latest order wins"   # new nodes; existing ones untouched
-ducta-ai revise DRAFT_ID --note "group by store too"  # ask for changes
-ducta-ai drafts                                       # every draft, newest first
-ducta-ai apply DRAFT_ID                               # review, confirm, write
-ducta-ai quality etl transform --env dev              # a node's checks, proven on its data
-ducta-ai document                                     # missing descriptions and metadata.pii
-ducta-ai explain --error-file failure.log             # why a run failed; changes nothing
-ducta-ai review etl load [--no-ai] [--fail-on high]   # a node's code and settings reviewed
-ducta-ai review etl [--no-ai]                         # the whole pipeline, plus ideas for new nodes
+ducta-server new "paid amount per store; cancelled orders do not count"   # drafts an INTENT, no code
+ducta-server compile store_totals -e dev                     # after applying it and checking its examples
+ducta-server fix silver.clean                             # its validation problems
+ducta-server fix silver.clean --error-file failure.log    # a failed run's traceback
+ducta-server fix silver.clean --note "amounts come in cents"
+ducta-server extend silver.clean "one row per customer, latest order wins"   # new nodes; existing ones untouched
+ducta-server revise DRAFT_ID --note "group by store too"  # ask for changes
+ducta-server drafts                                       # every draft, newest first
+ducta-server apply DRAFT_ID                               # review, confirm, write
+ducta-server quality etl transform --env dev              # a node's checks, proven on its data
+ducta-server document                                     # missing descriptions and metadata.pii
+ducta-server explain --error-file failure.log             # why a run failed; changes nothing
+ducta-server review etl load [--no-ai] [--fail-on high]   # a node's code and settings reviewed
+ducta-server review etl [--no-ai]                         # the whole pipeline, plus ideas for new nodes
 ```
 
 `quality` sends column statistics only (never rows), and Ducta runs the proposed checks
@@ -73,7 +73,7 @@ is told that pipeline type's format.
 Drafts are kept in `.ducta/ai/drafts/`. `ai new` drafts an intent (kind `intent_spec`):
 the intent file and, for a new output, its catalog entry (description; format from the
 defaults) — never code. Its examples were proposed by the model: have the user check
-every row before `ducta-ai compile`, since the code is proved against them. An older `new`
+every row before `ducta-server compile`, since the code is proved against them. An older `new`
 draft (pipeline + code) only adds (one pipeline file, new modules, new catalog entries); a `fix` may rewrite that pipeline's file, the modules
 its nodes run (stream transforms' modules included) and the catalog entries of the datasets
 the pipeline writes — never an entry it only reads; an `extend` only adds to them — Ducta refuses (also at `apply`, even
@@ -106,13 +106,13 @@ and on a failed run), **Explain with AI** (on a failed run), **Propose with AI**
 
 | Symptom | Fix |
 |---|---|
-| "No AI provider is configured" | `ducta-ai setup --provider …` |
-| "needs an API key" | set the provider's variable, or `ducta-ai login` |
+| "No AI provider is configured" | `ducta-server setup --provider …` |
+| "needs an API key" | set the provider's variable, or `ducta-server login` |
 | "Cannot reach … Is the local server running" | start it (`ollama serve`) or fix `--base-url` |
-| "does not serve model" | `ducta-ai doctor` lists the models; `ollama pull NAME` |
+| "does not serve model" | `ducta-server doctor` lists the models; `ollama pull NAME` |
 | "fills Ollama's context window" / "does not fit the model's context window" | raise `context_tokens` in `~/.ducta/ai.toml` |
 | "cut off by its output limit" (a review or explanation) | raise `max_output_tokens` in `~/.ducta/ai.toml` (e.g. `16384`) |
-| draft "still invalid after N attempts" | a bigger model, a more precise request, or `ducta-ai revise` |
-| "The project does not validate now" | fix the project first (`ducta-ai fix PIPELINE` can help) |
+| draft "still invalid after N attempts" | a bigger model, a more precise request, or `ducta-server revise` |
+| "The project does not validate now" | fix the project first (`ducta-server fix PIPELINE` can help) |
 | "This project turns Ducta AI off" / "allows only a local model" | the project's `ai:` block in `ducta.yaml` decides; use a local model, or ask its owner |
 | "is limiting requests (HTTP 429)" | Ducta already retried; wait a minute or use a plan/model with higher limits |

@@ -1,14 +1,14 @@
-"""`ducta_ai.server` must advertise its surface without importing it.
+"""`ducta_server.server` must advertise its surface without importing it.
 
 The package used to re-export ~90 names eagerly, so importing *anything* under
-`ducta_ai.server` executed `__init__` and dragged the whole package in behind it:
+`ducta_server.server` executed `__init__` and dragged the whole package in behind it:
 auth (and therefore PyJWT), the database layer, the execution engine, every
 route module, and the FastAPI app factory.
 
-The visible symptom was that `from ducta_ai.server.config import Settings` — a module
+The visible symptom was that `from ducta_server.server.config import Settings` — a module
 whose only dependency is pydantic-settings — died with `ModuleNotFoundError: No
 module named 'jwt'`. The subtler one was that it defeated the laziness
-`ducta_ai.server.main` goes out of its way to implement, whose whole purpose is that
+`ducta_server.server.main` goes out of its way to implement, whose whole purpose is that
 importing the module must not build the app and reconfigure logging.
 
 Same two properties as `tests/test_public_api.py` asserts for the top-level
@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-import ducta_ai.server
+import ducta_server.server
 
 #: `src/` of this checkout. The probes below must exercise the working tree,
 #: not whatever copy of `ducta` happens to be installed in site-packages —
@@ -47,9 +47,9 @@ def _probe(code: str) -> str:
 class TestSurface:
     def test_every_advertised_name_resolves(self):
         unresolved = []
-        for name in ducta_ai.server.__all__:
+        for name in ducta_server.server.__all__:
             try:
-                getattr(ducta_ai.server, name)
+                getattr(ducta_server.server, name)
             except Exception as exc:  # noqa: BLE001
                 unresolved.append(f"{name}: {type(exc).__name__}: {exc}")
         assert not unresolved, "names in __all__ that do not resolve:\n" + "\n".join(unresolved)
@@ -58,61 +58,63 @@ class TestSurface:
         # A typo must not surface as an ImportError from somewhere deep in the
         # package.
         with pytest.raises(AttributeError, match="no attribute 'NotAThing'"):
-            _ = ducta_ai.server.NotAThing
+            _ = ducta_server.server.NotAThing
 
     def test_dir_matches_all(self):
-        assert dir(ducta_ai.server) == sorted(ducta_ai.server.__all__)
+        assert dir(ducta_server.server) == sorted(ducta_server.server.__all__)
 
     def test_all_and_the_lazy_map_cannot_drift(self):
         # `__all__` is derived from `_PUBLIC_API`, so this pins the invariant
         # rather than a hand-maintained list: a name reachable through
         # `__getattr__` but absent from `__all__` would be invisible to tooling.
-        assert set(ducta_ai.server.__all__) == {"__version__"} | set(ducta_ai.server._PUBLIC_API)
+        assert set(ducta_server.server.__all__) == {"__version__"} | set(
+            ducta_server.server._PUBLIC_API
+        )
 
     def test_no_duplicate_names(self):
         # The eager façade listed `get_execution_manager` twice, importing it
         # from two different modules and silently keeping one. A dict cannot
         # express that ambiguity, and this keeps it from coming back via a
         # hand-edited __all__.
-        assert len(ducta_ai.server.__all__) == len(set(ducta_ai.server.__all__))
+        assert len(ducta_server.server.__all__) == len(set(ducta_server.server.__all__))
 
     def test_version_is_a_real_attribute_not_a_lazy_one(self):
         # Cheap and universally wanted; it should not need a module import.
-        assert isinstance(ducta_ai.server.__version__, str)
-        assert "__version__" not in ducta_ai.server._PUBLIC_API
+        assert isinstance(ducta_server.server.__version__, str)
+        assert "__version__" not in ducta_server.server._PUBLIC_API
 
     def test_errors_are_catchable_from_the_facade(self):
-        for name in ducta_ai.server.__all__:
+        for name in ducta_server.server.__all__:
             if name.endswith("Error"):
-                assert issubclass(getattr(ducta_ai.server, name), Exception)
+                assert issubclass(getattr(ducta_server.server, name), Exception)
 
 
 class TestImportCost:
     def test_importing_the_package_pulls_in_no_heavy_dependency(self):
         pulled = _probe(
-            "import sys, ducta_ai.server; "
+            "import sys, ducta_server.server; "
             "print(','.join(m for m in ('fastapi','sqlalchemy','jwt','uvicorn') "
             "if m in sys.modules))"
         )
-        assert pulled == "", f"import ducta_ai.server pulled in {pulled}"
+        assert pulled == "", f"import ducta_server.server pulled in {pulled}"
 
     def test_a_leaf_module_does_not_drag_in_the_package(self):
         # The exact import that used to fail on an install without the API
         # extras. `config` depends only on pydantic-settings.
         pulled = _probe(
-            "import sys; from ducta_ai.server.config import Settings; "
+            "import sys; from ducta_server.server.config import Settings; "
             "print(','.join(m for m in ('fastapi','jwt') if m in sys.modules))"
         )
-        assert pulled == "", f"importing ducta_ai.server.config pulled in {pulled}"
+        assert pulled == "", f"importing ducta_server.server.config pulled in {pulled}"
 
     def test_touching_a_name_resolves_it(self):
         # Laziness must not turn into "never loads": the deferred import has to
         # actually happen on attribute access.
         assert (
             _probe(
-                "import sys, ducta_ai.server; "
+                "import sys, ducta_server.server; "
                 "assert 'jwt' not in sys.modules; "
-                "ducta_ai.server.AuthService; "
+                "ducta_server.server.AuthService; "
                 "assert 'jwt' in sys.modules; "
                 "print('ok')"
             )

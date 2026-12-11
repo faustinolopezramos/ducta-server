@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from ducta.console.cli import UnifiedCLI
 
-from ducta_ai.projects.store.store import V2ProjectStore
+from ducta_server.projects.store.store import V2ProjectStore
 
 
 @pytest.fixture

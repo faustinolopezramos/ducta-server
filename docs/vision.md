@@ -1,7 +1,6 @@
 # DUCTA — Product vision
 
-- Adopted: 2026-11-29 ([ADR 0001](adr/0001-product-vision-and-engine.md))
-- Plan: [plan/roadmap.md](plan/roadmap.md)
+- Adopted: 2026-11-29
 
 ## In one sentence
 
@@ -86,11 +85,11 @@ Stage configurator, Reviewer, Sentinel, Validator; analysts in Horizon 2). A par
 agent, the **Director**, plans the work, delegates to specialists, checks each
 result and escalates to the person at approval gates. Specialists never talk to each
 other: they hand over validated artifacts stored in the project, and every task is
-recorded in an auditable ledger ([ADR 0006](adr/0006-agent-system-director.md)).
+recorded in an auditable ledger.
 
 ## Layers
 
-| Layer | Horizon | Ducta — the engine | ducta_ai — the platform |
+| Layer | Horizon | Ducta — the engine | ducta_server — the platform |
 |---|---|---|---|
 | CONNECT | 1 | Connection format and validation, network guard, landing files and tables as datasets, live reads at run time | Connection registry, secrets, grants, project bindings, uploads, browsing and previewing sources |
 | UNDERSTAND | 1 | Profiles (`profile_dataset`) | Column roles, keys, relationships, dictionary, semantic model and its approval |

@@ -18,11 +18,11 @@ pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 from starlette.websockets import WebSocketDisconnect  # noqa: E402
 
-from ducta_ai.server.config import Settings, get_settings  # noqa: E402
-from ducta_ai.server.dependencies import get_current_user  # noqa: E402
-from ducta_ai.server.main import create_app  # noqa: E402
-from ducta_ai.server.models.auth import User  # noqa: E402
-from ducta_ai.server.services.language_server import frame  # noqa: E402
+from ducta_server.server.config import Settings, get_settings  # noqa: E402
+from ducta_server.server.dependencies import get_current_user  # noqa: E402
+from ducta_server.server.main import create_app  # noqa: E402
+from ducta_server.server.models.auth import User  # noqa: E402
+from ducta_server.server.services.language_server import frame  # noqa: E402
 
 
 @pytest.fixture
@@ -110,7 +110,7 @@ class _FakeDebugpy:
 
 class TestDebugSocket:
     def test_relays_dap_messages_both_ways(self, project, monkeypatch):
-        from ducta_ai.server.services import debugger
+        from ducta_server.server.services import debugger
 
         monkeypatch.setattr(debugger, "available", lambda: True)
         fake = _FakeDebugpy()
@@ -127,14 +127,14 @@ class TestDebugSocket:
             fake.close()
 
     def test_unknown_run_is_refused(self, project, monkeypatch):
-        from ducta_ai.server.services import debugger
+        from ducta_server.server.services import debugger
 
         monkeypatch.setattr(debugger, "available", lambda: True)
         closed = _refused(_client(), f"/api/ws/projects/proj/debug?source={project}&execution=x")
         assert (closed.code, closed.reason) == (1008, "No such run")
 
     def test_a_source_that_does_not_resolve_is_refused(self, project, monkeypatch):
-        from ducta_ai.server.services import debugger
+        from ducta_server.server.services import debugger
 
         monkeypatch.setattr(debugger, "available", lambda: True)
         closed = _refused(
@@ -143,7 +143,7 @@ class TestDebugSocket:
         assert (closed.code, closed.reason) == (1008, "Unknown project or non-local source")
 
     def test_without_debugpy_it_says_so(self, project, monkeypatch):
-        from ducta_ai.server.services import debugger
+        from ducta_server.server.services import debugger
 
         monkeypatch.setattr(debugger, "available", lambda: False)
         closed = _refused(_client(), f"/api/ws/projects/proj/debug?source={project}")
@@ -151,10 +151,10 @@ class TestDebugSocket:
         assert "debugpy" in closed.reason
 
     def test_a_server_with_accounts_refuses_debugging(self, project, monkeypatch):
-        from ducta_ai.server.services import debugger
+        from ducta_server.server.services import debugger
 
         monkeypatch.setattr(debugger, "available", lambda: True)
-        from ducta_ai.server.routes import editor
+        from ducta_server.server.routes import editor
 
         async def signed_in(websocket, settings, permission=None):
             return User(id="admin", username="admin", email="a@example.com", roles=["admin"])
@@ -184,7 +184,7 @@ class TestLspSocketRefusals:
         assert (closed.code, closed.reason) == (1008, "Unknown project or non-local source")
 
     def test_status_without_a_server_gives_the_hint(self, project, monkeypatch):
-        from ducta_ai.server.routes import editor
+        from ducta_server.server.routes import editor
 
         monkeypatch.setenv("LSP_COMMAND", "off")
         get_settings.cache_clear()

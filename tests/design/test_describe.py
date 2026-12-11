@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ducta_ai.design.describe import describe_stages
+from ducta_server.design.describe import describe_stages
 
 CASES = {
     "filter": [{"filter": ["status = 'paid'", "amount > 40"]}],

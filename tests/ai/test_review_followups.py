@@ -9,13 +9,13 @@ import os
 import pytest
 from ducta.redaction import redact
 
-from ducta_ai.ai import store
-from ducta_ai.ai.config import AIConfig, save_config
-from ducta_ai.ai.context import _imports
-from ducta_ai.ai.drafts import Draft, list_drafts, load_draft
-from ducta_ai.ai.errors import AIConfigError, AIConflictError
-from ducta_ai.ai.review_rules import ReviewFacts, code_findings
-from ducta_ai.ai.secrets import keychain_user
+from ducta_server.ai import store
+from ducta_server.ai.config import AIConfig, save_config
+from ducta_server.ai.context import _imports
+from ducta_server.ai.drafts import Draft, list_drafts, load_draft
+from ducta_server.ai.errors import AIConfigError, AIConflictError
+from ducta_server.ai.review_rules import ReviewFacts, code_findings
+from ducta_server.ai.secrets import keychain_user
 
 # ── redact: a credential's name may carry a prefix ──────────────────────────
 

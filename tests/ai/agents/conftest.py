@@ -11,4 +11,4 @@ def no_real_model(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("DUCTA_HOME", str(tmp_path_factory.mktemp("ducta-home")))
     for name in ("DUCTA_AI_PROVIDER", "DUCTA_AI_MODEL", "DUCTA_AI_BASE_URL"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr("ducta_ai.ai.secrets._keyring", lambda: None)
+    monkeypatch.setattr("ducta_server.ai.secrets._keyring", lambda: None)

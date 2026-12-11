@@ -24,7 +24,7 @@ logs/
 # Node / UI
 node_modules/
 # The web app's build, inside the server package (ui → npm run build)
-src/ducta_ai/server/ui_dist/
+src/ducta_server/server/ui_dist/
 ui/dist/
 ui/.storybook-static/
 ui/.design-sync/

@@ -22,8 +22,8 @@ from typing import Any, Dict, List
 import httpx
 import pytest
 
-from ducta_ai.ai.config import AIConfigError, build_config, load_config, update_config
-from ducta_ai.ai.providers import (
+from ducta_server.ai.config import AIConfigError, build_config, load_config, update_config
+from ducta_server.ai.providers import (
     AnthropicProvider,
     ChatMessage,
     Completion,
@@ -146,8 +146,8 @@ def test_anthropic_takes_the_limit_over_its_own():
 
 
 def test_a_cut_off_review_says_which_setting_to_raise(tmp_path):
-    from ducta_ai.ai.evals import make_template
-    from ducta_ai.ai.pipeline_review import review_pipeline
+    from ducta_server.ai.evals import make_template
+    from ducta_server.ai.pipeline_review import review_pipeline
 
     class Truncated(Canned):
         def complete(self, system, messages):

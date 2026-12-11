@@ -23,12 +23,12 @@ from tests.server.run_history_support import (
 
 class TestAuthOff:
     def _auth_svc(self):
-        from ducta_ai.server.auth.service import get_auth_service
+        from ducta_server.server.auth.service import get_auth_service
 
         return get_auth_service()
 
     def test_refresh_gives_the_dev_admin_a_session(self):
-        from ducta_ai.server.routes.auth import RefreshRequest, refresh_token
+        from ducta_server.server.routes.auth import RefreshRequest, refresh_token
 
         response = SimpleNamespace(
             set_cookie=lambda **_k: pytest.fail("no cookie when auth is off")
@@ -50,7 +50,7 @@ class TestAuthOff:
     def test_refresh_still_needs_a_session_when_auth_is_on(self):
         from fastapi import HTTPException
 
-        from ducta_ai.server.routes.auth import RefreshRequest, refresh_token
+        from ducta_server.server.routes.auth import RefreshRequest, refresh_token
 
         with pytest.raises(HTTPException) as exc:
             asyncio.run(
@@ -67,7 +67,7 @@ class TestAuthOff:
 
     @pytest.mark.parametrize("enabled", [True, False])
     def test_auth_config_says_whether_credentials_are_asked(self, enabled):
-        from ducta_ai.server.routes.auth import get_auth_config
+        from ducta_server.server.routes.auth import get_auth_config
 
         config = asyncio.run(get_auth_config(SimpleNamespace(auth_enabled=enabled)))
 

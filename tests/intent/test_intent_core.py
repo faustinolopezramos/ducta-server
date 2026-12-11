@@ -10,8 +10,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from ducta_ai.intent.guard import check_before_run
-from ducta_ai.intent.lock import (
+from ducta_server.intent.guard import check_before_run
+from ducta_server.intent.lock import (
     CODE_EDITED,
     IN_SYNC,
     INTENT_CHANGED,
@@ -22,7 +22,7 @@ from ducta_ai.intent.lock import (
     read_lock,
     write_lock,
 )
-from ducta_ai.intent.render import (
+from ducta_server.intent.render import (
     all_checks,
     compile_time_checks,
     derived_checks,
@@ -31,8 +31,8 @@ from ducta_ai.intent.render import (
     stub_module,
     with_header,
 )
-from ducta_ai.intent.spec import list_intents, load_intent, parse_intent, project_problems
-from ducta_ai.intent.verify import VerifyResult, match_rows, normalize
+from ducta_server.intent.spec import list_intents, load_intent, parse_intent, project_problems
+from ducta_server.intent.verify import VerifyResult, match_rows, normalize
 
 from .conftest import GOOD_CODE, INTENT, write_code
 
@@ -58,10 +58,10 @@ from .conftest import GOOD_CODE, INTENT, write_code
 
 
 def test_fix_extend_and_quality_send_an_intent_pipeline_back_to_its_intent(project: Path):
-    from ducta_ai.ai.builder import fix_scope
-    from ducta_ai.ai.errors import AIConfigError
-    from ducta_ai.ai.extend import extend_scope
-    from ducta_ai.ai.proposals import propose_quality
+    from ducta_server.ai.builder import fix_scope
+    from ducta_server.ai.errors import AIConfigError
+    from ducta_server.ai.extend import extend_scope
+    from ducta_server.ai.proposals import propose_quality
 
     write_code(project, GOOD_CODE)
     for call in (
@@ -69,14 +69,14 @@ def test_fix_extend_and_quality_send_an_intent_pipeline_back_to_its_intent(proje
         lambda: extend_scope(project, "daily_store_sales"),
         lambda: propose_quality(project, "daily_store_sales", "daily_store_sales", None),
     ):
-        with pytest.raises(AIConfigError, match="ducta-ai compile daily_store_sales"):
+        with pytest.raises(AIConfigError, match="ducta-server compile daily_store_sales"):
             call()
     assert fix_scope(project, "etl").pipeline == "etl"  # other pipelines as before
 
 
 def test_no_other_draft_may_write_an_intent_file(project: Path):
-    from ducta_ai.ai.apply import unwritable as _unwritable
-    from ducta_ai.ai.drafts import Draft
+    from ducta_server.ai.apply import unwritable as _unwritable
+    from ducta_server.ai.drafts import Draft
 
     write_code(project, GOOD_CODE)
     draft = Draft(
@@ -96,7 +96,7 @@ def test_no_other_draft_may_write_an_intent_file(project: Path):
 
 
 def test_docs_proposals_leave_intent_pipelines_out(project: Path):
-    from ducta_ai.ai.proposals import docs_facts
+    from ducta_server.ai.proposals import docs_facts
 
     write_code(project, GOOD_CODE)
     facts = docs_facts(project, columns=False)

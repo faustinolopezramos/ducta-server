@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.models.auth import User
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.models.auth import User
 
 SALES = b"id;customer;amount;day\n1;Ana;10,5;2026-01-02\n2;Luis;7;2026-01-03\n"
 
@@ -33,11 +33,11 @@ def project(tmp_path, monkeypatch) -> Path:
 def app(tmp_path, monkeypatch):
     from cryptography.fernet import Fernet
 
-    from ducta_ai.server.config import get_settings
-    from ducta_ai.server.db import engine as engine_module
-    from ducta_ai.server.db import migrate as migrate_module
-    from ducta_ai.server.db import session as session_module
-    from ducta_ai.server.main import create_app
+    from ducta_server.server.config import get_settings
+    from ducta_server.server.db import engine as engine_module
+    from ducta_server.server.db import migrate as migrate_module
+    from ducta_server.server.db import session as session_module
+    from ducta_server.server.main import create_app
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'server.db'}")
     monkeypatch.setenv("DUCTA_SECRETS_KEY", Fernet.generate_key().decode())
@@ -267,7 +267,7 @@ def test_a_database_is_added_browsed_and_imported(app, project, shop_db):
 
 
 def test_credentials_are_stored_encrypted_and_never_returned(app, project, tmp_path, monkeypatch):
-    from ducta_ai.connect.database import DatabaseConnector
+    from ducta_server.connect.database import DatabaseConnector
 
     password = "S3cret-Pass!"
     body = {"name": "Prod", "connection": {"kind": "postgresql", "host": "db.internal", "port": 5432,
@@ -320,8 +320,8 @@ def test_a_project_that_does_not_exist_is_404_and_nothing_lands_in_the_root(app,
 def test_an_upload_being_imported_is_not_purged_when_it_expires(tmp_path):
     import os
 
-    from ducta_ai.connect import importer
-    from ducta_ai.server.routes import sources
+    from ducta_server.connect import importer
+    from ducta_server.server.routes import sources
 
     base = tmp_path / importer.UPLOADS_DIR
     importing, idle = base / "a", base / "b"

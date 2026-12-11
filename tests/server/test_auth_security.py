@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.server.auth.security import probe_or_verify, resolve_admin_password
+from ducta_server.server.auth.security import probe_or_verify, resolve_admin_password
 
 
 class TestResolveAdminPassword:

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import yaml
 
-from ducta_ai.intent.render import pipeline_yaml
-from ducta_ai.intent.spec import parse_intent
+from ducta_server.intent.render import pipeline_yaml
+from ducta_server.intent.spec import parse_intent
 from tests.intent.intent_kinds_support import (
     STREAM_INTENT,
 )

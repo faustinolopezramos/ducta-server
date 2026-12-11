@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from ducta_ai.server.execution.output_capture import ProcessOutputCapture
+from ducta_server.server.execution.output_capture import ProcessOutputCapture
 
 
 class TestAppendLineStripsAnsi:
@@ -50,18 +50,21 @@ class TestServerTrafficStaysOutOfRunLogs:
         capture.manager._append_process_output.assert_called_once()
 
     def test_request_log_records_are_not_attributed_to_the_run(self):
-        from ducta_ai.server.execution.log_sink import make_log_filter
+        from ducta_server.server.execution.log_sink import make_log_filter
 
         manager = MagicMock()
         manager.get_buffer.return_value = object()
         keep = make_log_filter(get_active_id=lambda: "exec-1", log_manager=manager)
         assert (
-            keep({"name": "ducta_ai.server.middleware", "message": "-> GET /api/executions"})
+            keep({"name": "ducta_server.server.middleware", "message": "-> GET /api/executions"})
             is False
         )
         assert (
             keep(
-                {"name": "ducta_ai.server.execution.manager", "message": "Executing shutdown step"}
+                {
+                    "name": "ducta_server.server.execution.manager",
+                    "message": "Executing shutdown step",
+                }
             )
             is True
         )
@@ -72,13 +75,13 @@ class TestQualityTableRowsLevel:
     Severity column that reads ERROR, and the level was found by keyword."""
 
     def test_passing_check_with_error_severity_is_not_an_error(self):
-        from ducta_ai.server.execution.output_capture import infer_process_output_level
+        from ducta_server.server.execution.output_capture import infer_process_output_level
 
         row = "│ empty_dataset │ ✓ PASS │ ERROR    │ Dataset has 508 rows              │"
         assert infer_process_output_level(row) == "INFO"
 
     def test_failing_check_takes_its_severity(self):
-        from ducta_ai.server.execution.output_capture import infer_process_output_level
+        from ducta_server.server.execution.output_capture import infer_process_output_level
 
         assert (
             infer_process_output_level("│ range │ ✗ FAIL │ ERROR │ 3 rows out of range │")
@@ -87,20 +90,20 @@ class TestQualityTableRowsLevel:
         assert infer_process_output_level("│ nulls │ ✗ FAIL │ WARN  │ 2% nulls │") == "WARNING"
 
     def test_plain_lines_keep_keyword_detection(self):
-        from ducta_ai.server.execution.output_capture import infer_process_output_level
+        from ducta_server.server.execution.output_capture import infer_process_output_level
 
         assert infer_process_output_level("Traceback (most recent call last):") == "ERROR"
         assert infer_process_output_level("26/11/18 WARN Utils: hostname") == "WARNING"
 
 
 class TestServerLogFormat:
-    """`ducta-ai ui` printed raw loguru JSON on the terminal: `auto` is text on a
+    """`ducta-server ui` printed raw loguru JSON on the terminal: `auto` is text on a
     TTY, and the capture must still drop the server's own records then."""
 
     def test_auto_is_text_on_a_terminal_and_json_otherwise(self, monkeypatch):
         import sys
 
-        from ducta_ai.server.utils.logging import resolve_log_format
+        from ducta_server.server.utils.logging import resolve_log_format
 
         monkeypatch.setattr(sys.stdout, "isatty", lambda: True, raising=False)
         assert resolve_log_format("auto") == "text"
@@ -111,7 +114,7 @@ class TestServerLogFormat:
     def test_text_record_of_the_server_is_not_run_output(self):
         from loguru import logger
 
-        from ducta_ai.server.utils.logging import TEXT_LOG_FORMAT
+        from ducta_server.server.utils.logging import TEXT_LOG_FORMAT
 
         lines = []
         sink = logger.add(lambda m: lines.append(str(m).rstrip("\n")), format=TEXT_LOG_FORMAT)

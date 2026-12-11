@@ -10,7 +10,7 @@ import pytest
 
 pytest.importorskip("ruamel.yaml")
 
-from ducta_ai.projects.store.store import (  # noqa: E402
+from ducta_server.projects.store.store import (  # noqa: E402
     V2ProjectStore,
     restore_blank_lines,
     style_of,
@@ -48,8 +48,8 @@ def test_set_then_undo_is_byte_identical(name, tmp_path):
 @pytest.mark.skipif(not DEMOS.is_dir(), reason="demo_ducta projects not on this machine")
 @pytest.mark.parametrize("name", ["batch", "streaming", "hybrid"])
 def test_add_node_then_undo_is_byte_identical(name, tmp_path):
-    from ducta_ai.projects.store.pipeline_ops import apply_op
-    from ducta_ai.projects.store.store import dump_round_trip, load_round_trip
+    from ducta_server.projects.store.pipeline_ops import apply_op
+    from ducta_server.projects.store.store import dump_round_trip, load_round_trip
 
     root = _copy(name, tmp_path)
     for path in sorted((root / "pipelines").rglob("*.yaml")):

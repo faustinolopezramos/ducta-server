@@ -1,6 +1,6 @@
 """An extension cannot rebind what a module already has.
 
-The 2026-10-20 review of ``ducta_ai.ai`` and the skill: an extension cannot rebind what
+The 2026-10-20 review of ``ducta_server.ai`` and the skill: an extension cannot rebind what
 a module already has; a credential is seen inside a connection string, a key or a token;
 a broken connection is an ``AIError``; ``new`` and ``fix`` code gets the review an
 extension's gets; the scanners stay linear on long text.
@@ -15,7 +15,7 @@ from pathlib import Path
 import ducta
 import pytest
 
-from ducta_ai.ai.extend import _module_changes, existing_changes
+from ducta_server.ai.extend import _module_changes, existing_changes
 
 sys.path.insert(0, str(Path(__file__).parent))
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from datetime import datetime
 
-from ducta_ai.data.dataset_preview import _modified_at
+from ducta_server.data.dataset_preview import _modified_at
 
 
 def _touch(path, mtime: float) -> None:

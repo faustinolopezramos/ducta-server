@@ -4,7 +4,7 @@ AI adoption in pipeline configuration (2026-11-25).
 
 A draft is judged by what ``ducta check`` would say, a fix may correct the
 catalog entry of what its pipeline writes, the warnings a draft adds reach the
-model, and ``ducta-ai quality`` writes the checks where they already live.
+model, and ``ducta-server quality`` writes the checks where they already live.
 """
 
 from pathlib import Path
@@ -41,7 +41,7 @@ def books_only(df, params=None):
 def _solved(tmp_path: Path, case_id: str, answer) -> "object":
     import shutil
 
-    from ducta_ai.ai.evals import _break, make_template, run_case, select
+    from ducta_server.ai.evals import _break, make_template, run_case, select
 
     (case,) = select([case_id])
     root = tmp_path / "case"
@@ -54,7 +54,7 @@ def _solved(tmp_path: Path, case_id: str, answer) -> "object":
 
 
 def test_the_stream_setting_case_is_solvable(tmp_path):
-    from ducta_ai.ai.evals import _STREAM_SINK, _STREAM_SINK_BROKEN
+    from ducta_server.ai.evals import _STREAM_SINK, _STREAM_SINK_BROKEN
 
     def answer(root):
         text = (root / "pipelines" / "events_stream.yaml").read_text()
@@ -80,8 +80,8 @@ def test_the_stream_extension_case_is_solvable(tmp_path):
 
 
 def test_the_check_hint_needs_a_model_and_the_projects_consent(tmp_path, monkeypatch):
-    from ducta_ai.ai.config import AIConfig, save_config
-    from ducta_ai.ai.policy import ai_available
+    from ducta_server.ai.config import AIConfig, save_config
+    from ducta_server.ai.policy import ai_available
 
     monkeypatch.setenv("DUCTA_HOME", str(tmp_path / "home"))
     for name in ("DUCTA_AI_PROVIDER", "DUCTA_AI_MODEL", "DUCTA_AI_BASE_URL"):

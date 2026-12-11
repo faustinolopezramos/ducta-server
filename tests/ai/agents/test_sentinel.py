@@ -12,12 +12,12 @@ from typing import Any, Dict, List, Optional
 import ducta
 import pytest
 
-from ducta_ai.ai.agents import audit
-from ducta_ai.ai.agents.sentinel import policy as gate
-from ducta_ai.ai.agents.sentinel.engine import Sentinel, engine_lock
-from ducta_ai.ai.agents.sentinel.incidents import Incidents
-from ducta_ai.ai.agents.sentinel.triage import RunEvent, decide
-from ducta_ai.trust import certificates as run_certificates
+from ducta_server.ai.agents import audit
+from ducta_server.ai.agents.sentinel import policy as gate
+from ducta_server.ai.agents.sentinel.engine import Sentinel, engine_lock
+from ducta_server.ai.agents.sentinel.incidents import Incidents
+from ducta_server.ai.agents.sentinel.triage import RunEvent, decide
+from ducta_server.trust import certificates as run_certificates
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from test_builder import FakeProvider  # noqa: E402
@@ -293,8 +293,8 @@ def test_one_pass_at_a_time(sales):
 
 
 def test_the_cli_executor_reads_the_runs_certificate(sales, certs, monkeypatch):
-    from ducta_ai.ai.agents import runs
-    from ducta_ai.ai.agents.sentinel.actions import CliExecutor
+    from ducta_server.ai.agents import runs
+    from ducta_server.ai.agents.sentinel.actions import CliExecutor
 
     def fake_run(root, env, pipeline, **kw):
         # A real run's certificate starts while the re-run is under way.
@@ -401,7 +401,7 @@ def test_an_appended_output_downstream_blocks_the_retry(sales):
 
 
 def test_a_stale_node_with_an_appended_output_is_not_rerun(sales):
-    from ducta_ai.project_sections import SentinelPolicy
+    from ducta_server.project_sections import SentinelPolicy
 
     catalog = sales / "catalog.yaml"
     catalog.write_text(
@@ -423,8 +423,8 @@ def test_a_stale_node_with_an_appended_output_is_not_rerun(sales):
 
 
 def test_the_cli_executor_reruns_several_nodes_one_by_one(sales, certs, monkeypatch):
-    from ducta_ai.ai.agents import runs
-    from ducta_ai.ai.agents.sentinel.actions import CliExecutor
+    from ducta_server.ai.agents import runs
+    from ducta_server.ai.agents.sentinel.actions import CliExecutor
 
     ran = []
 
@@ -479,7 +479,7 @@ def test_the_engine_lock_is_free_while_a_rerun_runs(sales):
 
 
 def test_a_proposal_does_not_undo_what_happened_meanwhile(sales):
-    from ducta_ai.ai.agents.sentinel.propose import propose_for
+    from ducta_server.ai.agents.sentinel.propose import propose_for
 
     error = (
         'Traceback (most recent call last):\n  File "pipelines/sales.py", line 9\nValueError: boom'
@@ -537,7 +537,7 @@ def test_a_rerun_whose_outcome_never_arrives_is_escalated(sales):
 
 
 def _remote(*answers):
-    from ducta_ai.ai.config import AIConfig
+    from ducta_server.ai.config import AIConfig
 
     provider = FakeProvider(*answers)
     provider.config = AIConfig(provider="anthropic", model="claude-opus-5-5")
@@ -574,7 +574,7 @@ def test_a_remote_model_proposes_when_the_project_allows_it(sales):
 
 
 def test_a_person_may_ask_a_remote_model(sales):
-    from ducta_ai.ai.agents.sentinel.propose import propose_for
+    from ducta_server.ai.agents.sentinel.propose import propose_for
 
     incident = _code_failure(sales, _remote())
     linked = propose_for(

@@ -1,8 +1,7 @@
 # UNDERSTAND — what the data contains, how it relates, what it means
 
 Once data is in a project ([CONNECT](connect.md)), UNDERSTAND describes it and lets
-the business say what its numbers mean. Design and decisions:
-[ADR 0003](adr/0003-data-foundation-connect-understand.md).
+the business say what its numbers mean. 
 
 Nothing here changes the data: every dataset is read through an embedded DuckDB that
 can open only that dataset's files, with a memory limit, two threads and a time limit.
@@ -154,7 +153,7 @@ It exports as CSV (cells are never spreadsheet formulas) or Markdown.
 
 ## 5. AI suggestions
 
-`POST /understand/suggest` asks the server's model (`ducta-ai setup`) for:
+`POST /understand/suggest` asks the server's model (`ducta-server setup`) for:
 - column descriptions and classifications;
 - relationships;
 - metrics, rules and KPIs.
@@ -208,4 +207,4 @@ The header has **Profile all tables**, **Suggest with AI** and the dictionary as
 
 ## Not yet
 
-- **Delta and remote datasets** are not profiled by ducta-ai.
+- **Delta and remote datasets** are not profiled by ducta-server.

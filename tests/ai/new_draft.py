@@ -10,13 +10,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable, Optional
 
-from ducta_ai.ai.builder import BASE_PROMPT, default_assembler
-from ducta_ai.ai.context import MAX_CHARS, ProjectContext, build_context
-from ducta_ai.ai.draft_paths import where_code_goes
-from ducta_ai.ai.drafts import Attempt, Draft
-from ducta_ai.ai.errors import AIConfigError
-from ducta_ai.ai.loop import MIN_CONTEXT_CHARS, Scope, message_budget, run_loop, too_large
-from ducta_ai.ai.providers import LLMProvider
+from ducta_server.ai.builder import BASE_PROMPT, default_assembler
+from ducta_server.ai.context import MAX_CHARS, ProjectContext, build_context
+from ducta_server.ai.draft_paths import where_code_goes
+from ducta_server.ai.drafts import Attempt, Draft
+from ducta_server.ai.errors import AIConfigError
+from ducta_server.ai.loop import MIN_CONTEXT_CHARS, Scope, message_budget, run_loop, too_large
+from ducta_server.ai.providers import LLMProvider
 
 #: The system prompt of these drafts (the fake models do not read it).
 TEST_PROMPT = BASE_PROMPT + "Rules:\n- Create a NEW pipeline file with NEW node names.\n"
@@ -43,7 +43,7 @@ def generate(
     if ctx.config_error:
         raise AIConfigError(
             "The project does not validate now, so a draft could not be checked: "
-            f"{ctx.config_error}. Fix it first (`ducta-ai fix <pipeline>` can help)."
+            f"{ctx.config_error}. Fix it first (`ducta-server fix <pipeline>` can help)."
         )
     tail = f"\n\n{where_code_goes(root)}\n\n# Request\n{request.strip()}"
     room = MAX_CHARS

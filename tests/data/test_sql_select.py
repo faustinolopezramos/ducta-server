@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ducta_ai.data.sql_select import SQLForbidden, SQLRefused, validate_select
+from ducta_server.data.sql_select import SQLForbidden, SQLRefused, validate_select
 
 TABLES = {"t0": {"fecha", "producto_id", "importe", "email"}, "t1": {"id", "nombre"}}
 PII = {"t0": {"email"}}

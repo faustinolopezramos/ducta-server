@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The Ducta release ducta_ai is pinned to (pyproject.toml). Ducta 0.4.0 is not on
+  # The Ducta release ducta_server is pinned to (pyproject.toml). Ducta 0.4.0 is not on
   # PyPI yet, so CI builds it from its repository at this ref; switch to the tag
   # (v0.4.0) once it exists, and to plain `pip install` once it is published.
   DUCTA_REPO: faustinolopezramos/ducta
@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: ducta_ai
+          path: ducta_server
       - uses: actions/checkout@v4
         with:
           repository: ${{ env.DUCTA_REPO }}
@@ -60,31 +60,31 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      # Ducta first: it satisfies ducta_ai's exact pin, so pip does not look for it.
-      - name: Install Ducta, then ducta_ai
-        working-directory: ducta_ai
+      # Ducta first: it satisfies ducta_server's exact pin, so pip does not look for it.
+      - name: Install Ducta, then ducta_server
+        working-directory: ducta_server
         run: |
           python -m pip install --upgrade pip
           pip install "../ducta[spark,mlops,delta]"
           pip install -e . pytest pytest-cov "mypy>=1.8,<2" "ruff>=0.4,<0.5" types-PyYAML types-toml
       - name: Ruff lint
-        working-directory: ducta_ai
+        working-directory: ducta_server
         run: ruff check src tests scripts
       - name: Ruff format check
-        working-directory: ducta_ai
+        working-directory: ducta_server
         run: ruff format --check src tests scripts
       - name: mypy
-        working-directory: ducta_ai
-        run: mypy src/ducta_ai
+        working-directory: ducta_server
+        run: mypy src/ducta_server
       - name: PostgreSQL test data
-        working-directory: ducta_ai
+        working-directory: ducta_server
         env:
           PGPASSWORD: ${{ env.DUCTA_TEST_PG_PASSWORD }}
         run: psql -h 127.0.0.1 -U ducta -d shop -v ON_ERROR_STOP=1 -f scripts/pg_fixture.sql
       - name: Tests
-        working-directory: ducta_ai
+        working-directory: ducta_server
         env:
-          COVERAGE_RCFILE: ${{ github.workspace }}/ducta_ai/pyproject.toml
+          COVERAGE_RCFILE: ${{ github.workspace }}/ducta_server/pyproject.toml
         run: pytest --cov --cov-report=term
 
   ui:
@@ -116,7 +116,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: ducta_ai
+          path: ducta_server
       - uses: actions/checkout@v4
         with:
           repository: ${{ env.DUCTA_REPO }}
@@ -129,26 +129,26 @@ jobs:
         with:
           node-version: "20"
           cache: "npm"
-          cache-dependency-path: ducta_ai/ui/package-lock.json
-      # The wheel ships src/ducta_ai/server/ui_dist, which is gitignored: build it
+          cache-dependency-path: ducta_server/ui/package-lock.json
+      # The wheel ships src/ducta_server/server/ui_dist, which is gitignored: build it
       # first, so the artifact under test is the one users get.
       - name: Build the web app
-        working-directory: ducta_ai/ui
+        working-directory: ducta_server/ui
         run: |
           npm ci
           npm run build
-      - name: Build the wheels (Ducta and ducta_ai)
+      - name: Build the wheels (Ducta and ducta_server)
         run: |
           python -m pip install --upgrade pip build
           python -m build --wheel --outdir dist ducta
-          python -m build --wheel --outdir dist ducta_ai
+          python -m build --wheel --outdir dist ducta_server
       - name: Assert the wheel bundles the web app
         run: |
           python - <<'PY'
           import glob, sys, zipfile
-          wheel = glob.glob("dist/ducta_ai-*.whl")[0]
+          wheel = glob.glob("dist/ducta_server-*.whl")[0]
           names = zipfile.ZipFile(wheel).namelist()
-          if "ducta_ai/server/ui_dist/index.html" not in names:
+          if "ducta_server/server/ui_dist/index.html" not in names:
               sys.exit(f"{wheel} ships no web app: build ui/ before packaging")
           print(f"{wheel}: bundles the web app")
           PY
@@ -156,11 +156,11 @@ jobs:
         run: |
           python -m venv /tmp/ai
           /tmp/ai/bin/pip install --upgrade pip
-          /tmp/ai/bin/pip install "$(ls dist/ducta_ai-*.whl)" --find-links dist
-          /tmp/ai/bin/ducta-ai --version
-          /tmp/ai/bin/ducta-ai --help > /dev/null
+          /tmp/ai/bin/pip install "$(ls dist/ducta_server-*.whl)" --find-links dist
+          /tmp/ai/bin/ducta-server --version
+          /tmp/ai/bin/ducta-server --help > /dev/null
           /tmp/ai/bin/python - <<'PY'
-          from ducta_ai.server.main import create_app
+          from ducta_server.server.main import create_app
           paths = create_app().openapi()["paths"]
           assert "/health" in paths and "/api/ai/settings" in paths
           print("server OK")

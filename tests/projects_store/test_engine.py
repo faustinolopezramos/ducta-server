@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from ducta_ai.projects.store import engine
+from ducta_server.projects.store import engine
 
 
 def _project(root: Path, catalog: str, rows: int = 50) -> Path:
@@ -85,7 +85,7 @@ def test_set_engine_writes_a_valid_project_and_keeps_comments(tmp_path):
 
 
 def test_set_setting_refuses_a_dotted_key(tmp_path):
-    from ducta_ai.projects.store.store import V2ProjectStore
+    from ducta_server.projects.store.store import V2ProjectStore
 
     store = V2ProjectStore.detect(_project(tmp_path / "proj", LOCAL))
     with pytest.raises(ValueError, match="one plain name"):

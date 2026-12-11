@@ -29,7 +29,7 @@ scripts/
 # these are rebuilt/generated inside the image, so keep them out of the context.
 ui/node_modules/
 ui/dist/
-src/ducta_ai/server/ui_dist/
+src/ducta_server/server/ui_dist/
 ui/.storybook-static/
 ui/storybook-static/
 # design-sync working state (not needed to build the app)

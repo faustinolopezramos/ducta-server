@@ -10,8 +10,8 @@ import pandas as pd
 import pyarrow.parquet as pq
 import pytest
 
-from ducta_ai.connect import files
-from ducta_ai.connect.errors import ConnectError, FileRejected, FileTooLarge
+from ducta_server.connect import files
+from ducta_server.connect.errors import ConnectError, FileRejected, FileTooLarge
 
 
 def _write(tmp_path: Path, name: str, data: bytes) -> Path:
@@ -106,7 +106,7 @@ def test_the_upload_limit_comes_from_the_environment(monkeypatch):
 
 
 def test_the_preview_labels_columns_and_refusals_are_connect_errors(tmp_path):
-    from ducta_ai.connect.errors import CONNECT_ERRORS
+    from ducta_server.connect.errors import CONNECT_ERRORS
 
     preview = files.preview(_write(tmp_path, "a.csv", SALES.encode()), "csv", {})
     labels = {c["name"]: c["label"] for c in preview["columns"]}

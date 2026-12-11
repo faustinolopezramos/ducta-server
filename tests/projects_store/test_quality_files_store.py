@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 from ducta.setting.project.loader import compile_project
 
-from ducta_ai.projects.store.store import V2ProjectStore
+from ducta_server.projects.store.store import V2ProjectStore
 
 PROJECT = "version: 2\nproject: q\npaths: {input: data, output: out}\n"
 CATALOG = (

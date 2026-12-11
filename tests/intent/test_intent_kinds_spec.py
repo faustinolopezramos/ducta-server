@@ -10,7 +10,7 @@ from typing import List
 import pytest
 import yaml
 
-from ducta_ai.intent.spec import parse_intent
+from ducta_server.intent.spec import parse_intent
 from tests.intent.intent_kinds_support import FEATURES_INTENT, STREAM_INTENT
 
 

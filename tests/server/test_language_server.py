@@ -10,12 +10,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_ai.server.config import get_settings
-from ducta_ai.server.dependencies import get_current_user
-from ducta_ai.server.main import create_app
-from ducta_ai.server.models.auth import User
-from ducta_ai.server.routes import editor
-from ducta_ai.server.services.language_server import server_command
+from ducta_server.server.config import get_settings
+from ducta_server.server.dependencies import get_current_user
+from ducta_server.server.main import create_app
+from ducta_server.server.models.auth import User
+from ducta_server.server.routes import editor
+from ducta_server.server.services.language_server import server_command
 
 FAKE_SERVER = textwrap.dedent(
     """

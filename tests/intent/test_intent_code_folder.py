@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ducta_ai.projects.store.code_index import code_folder
+from ducta_server.projects.store.code_index import code_folder
 
 
 def _streaming_only(root: Path) -> Path:

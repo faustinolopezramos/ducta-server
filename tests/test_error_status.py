@@ -7,12 +7,12 @@ import ducta
 import pytest
 from ducta.core import errors as core
 
-from ducta_ai.ai.errors import AIProviderError
-from ducta_ai.connect.errors import ConnectError, status_of
-from ducta_ai.data.query.errors import DatasetNotFound, QueryTooSlow
-from ducta_ai.error_status import http_status
-from ducta_ai.projects.store import errors as store
-from ducta_ai.trust.certification import CertificationError
+from ducta_server.ai.errors import AIProviderError
+from ducta_server.connect.errors import ConnectError, status_of
+from ducta_server.data.query.errors import DatasetNotFound, QueryTooSlow
+from ducta_server.error_status import http_status
+from ducta_server.projects.store import errors as store
+from ducta_server.trust.certification import CertificationError
 
 
 @pytest.mark.parametrize(

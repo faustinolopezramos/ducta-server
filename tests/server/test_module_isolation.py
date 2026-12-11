@@ -12,7 +12,7 @@ import sysconfig
 from pathlib import Path
 from types import ModuleType
 
-from ducta_ai.server.execution.isolation import ModuleIsolationManager
+from ducta_server.server.execution.isolation import ModuleIsolationManager
 
 
 def _module(name: str, file: Path) -> ModuleType:

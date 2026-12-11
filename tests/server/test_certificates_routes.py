@@ -24,10 +24,10 @@ fastapi = pytest.importorskip("fastapi", reason="certificate route tests require
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ducta_ai.server.dependencies import get_current_user, get_source_path  # noqa: E402
-from ducta_ai.server.models.auth import User  # noqa: E402
-from ducta_ai.server.routes import certificates as certificates_route  # noqa: E402
-from ducta_ai.trust.certificates import candidate_runs_dirs  # noqa: E402
+from ducta_server.server.dependencies import get_current_user, get_source_path  # noqa: E402
+from ducta_server.server.models.auth import User  # noqa: E402
+from ducta_server.server.routes import certificates as certificates_route  # noqa: E402
+from ducta_server.trust.certificates import candidate_runs_dirs  # noqa: E402
 
 RUN_ID = "6d5b1c20e9ab41268dec6f9bbf2faef7"
 
@@ -203,7 +203,7 @@ class TestReproduce:
     """The web's "Reproduce" re-runs over the run's dates, into a folder of its own."""
 
     def _start(self, client: TestClient, project: Path, body: dict, window: dict | None):
-        from ducta_ai.server.dependencies import get_execution_manager
+        from ducta_server.server.dependencies import get_execution_manager
 
         run_dir = _write_certificate(project / "data" / "dev" / ".ducta" / "runs", RUN_ID, "dev")
         cert = json.loads((run_dir / "certificate.json").read_text())

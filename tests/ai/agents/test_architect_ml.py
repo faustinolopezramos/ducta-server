@@ -9,9 +9,9 @@ import ducta
 import pytest
 import yaml
 
-from ducta_ai.ai.agents.architect.blueprint import load_blueprint, stub_module
-from ducta_ai.ai.agents.architect.build import module_request, signature
-from ducta_ai.ai.agents.architect.design import check
+from ducta_server.ai.agents.architect.blueprint import load_blueprint, stub_module
+from ducta_server.ai.agents.architect.build import module_request, signature
+from ducta_server.ai.agents.architect.design import check
 
 SALES = (
     Path(ducta.__file__).parent / "console" / "skills" / "ducta" / "assets" / "examples" / "sales"
@@ -83,7 +83,7 @@ def test_training_functions_receive_ml_context(sales):
 
 
 def test_the_module_request_carries_the_ml_rules_and_the_declared_split(sales):
-    from ducta_ai.ai.context import build_context
+    from ducta_server.ai.context import build_context
 
     bp, _ = load_blueprint(ML_BLUEPRINT)
     assert bp

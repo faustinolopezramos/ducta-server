@@ -1,7 +1,7 @@
 AI Pipeline Builder
 ===================
 
-``ducta-ai`` drafts a new pipeline from a description in plain language. You
+``ducta-server`` drafts a new pipeline from a description in plain language. You
 choose the model: a **local** one (Ollama, LM Studio, vLLM, llama.cpp — nothing
 leaves your machine) or a **remote** one behind an API key (Anthropic, OpenAI,
 or any OpenAI-compatible endpoint).
@@ -19,7 +19,7 @@ Install
 
 .. code-block:: bash
 
-   pip install ducta-ai
+   pip install ducta-server
 
 Choose a model
 --------------
@@ -30,16 +30,16 @@ The choice belongs to the machine, not the project, so it is kept in
 .. code-block:: bash
 
    # Local: the server's best code model (the largest *coder*), or --model to choose
-   ducta-ai setup --provider ollama
-   ducta-ai setup --provider lmstudio --model qwen2.5-coder-14b-instruct
-   ducta-ai setup --provider openai_compatible --base-url http://gpu-box:8000/v1 --model my-model
+   ducta-server setup --provider ollama
+   ducta-server setup --provider lmstudio --model qwen2.5-coder-14b-instruct
+   ducta-server setup --provider openai_compatible --base-url http://gpu-box:8000/v1 --model my-model
 
    # Remote, with an API key
-   ducta-ai setup --provider anthropic            # claude-opus-5-5 by default
-   ducta-ai setup --provider openai --model <model>
-   ducta-ai setup --provider gemini --model <model>
+   ducta-server setup --provider anthropic            # claude-opus-5-5 by default
+   ducta-server setup --provider openai --model <model>
+   ducta-server setup --provider gemini --model <model>
 
-   ducta-ai doctor                                # configuration, key source, connection
+   ducta-server doctor                                # configuration, key source, connection
 
 .. list-table::
    :widths: 25 35 40
@@ -76,7 +76,7 @@ default — Anthropic's is 64000, while an OpenAI-compatible server such as Groq
 may stop a reasoning model at 4096, which cuts a pipeline review off: raise it
 when a message says the answer was cut off) and, for Anthropic,
 ``effort`` (``low`` … ``max``; ``high`` when unset, on the models that take it).
-Running ``ducta-ai setup`` again, or saving *Settings → AI*, changes only what
+Running ``ducta-server setup`` again, or saving *Settings → AI*, changes only what
 it is given: the other keys keep their values. Switching provider drops the old
 provider's model, URL, key variable and effort.
 
@@ -94,32 +94,32 @@ keychain (macOS Keychain, Windows Credential Locker, Secret Service):
 
 .. code-block:: bash
 
-   ducta-ai login      # asks for the key, hidden, and keeps it in the keychain
-   ducta-ai logout
+   ducta-server login      # asks for the key, hidden, and keeps it in the keychain
+   ducta-server logout
 
-Ducta never writes a key to a file, and ``ducta-ai doctor`` shows it masked.
+Ducta never writes a key to a file, and ``ducta-server doctor`` shows it masked.
 
 A key goes only to the endpoint it belongs to. A keychain key is stored for one
 endpoint, and ``ANTHROPIC_API_KEY``/``OPENAI_API_KEY`` are only sent to the
 provider's own API. If ``--base-url`` points elsewhere (a gateway, a proxy), name
-a variable of its own with ``--api-key-env NAME``, or run ``ducta-ai login``.
+a variable of its own with ``--api-key-env NAME``, or run ``ducta-server login``.
 
 A keychain key is bound to the endpoint it was stored for: kept for ``openai``
 it is only sent to ``api.openai.com``. Pointing a provider at another URL
-(a gateway) needs a key stored for that URL — ``ducta-ai login`` after
-``ducta-ai setup --base-url …`` — or a variable named with ``--api-key-env``.
+(a gateway) needs a key stored for that URL — ``ducta-server login`` after
+``ducta-server setup --base-url …`` — or a variable named with ``--api-key-env``.
 
 Draft an intent
 ---------------
 
-``ducta-ai new`` turns a description into an **intent**: what one dataset must
+``ducta-server new`` turns a description into an **intent**: what one dataset must
 be, with examples of input rows and the exact rows out (see :doc:`intents`). The
 model writes **no code** here.
 
 .. code-block:: bash
 
    cd my_project
-   ducta-ai new "paid amount per store; cancelled orders do not count"
+   ducta-server new "paid amount per store; cancelled orders do not count"
 
 Ducta checks every attempt without a model and sends what is wrong back: the
 intent's shape, that its inputs are in the catalog, that the name is free, and
@@ -133,18 +133,18 @@ lives.
 
    ! The examples are the contract and the model proposed them: check every row.
 
-**Check the examples before compiling**: ``ducta-ai compile`` writes code until
+**Check the examples before compiling**: ``ducta-server compile`` writes code until
 those rows come out, so a wrong example becomes wrong code that is proved.
 
 .. code-block:: bash
 
-   ducta-ai apply 20261121-043147-f36e0f   # writes intents/<name>.intent.yaml (+ its catalog entry)
-   ducta-ai compile store_totals -e dev       # the model writes the function; Ducta proves it
-   ducta-ai new "..." --write              # write the intent right away (it is not compiled)
-   ducta-ai new "..." --output-format json
+   ducta-server apply 20261121-043147-f36e0f   # writes intents/<name>.intent.yaml (+ its catalog entry)
+   ducta-server compile store_totals -e dev       # the model writes the function; Ducta proves it
+   ducta-server new "..." --write              # write the intent right away (it is not compiled)
+   ducta-server new "..." --output-format json
 
-You can also write the intent yourself (``ducta-ai intent new``) and compile it.
-Several pipelines designed together are Ducta Architect (``ducta-ai architect``).
+You can also write the intent yourself (``ducta-server intent new``) and compile it.
+Several pipelines designed together are Ducta Architect (``ducta-server architect``).
 
 Drafts are kept in ``.ducta/ai/drafts/`` (ignored by git). Drafts made by Ducta
 before 0.3.0 with ``ai new`` (a pipeline and its code) can still be applied and
@@ -166,7 +166,7 @@ Then check and run it as any other pipeline: ``ducta config validate``, a run in
 Add nodes to a pipeline
 -----------------------
 
-``ducta-ai extend`` continues an existing pipeline: the model reads its file and
+``ducta-server extend`` continues an existing pipeline: the model reads its file and
 the code its nodes run, whole, and adds what you describe — new nodes, new
 functions (in a module the pipeline already runs, or a new one) and new
 datasets. It answers with only what it adds; Ducta puts the new nodes, imports
@@ -175,8 +175,8 @@ taken too).
 
 .. code-block:: bash
 
-   ducta-ai extend silver.sales "after clean_orders, one row per customer (latest order wins)"
-   ducta-ai apply <draft>
+   ducta-server extend silver.sales "after clean_orders, one row per customer (latest order wins)"
+   ducta-server apply <draft>
 
 **Existing nodes stay as they are.** Ducta checks it without a model: every
 existing node, every key of the pipeline (``depends_on`` may only grow) and
@@ -200,7 +200,7 @@ do. Like a fix, a file holding a credential is never sent to a remote model.
 Fix a pipeline
 --------------
 
-``ducta-ai fix`` drafts a fix for an existing pipeline: its validation problems,
+``ducta-server fix`` drafts a fix for an existing pipeline: its validation problems,
 the error a run failed with, or what you say is wrong. A fix may rewrite that
 pipeline's file, the modules its nodes run (a stream transform's ``module``
 too), its nodes' files in ``quality/pipelines/``, and the catalog entries of the
@@ -211,10 +211,10 @@ hybrid or ML pipeline is told that type's format (stream nodes and transforms;
 
 .. code-block:: bash
 
-   ducta-ai fix silver.clean                                  # its validation problems
-   ducta-ai fix silver.clean --error-file failure.log         # a run's traceback
-   ducta-ai fix silver.clean --note "Tuition comes in cents"  # what you know
-   ducta-ai drafts                                            # every draft, newest first
+   ducta-server fix silver.clean                                  # its validation problems
+   ducta-server fix silver.clean --error-file failure.log         # a run's traceback
+   ducta-server fix silver.clean --note "Tuition comes in cents"  # what you know
+   ducta-server drafts                                            # every draft, newest first
 
 A draft is judged against the project as it was: problems it already had
 elsewhere do not block a draft, and a fix is good only when no error is left on
@@ -225,7 +225,7 @@ running anything — run the pipeline in ``dev`` to confirm it.
 
 When ``ducta check`` finds errors and a model is set up (and the project's
 ``ai:`` block allows it), it ends with the command that drafts the fix:
-``Draft a fix with AI: ducta-ai fix <pipeline>``.
+``Draft a fix with AI: ducta-server fix <pipeline>``.
 
 Ask for changes
 ---------------
@@ -236,15 +236,15 @@ first:
 
 .. code-block:: bash
 
-   ducta-ai revise 20261010-172522 --note "group by school and year"
+   ducta-server revise 20261010-172522 --note "group by school and year"
 
 Propose a node's quality checks
 -------------------------------
 
 .. code-block:: bash
 
-   ducta-ai quality etl transform                    # the node's output, measured in dev
-   ducta-ai quality etl transform --note "order_id is the key" --env staging
+   ducta-server quality etl transform                    # the node's output, measured in dev
+   ducta-server quality etl transform --note "order_id is the key" --env staging
 
 Ducta reads the node's output in ``--env`` (up to 50,000 rows), measures it —
 for each column its type, share of nulls, number of distinct values and, for
@@ -267,7 +267,7 @@ Document the project
 
 .. code-block:: bash
 
-   ducta-ai document
+   ducta-server document
 
 Proposes a one-line ``description`` for every dataset, pipeline and node that
 has none, and lists in ``metadata.pii`` the columns that hold personal data
@@ -280,8 +280,8 @@ Explain a failed run
 
 .. code-block:: bash
 
-   ducta-ai explain --error-file failure.log
-   ducta start --pipeline etl --env dev 2>&1 | ducta-ai explain --error-file -
+   ducta-server explain --error-file failure.log
+   ducta start --pipeline etl --env dev 2>&1 | ducta-server explain --error-file -
 
 Ducta diagnoses the error first — the kind of failure, the line of your code it
 was raised on, or, when the error gives no line (a Spark error), the function
@@ -296,9 +296,9 @@ Review a node
 
 .. code-block:: bash
 
-   ducta-ai review etl load                     # Ducta's checks, then the model's view
-   ducta-ai review etl load --no-ai             # only Ducta's checks: no model, no data sent
-   ducta-ai review etl load --fail-on high      # exit 3 when something high is found (CI)
+   ducta-server review etl load                     # Ducta's checks, then the model's view
+   ducta-server review etl load --no-ai             # only Ducta's checks: no model, no data sent
+   ducta-server review etl load --fail-on high      # exit 3 when something high is found (CI)
 
 Two passes, both checked by Ducta. First what Ducta is sure of, without a
 model: a retried node whose output is appended (a retry duplicates rows), runs
@@ -314,15 +314,15 @@ dropped, and the review says how many were. Findings already made by Ducta are
 not repeated.
 
 A review changes nothing; it is kept per node (``.ducta/ai/reviews/``). To act
-on a finding, draft a fix: ``ducta-ai fix PIPELINE --note "<the finding>"``.
+on a finding, draft a fix: ``ducta-server fix PIPELINE --note "<the finding>"``.
 
 Review a pipeline
 -----------------
 
 .. code-block:: bash
 
-   ducta-ai review silver.sales                 # the whole pipeline: every node, and across them
-   ducta-ai review silver.sales --no-ai         # only Ducta's checks
+   ducta-server review silver.sales                 # the whole pipeline: every node, and across them
+   ducta-server review silver.sales --no-ai         # only Ducta's checks
 
 Without a node, the review covers the whole pipeline. Ducta's checks run for
 every node (each finding names its node) plus the pipeline's own: no
@@ -332,7 +332,7 @@ function (numbered) and may add findings — **each names its node and must cite
 a line of that node's function, or a setting**; one about a node the pipeline
 does not have, or a line that does not match, is dropped. It may also suggest up
 to three **ideas for new nodes**: those are not checked, and each is a request
-for ``ducta-ai extend``. A pipeline too large for the model's window is refused
+for ``ducta-server extend``. A pipeline too large for the model's window is refused
 before anything is sent (review its nodes one by one). The review is kept per
 pipeline (``.ducta/ai/reviews/pipelines/``) and changes nothing.
 
@@ -351,16 +351,16 @@ implies and without I/O of its own:
 
 .. code-block:: bash
 
-   ducta-ai architect plan "revenue per store and day"   # a blueprint draft
-   ducta-ai revise <draft> --note "keep refunds out"      # ask for changes
-   ducta-ai architect build <draft>                       # one draft with every file
-   ducta-ai apply <built-draft>
-   ducta-ai architect verify silver.stores gold.stores --run --tests   # dev only
+   ducta-server architect plan "revenue per store and day"   # a blueprint draft
+   ducta-server revise <draft> --note "keep refunds out"      # ask for changes
+   ducta-server architect build <draft>                       # one draft with every file
+   ducta-server apply <built-draft>
+   ducta-server architect verify silver.stores gold.stores --run --tests   # dev only
 
 When the request leaves something open (which source, what identifies a row),
 the model asks first: ``plan`` prints its questions; answer them with ``--note``.
-Without a model, ``ducta-ai architect check <file>`` judges a blueprint written
-by hand (or by another assistant) and ``ducta-ai architect scaffold <file>`` makes
+Without a model, ``ducta-server architect check <file>`` judges a blueprint written
+by hand (or by another assistant) and ``ducta-server architect scaffold <file>`` makes
 it a draft whose functions are stubs to fill in. A blueprint draft is never
 applied; ``verify`` never runs in a protected environment.
 
@@ -407,12 +407,12 @@ It runs inside the server (each finished run at once, and a pass every
 
 .. code-block:: bash
 
-   ducta-ai sentinel watch --env dev           # a pass every 60 s; --once for cron
-   ducta-ai sentinel status
-   ducta-ai sentinel incidents                 # --output-format json
-   ducta-ai sentinel triage <run-id>           # what it would do, without acting
-   ducta-ai sentinel pause --reason "db maintenance"   # and: resume
-   ducta-ai sentinel resolve <incident> --note "fixed upstream"
+   ducta-server sentinel watch --env dev           # a pass every 60 s; --once for cron
+   ducta-server sentinel status
+   ducta-server sentinel incidents                 # --output-format json
+   ducta-server sentinel triage <run-id>           # what it would do, without acting
+   ducta-server sentinel pause --reason "db maintenance"   # and: resume
+   ducta-server sentinel resolve <incident> --note "fixed upstream"
 
 Its state and an audit log of every action are in ``.ducta/ai/sentinel/``.
 Incidents resolved or ignored more than 90 days ago move to
@@ -429,11 +429,11 @@ re-run is that person's run) and ask the model for a proposal — an AI job,
 Agents for your assistant
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-``ducta skill install --agents`` also installs both as Claude Code agent
-definitions (``.claude/agents/ducta-architect.md``, ``ducta-sentinel.md``). They
-lean on the commands that need no model (``architect check``/``scaffold``,
-``sentinel triage``/``incidents --output-format json``), so the assistant brings
-the reasoning and Ducta the rules. ``ducta-sentinel`` reads and never edits.
+Both are also defined as assistant agents, in ``skill/agents/`` of this repository
+(``ducta-architect``, ``ducta-sentinel``): copy them to ``.claude/agents/``. They lean on
+the commands that need no model (``architect check``/``scaffold``, ``sentinel
+triage``/``incidents --output-format json``), so the assistant brings the reasoning and
+Ducta the rules. ``ducta-sentinel`` reads and never edits.
 
 In the UI
 ---------
@@ -570,10 +570,10 @@ password, ``password=``/``token=``-style values and bearer tokens replaced by
 whole, since the model answers with whole files: one that holds a credential is
 not sent to a remote provider at all (move the value to a variable, or use a
 local model; a password with spaces in it is the one shape not recognised), and a pipeline whose files exceed 60,000 characters is refused.
-``ducta-ai revise`` checks those files again against the provider it sends them
+``ducta-server revise`` checks those files again against the provider it sends them
 to. With Ollama, a request too large for ``context_tokens`` is refused before it
 is sent.
-With a remote provider, ``ducta-ai new``, ``fix`` and the UI say where this —
+With a remote provider, ``ducta-server new``, ``fix`` and the UI say where this —
 configuration and code — is being sent before they send it.
 
 What a project allows: the ``ai:`` block
@@ -597,17 +597,17 @@ project that does not validate too; a block that cannot be read allows nothing.
 It is the same in every environment. Sentinel's own ``sentinel.propose.remote``
 still decides whether Sentinel proposes *on its own* with a remote model.
 
-Measure a model: ``ducta-ai eval``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Measure a model: ``ducta-server eval``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: bash
 
-   ducta-ai eval                                  # every case, once
-   ducta-ai eval --repeat 3                       # every case three times
-   ducta-ai eval --case fix-wrong-dataset --case new-spanish
-   ducta-ai eval --list                           # the kept reports
-   ducta-ai eval --compare 20261024T101500Z-qwen2.5-coder-14b   # with its previous one
-   ducta-ai eval --out qwen14b.json --output-format json  # also a copy, as JSON
+   ducta-server eval                                  # every case, once
+   ducta-server eval --repeat 3                       # every case three times
+   ducta-server eval --case fix-wrong-dataset --case new-spanish
+   ducta-server eval --list                           # the kept reports
+   ducta-server eval --compare 20261024T101500Z-qwen2.5-coder-14b   # with its previous one
+   ducta-server eval --out qwen14b.json --output-format json  # also a copy, as JSON
 
 Runs fixed cases — three intents drafted from a request (one asked in Spanish),
 fixes of a broken pipeline (a stream setting in the wrong block and a misspelt
@@ -662,7 +662,7 @@ server — is listed below, and *Open* shows it.
 Tokens and retries
 ~~~~~~~~~~~~~~~~~~
 
-``ducta-ai new``, ``fix``, ``review``, ``explain`` and ``eval`` end with the
+``ducta-server new``, ``fix``, ``review``, ``explain`` and ``eval`` end with the
 tokens the model took (``Model usage: 12,345 tokens in (8,000 cached) · 2,345
 out``); drafts, reviews and explanations keep them (``usage``) with the
 ``prompt_version`` that made them, and the API returns both; the web app shows
@@ -680,7 +680,7 @@ Writing YAML that validates and code that matches it needs a code model of
 about 7B parameters or more (for example ``qwen2.5-coder:7b`` or ``:14b``). A
 small general model such as ``llama3.2`` (3B) usually exhausts its attempts:
 the draft is saved with its problems, but it will not validate. Without
-``--model``, ``ducta-ai setup`` picks the largest code model the server has, and
+``--model``, ``ducta-server setup`` picks the largest code model the server has, and
 says so when it has none.
 
 Where the code goes
@@ -693,6 +693,6 @@ folder most ``run:`` references use — ``pipelines/`` in the projects
 Exit codes
 ~~~~~~~~~~
 
-``ducta-ai`` exits ``0`` when it worked, ``2`` when the configuration or the
+``ducta-server`` exits ``0`` when it worked, ``2`` when the configuration or the
 request is wrong (no provider, no key, no project), ``3`` when a draft does not
 validate, and ``5`` when the model could not be reached or understood.

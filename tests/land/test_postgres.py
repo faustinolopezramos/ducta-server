@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 from ducta.gate.gateway.source_errors import SourceUnreachable as ConnectionFailed
 
-from ducta_ai.connect.database import DatabaseConnector as Connector
-from ducta_ai.connect.database import DatabaseSpec
-from ducta_ai.connect.database import check_database as check_spec
+from ducta_server.connect.database import DatabaseConnector as Connector
+from ducta_server.connect.database import DatabaseSpec
+from ducta_server.connect.database import check_database as check_spec
 
 pytestmark = [
     pytest.mark.postgres,

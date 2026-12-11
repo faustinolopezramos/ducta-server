@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import threading
 
-from ducta_ai.server.execution import error_recovery
+from ducta_server.server.execution import error_recovery
 
 
 class TestErrorLogsLocking:
