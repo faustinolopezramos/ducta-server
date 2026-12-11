@@ -29,6 +29,7 @@ ui/dist/
 ui/.storybook-static/
 ui/.design-sync/
 ui/ds-bundle/
+ui/.ds-sync/
 # Local visual-check harness (fake session, machine-specific workspace path)
 ui/.tmp-harness/
 ui/harness.html
