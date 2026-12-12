@@ -327,7 +327,7 @@ export function NodeFocus({
       <ConfirmDialog
         open={confirmRunOpen}
         title="Unsaved changes"
-        description="You have unsaved changes — the last saved version will run, not what you see on screen."
+        description="You have unsaved changes. The last saved version will run, not what you see on screen."
         confirmLabel="Run anyway"
         tone="default"
         onConfirm={() => {
@@ -365,14 +365,27 @@ export function NodeFocus({
             {/* "custom" is the server's word for "no type declared" — not one to show. */}
             {capitalize(layer ?? [schema?.type, fallback?.type].find((t) => t && t !== "custom") ?? "node")}
           </span>
-          {status && (
-            <Pill tone={statusTone(status)}>
-              {capitalize(status)}
-              {schema?.last_execution_duration != null && !execState
-                ? `, ${compactDuration(schema.last_execution_duration)}`
-                : ""}
-            </Pill>
-          )}
+          {/* Status and the overflow menu share the header's right end: in the
+              action row the "…" wrapped onto a line of its own. */}
+          <span className="focus-core-head-end">
+            {status && (
+              <Pill tone={statusTone(status)}>
+                {capitalize(status)}
+                {schema?.last_execution_duration != null && !execState
+                  ? `, ${compactDuration(schema.last_execution_duration)}`
+                  : ""}
+              </Pill>
+            )}
+            {moreActions.length > 0 && (
+              <Menu
+                triggerClassName="focus-more"
+                triggerLabel="More actions"
+                items={moreActions}
+                align="end"
+                trigger={<IconDots size={16} />}
+              />
+            )}
+          </span>
         </header>
 
         <h3 className="focus-title">{name}</h3>
@@ -431,7 +444,7 @@ export function NodeFocus({
             <div className="focus-stream-card__head">
               <span className="focus-stream-card__badge" data-state="stopped">
                 <IconWaveSine size={14} stroke={2} aria-hidden="true" />
-                <span>{streamPlanNode ? "Stream not running" : "Streaming Node"}</span>
+                <span>{streamPlanNode ? "Stream not running" : "Streaming node"}</span>
               </span>
             </div>
             {streamPlanNode ? (
@@ -514,12 +527,12 @@ export function NodeFocus({
                   permission="pipeline.execute"
                   variant="ghost"
                   size="sm"
-                  iconOnly
                   onClick={onRunSample}
-                  aria-label="Run on a sample"
+                  leftIcon={<IconFlask size={14} aria-hidden="true" />}
                   title="Run on a sample: the first 100 rows of each input; outputs go to .ducta/scratch"
                 >
-                  <IconFlask size={15} aria-hidden="true" />
+                  {/* A flask alone did not say what it does. */}
+                  Sample run
                 </PermittedButton>
               )}
             </>
@@ -538,15 +551,6 @@ export function NodeFocus({
             <Button variant="ghost" size="sm" onClick={onViewLogs} leftIcon={<IconTerminal2 size={14} />}>
               View logs
             </Button>
-          )}
-          {moreActions.length > 0 && (
-            <Menu
-              triggerClassName="focus-more"
-              triggerLabel="More actions"
-              items={moreActions}
-              align="start"
-              trigger={<IconDots size={16} />}
-            />
           )}
         </div>
       </article>

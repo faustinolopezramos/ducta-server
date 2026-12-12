@@ -73,7 +73,7 @@ async def lsp_status(
         "root": str(root),
         "hint": None
         if argv
-        else "Install one where the API runs: pip install basedpyright " "(or set LSP_COMMAND).",
+        else "Install one where the API runs: pip install basedpyright (or set LSP_COMMAND).",
     }
 
 

@@ -80,7 +80,7 @@ export function MlopsEmptyState({
     title = `Nothing tracked in ${envLabel} yet`;
     description =
       `MLOps is on in ${envLabel}, but the models found here were saved by runs that did not ` +
-      `track — for example runs in an environment with MLOps off. The next run in ${envLabel} will appear here.`;
+      `track, for example runs in an environment with MLOps off. The next run in ${envLabel} will appear here.`;
   }
 
   return (

@@ -15,6 +15,8 @@ interface PipelineTopBarProps {
   projectName?: string;
   /** Flow / List / YAML, shown first in the bar. */
   lensTabs?: React.ReactNode;
+  /** The canvas tools (View, undo/redo, find, Add node), drawn before the actions. */
+  tools?: React.ReactNode;
   pipelineId: string;
   pipelineType: string;
   hasNodes: boolean;
@@ -160,6 +162,7 @@ export function PipelineTopBar({
   streamNodeCount,
   onOpenStream,
   lensTabs = null,
+  tools = null,
 }: PipelineTopBarProps) {
   // A stream is started and stopped, not run: it has no end, no dates and no "only what
   // changed", so the batch wording and partial-run menu would be wrong for it.
@@ -176,7 +179,7 @@ export function PipelineTopBar({
             pipeline's name is in the header trail, with its switcher. */}
         <span
           className="pipeline-type-tag"
-          title={isStream ? "Streaming pipeline (Spark Structured Streaming)" : "Pipeline type — change it in the YAML lens"}
+          title={isStream ? "Streaming pipeline (Spark Structured Streaming)" : "Pipeline type (change it in the YAML lens)"}
         >
           {pipelineType.toLowerCase() === "ml" ? "ML" : pipelineType}
         </span>
@@ -185,6 +188,8 @@ export function PipelineTopBar({
       {chain && chain.length > 1 && (
         <ChainStrip chain={chain} current={pipelineId} projectId={projectId} status={chainStatus} />
       )}
+
+      {tools}
 
       <div className="pipeline-topbar-actions">
         {envKind(activeEnv) === "prod" && (

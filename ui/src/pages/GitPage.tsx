@@ -12,7 +12,7 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { IconCircleCheck, IconGitBranch, IconGitCommit } from "@tabler/icons-react";
 import { FileTree } from "../components/FileTree";
 import { useGitStatus, useGitLog, useGitAvailable } from "../api/queries";
-import { useGitStage, useGitCommitChanges, useGitPull, useGitPush } from "../api/mutations";
+import { useGitStage, useGitCommitChanges, useGitInit, useGitPull, useGitPush } from "../api/mutations";
 import { useSourceStore } from "../store/workspace";
 import type { SectionTitleProps } from "../types/pages";
 import "./GitPage.styles.css";
@@ -69,6 +69,7 @@ export function GitPage() {
   // A folder that is not a repository has nothing to stage or show: saying
   // "working tree clean" there read as if every change were committed.
   const gitAvailable = useGitAvailable();
+  const gitInit = useGitInit();
   const { data: gitLog, isLoading: logLoading } = useGitLog({ path: browsePath || undefined, limit: 20 });
   const { mutate: stageAll, isPending: isStaging } = useGitStage();
   const { mutate: commitChanges, isPending: isCommitting } = useGitCommitChanges();
@@ -104,14 +105,20 @@ export function GitPage() {
             title="This workspace is not a Git repository"
             description={
               <>
-                Initialise one in the workspace folder to stage, commit and see history here.
-                <div>
+                Initialize one to stage, commit and see the history of your changes here.
+                <div className="git-page__init-hint">
+                  Or run it yourself in the workspace folder:{" "}
                   <span className="empty-state__command">
                     git init
                     <CopyButton label="command" value="git init" />
                   </span>
                 </div>
               </>
+            }
+            action={
+              <PermittedButton permission="git.write" variant="primary" loading={gitInit.isPending} onClick={() => gitInit.mutate(undefined)}>
+                Initialize repository
+              </PermittedButton>
             }
           />
         </Panel>
@@ -131,7 +138,7 @@ export function GitPage() {
                 <EmptyState
                   icon={IconCircleCheck}
                   title="Working tree clean"
-                  description="Nothing to commit — all changes are saved."
+                  description="Nothing to commit. All changes are saved."
                   size="sm"
                 />
               ) : (

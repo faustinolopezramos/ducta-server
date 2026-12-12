@@ -36,6 +36,14 @@ export default defineConfig({
     },
   },
 
+  // The YAML worker (monaco-yaml) imports path-browserify, which is CommonJS.
+  // The dev server pre-bundles only what it finds from the main entry, so the
+  // worker got the raw file, failed on `module.exports`, and Monaco fell back
+  // to the plain editor worker: every YAML request ("getCodeAction",
+  // "findLinks", …) then failed with "Missing requestHandler or method".
+  // The production build converts CommonJS itself; this is for `npm run dev`.
+  optimizeDeps: { include: ["path-browserify"] },
+
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

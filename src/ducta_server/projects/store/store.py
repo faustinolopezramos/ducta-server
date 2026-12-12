@@ -616,6 +616,49 @@ class V2ProjectStore:
             {self.root / PROJECT_FILE: edit}, message or f"settings: {key} = {value!r}"
         )
 
+    def enable_sentinel(self, message: str = "") -> None:
+        """Turn on Sentinel: ``sentinel.enabled: true``, the rest of its block kept."""
+
+        def edit(doc: Any) -> None:
+            from ruamel.yaml.comments import CommentedMap
+
+            block = doc.get("sentinel")
+            if not isinstance(block, dict):
+                block = CommentedMap()
+                doc["sentinel"] = block
+            block["enabled"] = True
+
+        self._transaction({self.root / PROJECT_FILE: edit}, message or "sentinel: enabled")
+
+    def add_alert_rule(self, rule: Dict[str, Any], message: str = "") -> int:
+        """Append one rule to ``alerts:``; returns its index. The rule is checked first."""
+        from ducta_server.project_sections import AlertRule
+
+        checked = AlertRule.model_validate(rule).model_dump(exclude_defaults=False)
+        clean: Dict[str, Any] = {"when": list(checked["when"])}
+        if checked.get("pipelines") and checked["pipelines"] != ["*"]:
+            clean["pipelines"] = list(checked["pipelines"])
+        clean["channels"] = [
+            {k: v for k, v in ch.items() if v not in (None, [], "")} for ch in checked["channels"]
+        ]
+        index = 0
+
+        def edit(doc: Any) -> None:
+            nonlocal index
+            from ruamel.yaml.comments import CommentedSeq
+
+            from ducta_server.ai.yaml_edit import mapping
+
+            rules = doc.get("alerts")
+            if not isinstance(rules, list):
+                rules = CommentedSeq()
+                doc["alerts"] = rules
+            index = len(rules)
+            rules.append(mapping(clean))
+
+        self._transaction({self.root / PROJECT_FILE: edit}, message or "alerts: add a rule")
+        return index
+
     # ── node templates ───────────────────────────────────────────────────────
     _INSTANCE_KEYS = ("inputs", "outputs", "depends_on")
 

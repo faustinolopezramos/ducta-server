@@ -32,6 +32,11 @@
 }
 
 .t-container {
+  /* `width: 100%` because pages sit in a flex column (.page-transition): with
+     only auto margins the container shrank to its content and the pipeline
+     list showed as a narrow strip with cut-off columns. Same fix as
+     .page-container (components/ui/PageContainer.css). */
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 24px;

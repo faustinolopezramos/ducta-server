@@ -140,7 +140,7 @@ export function PipelineExplorer({
                           type="button"
                           className={`explorer__row explorer__row--leaf${selectedDataset === d ? " is-selected" : ""}`}
                           onClick={() => onSelectDataset(d)}
-                          title={`${d} — drag onto the canvas to add a node that reads it`}
+                          title={`${d}: drag onto the canvas to add a node that reads it`}
                           draggable
                           onDragStart={(e) => {
                             e.dataTransfer.setData(DATASET_DRAG_TYPE, d);
@@ -170,7 +170,7 @@ export function PipelineExplorer({
                   <li key={f}>
                     <span
                       className="explorer__row explorer__row--leaf explorer__row--drag"
-                      title={`${f} — drag onto the canvas to make it a node`}
+                      title={`${f}: drag onto the canvas to make it a node`}
                       draggable
                       onDragStart={(e) => {
                         e.dataTransfer.setData(FUNCTION_DRAG_TYPE, f);

@@ -106,7 +106,7 @@ export function RunPage() {
         <EmptyState
           icon={IconPlayerPlay}
           title={fullId.length > 1 ? "More than one run starts with that id" : "No such run"}
-          description={fullId.length > 1 ? `Several runs start with ${runId} — open it from Runs.` : runId}
+          description={fullId.length > 1 ? `Several runs start with ${runId}. Open the one you want from Runs.` : runId}
         />
       </PageContainer>
     );
@@ -193,7 +193,7 @@ export function RunPage() {
           <dt>Status</dt>
           <dd className="run-page__status">
             <StatusBadge status={run.status} size="sm" />
-            {stuck && <span className="run-page__stuck" title="Queued for over 10 minutes — its worker is gone or the queue is wedged">Stuck in queue</span>}
+            {stuck && <span className="run-page__stuck" title="Queued for over 10 minutes: its worker is gone or the queue is wedged">Stuck in queue</span>}
             {run.status === "interrupted" && (
               <span className="run-page__stuck" title={run.error_message ?? undefined}>
                 The server stopped before it finished
@@ -352,5 +352,5 @@ export function nodeTimeHeading(
   const nodeTime = nodes.length ? timelineBars(nodes).total : 0;
   if (total == null || total <= 0 || nodeTime <= 0) return "Where the time went";
   if (nodeTime >= total) return `Node time · ${formatDuration(nodeTime, "precise")}`;
-  return `Node time · ${formatDuration(nodeTime, "precise")} of ${formatDuration(total, "precise")} — the rest is start-up and shutdown`;
+  return `Node time · ${formatDuration(nodeTime, "precise")} of ${formatDuration(total, "precise")} (the rest is start-up and shutdown)`;
 }

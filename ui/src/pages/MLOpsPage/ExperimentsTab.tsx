@@ -64,7 +64,7 @@ function RunActionsCell({
   const handleRerun = async () => {
     const pipelineName = run.tags?.pipeline_name;
     if (!pipelineName) {
-      throw new Error("This run has no recorded pipeline name — it predates rerun support");
+      throw new Error("This run has no recorded pipeline name because it predates rerun support");
     }
     // Prefer the project_id tag (recorded by newer runs); fall back to scanning.
     const projectId = run.tags?.project_id ?? (await findProjectForPipeline(pipelineName));

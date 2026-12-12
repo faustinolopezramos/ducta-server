@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { IconCircleCheck } from "@tabler/icons-react";
 import { isStuckQueued, type AttentionItem, type RunLike } from "../../utils/dashboardStats";
-import { formatRelative } from "../../utils/timeLabels";
+import { formatRelative, formatUtc } from "../../utils/timeLabels";
+import type { PipelineSchedule } from "../../api/schedulesApi";
 import { statusMetaFor } from "../ui/statusMeta";
 import { routes } from "../../utils/routes";
 
@@ -16,6 +17,8 @@ interface RunsPanelProps {
   loading?: boolean;
   /** Cancels a group of runs stuck in the queue; without it the group has no button. */
   onCancelStuck?: (ids: string[]) => void;
+  /** The next scheduled run, named in the all-clear line (the stat row is hidden then). */
+  next?: PipelineSchedule | null;
 }
 
 interface Row {
@@ -34,7 +37,7 @@ interface Row {
  * look, one quiet line says so rather than leaving the section blank, which on
  * first load reads as unfinished rather than as good news.
  */
-export function RunsPanel({ active, attention, projectName, loading = false, onCancelStuck }: RunsPanelProps) {
+export function RunsPanel({ active, attention, projectName, loading = false, onCancelStuck, next = null }: RunsPanelProps) {
   if (loading) return null;
 
   const historyLink = (run: RunLike) =>
@@ -92,19 +95,36 @@ export function RunsPanel({ active, attention, projectName, loading = false, onC
   const shown = rows.slice(0, MAX_ROWS);
   const overflow = rows.length - shown.length;
 
+  // Nothing to look at: one line, with no section label above it. The stat row
+  // is hidden in this case too, so the next run is named here.
+  if (shown.length === 0) {
+    return (
+      <p className="dash-all-clear" role="status">
+        <IconCircleCheck size={15} stroke={1.8} aria-hidden="true" />
+        <span>
+          Nothing failed or running right now.{" "}
+          <span className="dash-all-clear__next">
+            Next run:{" "}
+            {next ? (
+              <span title={formatUtc(next.next_run_at)}>
+                {next.pipeline_name}, {formatRelative(next.next_run_at)}
+              </span>
+            ) : (
+              <Link to="/workspace/schedules">none scheduled</Link>
+            )}
+          </span>
+        </span>
+      </p>
+    );
+  }
+
   return (
     <section className="dash-attention-section" aria-labelledby="dash-attention-title">
       <h2 id="dash-attention-title" className="dash-section-title">
         Needs attention
       </h2>
 
-      {shown.length === 0 ? (
-        <p className="dash-all-clear">
-          <IconCircleCheck size={15} stroke={1.8} aria-hidden="true" />
-          Nothing failed or running right now.
-        </p>
-      ) : (
-        <ul className="dash-attention">
+      <ul className="dash-attention">
           {shown.map(({ key, run, meta, to, status, stuckIds }) => (
             <li key={key} className="dash-attention-item">
               <Link to={to} className="dash-attention-row" data-status={status}>
@@ -130,7 +150,6 @@ export function RunsPanel({ active, attention, projectName, loading = false, onC
             </li>
           )}
         </ul>
-      )}
     </section>
   );
 }

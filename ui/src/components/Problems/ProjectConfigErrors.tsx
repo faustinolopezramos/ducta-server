@@ -29,7 +29,7 @@ export function ProjectConfigErrors({
         <IconAlertTriangle size={20} aria-hidden="true" />
         <div>
           <h1>The project&apos;s configuration has errors</h1>
-          <p>Nothing can run until it loads. Open each problem to fix it — the list updates as you save.</p>
+          <p>Nothing can run until it loads. Open each problem to fix it; the list updates as you save.</p>
         </div>
       </div>
       <ProblemsPanel

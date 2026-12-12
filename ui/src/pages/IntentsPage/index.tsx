@@ -1,7 +1,7 @@
 import type { SectionHeader } from "../../components/App/SectionTabs";
 import { CopyButton } from "../../components/Certificate/CopyButton";
 import { useState, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { IconTarget } from "@tabler/icons-react";
 import { PageContainer, PageHeader } from "../../components/ui";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -59,6 +59,7 @@ function StateChip({ state }: { state: IntentStateName }) {
  */
 export function IntentsPage({ header }: { header?: SectionHeader } = {}) {
   const { projectId = "" } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { data: intents = [], isLoading } = useIntents(projectId);
   const selected = params.get("intent") ?? intents[0]?.name ?? null;
@@ -67,7 +68,7 @@ export function IntentsPage({ header }: { header?: SectionHeader } = {}) {
     <PageContainer>
       <PageHeader
         title={header?.title ?? "Intents"}
-        description="What each dataset must be. A model writes the code once; Ducta proves it against the examples, types and rules, with no model."
+        description="Say what a dataset must be. AI drafts the code; Ducta checks it against your examples and rules."
         tabs={header?.tabs}
       />
       {!isLoading && intents.length === 0 ? (
@@ -76,15 +77,25 @@ export function IntentsPage({ header }: { header?: SectionHeader } = {}) {
           title="No intents yet"
           description={
             <>
-              An intent says what a dataset must be: its columns, examples and rules. Create one
-              from a terminal in the workspace, fill it in, then compile it here.
-              <div>
+              An intent says what a dataset must be: its columns, examples and rules. Write one here,
+              then compile it into code that Ducta checks.
+              <div className="intents__cli-hint">
+                From a terminal:{" "}
                 <span className="empty-state__command">
                   ducta intent new &lt;name&gt;
                   <CopyButton label="command" value="ducta intent new " />
                 </span>
               </div>
             </>
+          }
+          action={
+            <PermittedButton
+              permission="pipeline.write"
+              variant="primary"
+              onClick={() => navigate(routes.ai(projectId, "build", { start: "intent" }))}
+            >
+              Write an intent
+            </PermittedButton>
           }
         />
       ) : (
@@ -367,7 +378,7 @@ function WhatWasProved({ intent }: { intent: IntentDetail }) {
         <ProofRow ok label={stream ? "Static check + preflight + stream plan" : "Static check + preflight"} />
         <ProofRow
           ok={v.examples?.split("/")[0] === v.examples?.split("/")[1]}
-          label={`Examples ${v.examples ?? "—"}${stream ? ` — each a real micro-batch (${intent.output_mode ?? "append"})` : ""}`}
+          label={`Examples ${v.examples ?? "—"}${stream ? ` · each a real micro-batch (${intent.output_mode ?? "append"})` : ""}`}
         />
         {v.sample === "checked" ? (
           <ProofRow

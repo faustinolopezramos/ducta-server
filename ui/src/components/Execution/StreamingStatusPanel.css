@@ -109,7 +109,7 @@
 .stream-card--table > .stream-card__head { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .stream-cols,
 .stream-panel:not(.stream-panel--compact) .stream-row__main { display: grid; grid-template-columns: var(--st-cols); align-items: center; gap: 14px; }
-.stream-cols { padding: 8px calc(20px + var(--st-action) + 12px) 8px 20px; background: var(--st-muted); border-bottom: 1px solid var(--border); font-size: var(--text-2xs); font-weight: var(--weight-semibold); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+.stream-cols { padding: 8px calc(20px + var(--st-action) + 12px) 8px 20px; background: var(--st-muted); border-bottom: 1px solid var(--border); font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: normal; color: var(--text-dim); }
 .stream-cols > :nth-child(5), .stream-cols > :nth-child(6) { text-align: right; }
 
 /* ── Rows ── */
@@ -169,7 +169,7 @@
 .stream-detail--grid { display: grid; gap: 12px; font-size: var(--text-xs); line-height: 1.5; }
 .stream-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px 24px; margin: 0; }
 .stream-facts > div { min-width: 0; }
-.stream-facts dt { font-family: var(--font-sans); font-size: var(--text-2xs); font-weight: var(--weight-semibold); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+.stream-facts dt { font-family: var(--font-sans); font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: normal; color: var(--text-dim); }
 .stream-facts dd { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-medium); color: var(--text); }
 .stream-detail__path { padding: 3px 8px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--st-muted); color: var(--text); font: inherit; overflow-wrap: anywhere; }
 

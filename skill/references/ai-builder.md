@@ -28,7 +28,8 @@ produce a valid draft. For Ollama, raise `context_tokens` in `ai.toml` if the re
 `ducta-server eval` measures the configured model on Ducta's own template (fixed
 cases: intents, fixes, an extension, a revision, a blueprint, a review, an
 explanation, and stream and quality-file configurations) and reports pass rate, attempts, tokens and time; nothing of the
-user's is read. `--repeat N` runs each case N times and names the *flaky* ones.
+user's is read. `--suite build` measures Build itself: ten requests carried to a checked
+dataset (it runs pipelines and takes minutes per request). `--repeat N` runs each case N times and names the *flaky* ones.
 Reports are kept in `~/.ducta/ai/evals/`: `ducta-server eval --list` and
 `--compare A [B]` read them without a model. With a remote model it sends the
 template there and asks first — do not pass `--yes` without the user's OK.
@@ -97,7 +98,7 @@ for failed and late runs, Ducta Sentinel — see [agents](agents.md).
 
 ## In the web app
 
-**Review pipeline** and **Add nodes with AI** (at the top of a pipeline), **Build with AI** (next to *New pipeline*), **Fix with AI** (on a pipeline's problems
+**Review pipeline** and **Add nodes with AI** (at the top of a pipeline), **Create with AI** (next to *New pipeline*: opens Build, which carries a goal to a checked result), **Fix with AI** (on a pipeline's problems
 and on a failed run), **Explain with AI** (on a failed run), **Propose with AI** (a node's
 *Quality* tab), the node's **Review** tab, **Document with AI** (while something has no description), and
 **Settings → AI** (admins choose the model and key).

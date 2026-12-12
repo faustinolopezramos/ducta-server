@@ -5,6 +5,7 @@ import { PermittedButton } from "../../components/ui/PermittedButton";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import type { SectionHeader } from "../../components/App/SectionTabs";
 import {
+  useEnableSentinel,
   usePauseSentinel,
   useResumeSentinel,
   useSentinelIncidents,
@@ -67,7 +68,7 @@ export function SentinelPage({ projectId: propProjectId, header }: { projectId?:
     <PageContainer>
       <PageHeader
         title={header?.title ?? "Reliability"}
-        description={header?.description ?? "Ducta Sentinel watches every run of this project."}
+        description={header?.description ?? "Sentinel watches runs and opens an incident when one fails, is late or is slow."}
         tabs={header?.tabs}
         actions={
           status?.enabled ? (
@@ -90,9 +91,11 @@ export function SentinelPage({ projectId: propProjectId, header }: { projectId?:
             {status.error}
           </p>
         )}
-        {status && !status.enabled && !status.error && <Off />}
+        {status && !status.enabled && !status.error && <Off projectId={projectId} />}
         {status?.enabled && <Cards status={status} />}
 
+        {(status?.enabled || incidents.length > 0 || filter !== "active") && (
+        <>
         <SegmentedControl
           className="rel-filters"
           aria-label="Show incidents"
@@ -111,6 +114,8 @@ export function SentinelPage({ projectId: propProjectId, header }: { projectId?:
           filter={filter}
           onOpen={(i) => setParam("incident", i.id)}
         />
+        </>
+        )}
       </div>
 
       {openId && (
@@ -126,15 +131,20 @@ export function SentinelPage({ projectId: propProjectId, header }: { projectId?:
   );
 }
 
-function Off() {
+function Off({ projectId }: { projectId: string }) {
+  const enable = useEnableSentinel(projectId);
   return (
     <div className="rel-card rel-off">
-      <b>Sentinel is off for this project.</b>
+      <b>Sentinel is off, so no runs are watched.</b>
       <span className="ai-dim">
-        Turn it on in <code>ducta.yaml</code> with <code>sentinel: {"{enabled: true}"}</code>: it then opens an
-        incident for every failed, late or slow run, re-runs what is safe outside protected environments, and leaves the
-        rest to a person with a proposal.
+        Once on, it opens an incident for every failed, late or slow run, re-runs what is safe outside protected
+        environments, and leaves the rest to a person with a proposal.
       </span>
+      <div>
+        <PermittedButton permission="sentinel.manage" variant="primary" size="sm" loading={enable.isPending} onClick={() => enable.mutate()}>
+          Turn on Sentinel
+        </PermittedButton>
+      </div>
     </div>
   );
 }
@@ -149,7 +159,7 @@ function Cards({ status }: { status: SentinelStatus }) {
         <span className="rel-card__value">{acts.length ? acts.join(", ") : "nowhere"}</span>
         <span className="rel-card__sub">
           {status.paused
-            ? "paused — it re-runs nothing"
+            ? "paused: it re-runs nothing"
             : status.protected.length
               ? `observes and proposes in ${status.protected.join(", ")}`
               : "observes and proposes elsewhere"}
@@ -191,7 +201,7 @@ function IncidentList({
   if (incidents.length === 0) {
     return (
       <p className="rel-empty ai-dim">
-        {filter === "active" ? "No active incidents — every watched run is fine." : `No ${filter} incidents.`}
+        {filter === "active" ? "No active incidents. Every watched run is fine." : `No ${filter} incidents.`}
       </p>
     );
   }

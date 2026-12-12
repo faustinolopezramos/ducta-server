@@ -122,7 +122,8 @@ describe("DataPage (profile, relationships, metrics)", () => {
     const tables = await screen.findByRole("complementary", { name: "Tables" });
     expect(within(tables).getByText(/18,532 rows · profiled/)).toBeTruthy();
     expect(within(tables).getByText("Not profiled yet")).toBeTruthy();
-    expect(within(tables).getByText(/Delta table/)).toBeTruthy();
+    // The row stays short; the full reason is on its title.
+    expect(within(tables).getByText("Not readable here").closest("button")?.getAttribute("title")).toMatch(/Delta table/);
     const section = await screen.findByRole("region", { name: "Profile of sources.pedidos" });
     expect(within(section).getAllByText("18,532").length).toBeGreaterThan(0);
     expect(within(section).getByText("Order number")).toBeTruthy();

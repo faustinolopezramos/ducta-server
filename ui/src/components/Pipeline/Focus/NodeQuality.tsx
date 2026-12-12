@@ -124,7 +124,7 @@ export function NodeQuality({
           />
         </div>
       )}
-      {current.length === 0 && <p className="focus-empty">No checks yet — add one, try it on the data, save.</p>}
+      {current.length === 0 && <p className="focus-empty">No checks yet. Add one, try it on the data, then save.</p>}
       <ol className="node-quality__list">
         {current.map((c, i) => {
           const spec = catalog.get(c.name);
@@ -218,7 +218,7 @@ export function NodeQuality({
           leftIcon={<IconFlask size={13} />}
           disabled={!target || !!error || current.length === 0}
           loading={tryChecks.isPending}
-          title={`Run these checks on ${target ?? "the output"} as it is in ${env} — nothing is saved`}
+          title={`Run these checks on ${target ?? "the output"} as it is in ${env}. Nothing is saved.`}
           onClick={() => target && tryChecks.mutate({ dataset: target, env, checks })}
         >
           Try on {env} data

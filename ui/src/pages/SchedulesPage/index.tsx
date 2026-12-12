@@ -56,7 +56,7 @@ export function SchedulesPage({ projectId, header }: { projectId?: string; heade
       {isError ? (
         <EmptyState
           icon={IconCalendarEvent}
-          title="Couldn't load schedules"
+          title="Could not load schedules"
           description="Check that the API is reachable and try again."
           action={<Button variant="ghost" onClick={() => refetch()}>Refresh</Button>}
         />
@@ -131,7 +131,7 @@ export function SchedulesPage({ projectId, header }: { projectId?: string; heade
       <ConfirmDialog
         open={!!scheduleToDelete}
         title={scheduleToDelete ? `Delete schedule for ${scheduleToDelete.pipeline_name}?` : "Delete schedule?"}
-        description="This schedule will stop running automatically. Existing execution history is preserved."
+        description="This schedule will stop running automatically. Its past runs stay in Runs."
         tone="danger"
         confirmLabel="Delete schedule"
         pending={deleteMutation.isPending}

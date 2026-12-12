@@ -233,7 +233,7 @@ function GcModal({
   }
 
   return (
-    <Modal title="Model Garbage Collection" onClose={onClose} width={420}>
+    <Modal title="Model garbage collection" onClose={onClose} width={420}>
       <p className="model-registry-tab__s7">
         Remove old model versions that are no longer needed.
       </p>

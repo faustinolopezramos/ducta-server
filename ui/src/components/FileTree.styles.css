@@ -117,10 +117,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-family: var(--font-sans);
   color: var(--text-dim);
-  text-transform: uppercase;
   border-bottom: 1px solid none;
   flex-shrink: 0;
 }

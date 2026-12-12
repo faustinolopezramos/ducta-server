@@ -118,11 +118,15 @@ class Runtime:
         ledger: Ledger,
         *,
         provider_factory: Optional[Callable[[], Any]] = None,
+        provider_for: Optional[Callable[[str, Path], Any]] = None,
         specialists: Optional[Dict[str, Any]] = None,
         gate_actions: Optional[Dict[str, Callable[..., Dict[str, Any]]]] = None,
     ) -> None:
         self.ledger = ledger
         self.provider_factory = provider_factory
+        #: ``(move, project root) -> provider``: the model of one step, when steps have
+        #: their own (``[steps.*]`` in ``ai.toml``). Without it, one model does them all.
+        self.provider_for = provider_for
         self.specialists = specialists if specialists is not None else SPECIALISTS
         self.gate_actions = gate_actions if gate_actions is not None else GATE_ACTIONS
 
@@ -217,7 +221,9 @@ class Runtime:
         if move.name not in {m.name for m in allowed.moves}:  # a Director cannot pick outside them
             raise AgentError(f"'{move.name}' is not allowed in state '{goal.state}'.", status=409)
         if not can(goal.person, move.permission):
-            goal.note = f"The next step ({move.name}) takes the {move.permission} permission."
+            goal.note = (
+                f"The next step ({move.label or move.name}) takes the {move.permission} permission."
+            )
             self.ledger.save_goal(goal)
             return {"status": "forbidden", "reason": goal.note}
         specialist = self.specialists[move.specialist]
@@ -229,12 +235,19 @@ class Runtime:
             and goal.state == "diagnosed"
         ):
             inputs["diagnosis"] = latest(artifacts, "diagnosis")  # type: ignore[assignment]
+        if move.name == "configure" and (before := latest(artifacts, "stage_plan")) is not None:
+            # Sent back by a person or by the results: the steps to change, not to start over.
+            inputs["stage_plan"] = before
         feedback = self._feedback(goal_id, move)
         if goal.state == "validation_failed":
             report = latest(artifacts, "validation_report")
             feedback += [f"validation failed: {c['check']} ({c.get('detail', '')})"
                          for c in ((report.body.get("checks") or []) if report else []) if not c.get("passed")]  # fmt: skip
 
+        # What every attempt is told: the people's notes (and what validation found).
+        # The problems of an attempt go to the next one only: a model told about
+        # mistakes it has already fixed tends to undo the fix.
+        base = list(feedback)
         for attempt in range(1, goal.budget.max_attempts_per_task + 1):
             goal = self.ledger.get_goal(goal_id)
             task = Task(id=new_id(), goal_id=goal_id, move=move.name, specialist=move.specialist,
@@ -243,18 +256,19 @@ class Runtime:
                         feedback=list(feedback))  # fmt: skip
             self.ledger.add_task(task)
             provider = None
-            if getattr(specialist, "uses_model", False):
-                raw = self.provider_factory() if self.provider_factory else None
-                if raw is not None:
-                    provider = MeteredProvider(
-                        raw, calls_left=goal.budget.max_model_calls - goal.usage.model_calls,
-                        tokens_left=goal.budget.max_tokens - goal.usage.tokens,
-                    )  # fmt: skip
-            ctx = Context(project_root=Path(project_root), env=goal.env, goal_id=goal_id,
-                          request=goal.request, inputs=inputs, feedback=list(feedback),
-                          provider=provider, person=goal.person)  # fmt: skip
             started = time.monotonic()
             try:
+                if getattr(specialist, "uses_model", False):
+                    raw = self._model_of(move.name, Path(project_root))
+                    if raw is not None:
+                        provider = MeteredProvider(
+                            raw, calls_left=goal.budget.max_model_calls - goal.usage.model_calls,
+                            tokens_left=goal.budget.max_tokens - goal.usage.tokens,
+                        )  # fmt: skip
+                ctx = Context(project_root=Path(project_root), env=goal.env, goal_id=goal_id,
+                              request=goal.request, inputs=inputs, feedback=list(feedback),
+                              provider=provider, person=goal.person, attempt=attempt,
+                              attempts=goal.budget.max_attempts_per_task)  # fmt: skip
                 result = specialist.run(ctx)
             except Exception as e:  # noqa: BLE001 — recorded on the task; the goal waits
                 self._finish(
@@ -266,7 +280,7 @@ class Runtime:
                     error=f"{type(e).__name__}: {e}",
                 )
                 goal = self.ledger.get_goal(goal_id)
-                goal.note = f"{move.name} failed: {str(e)[:400]}"
+                goal.note = f"{move.label or move.name} failed: {str(e)[:400]}"
                 self.ledger.save_goal(goal)
                 return {"status": "failed", "task": task.id, "error": goal.note}
             if result.questions:
@@ -281,14 +295,27 @@ class Runtime:
             task.code_audit = {"ok": not problems, "problems": problems}
             if problems:
                 self._finish(goal, task, provider, started, outcome="rejected_by_code")
-                feedback = feedback + problems
+                feedback = base + problems
                 continue
-            review = director.review(goal, move, body)
-            task.director_review = review
-            if not review.get("ok", True):
-                self._finish(goal, task, provider, started, outcome="rejected_by_director")
-                feedback = feedback + list(review.get("reasons") or [])
-                continue
+            # The Director judges what a model wrote. A specialist without one returns
+            # facts its code found: asking again gives the same facts, so a rejection
+            # could only spend the attempts and leave the goal stuck.
+            concerns: List[str] = []
+            if getattr(specialist, "uses_model", False) and not result.by_code:
+                # What code corrected is for the person: a model reads it as faults left.
+                seen = {k: v for k, v in body.items() if k != "corrections"}
+                review = director.review(goal, move, seen)
+                task.director_review = review
+                if not review.get("ok", True):
+                    reasons = list(review.get("reasons") or [])
+                    if attempt < goal.budget.max_attempts_per_task:
+                        self._finish(goal, task, provider, started, outcome="rejected_by_director")
+                        feedback = base + reasons
+                        continue
+                    # The review is advisory (code has passed the result): on the last
+                    # attempt the goal goes on, the concerns stay in view, and a person
+                    # decides at the next gate.
+                    concerns = _unique(reasons)
             artifact = Artifact(
                 new_id(), goal_id, move.produces, body, digest(body), task_id=task.id
             )
@@ -301,16 +328,25 @@ class Runtime:
                 move.on_failure if (result.unsuccessful and move.on_failure) else move.leads_to
             )
             goal.note = result.summary
+            if concerns:
+                goal.note = (f"{result.summary} " if result.summary else "") + (
+                    "The Director still had concerns: " + " ".join(concerns)
+                )
             self.ledger.save_goal(goal)
             return {"status": outcome, "task": task.id, "state": goal.state}
 
         goal = self.ledger.get_goal(goal_id)
-        goal.note = (
-            f"{move.name} did not pass its checks after {goal.budget.max_attempts_per_task} attempts: "
-            + "; ".join(feedback[-3:])
+        tries = goal.budget.max_attempts_per_task
+        goal.note = f"{move.label or move.name} was sent back {tries} times. " + " ".join(
+            _unique(feedback)[-3:]
         )
         self.ledger.save_goal(goal)
         return {"status": "needs_person", "reason": goal.note}
+
+    def _model_of(self, move: str, project_root: Path) -> Any:
+        if self.provider_for is not None:
+            return self.provider_for(move, project_root)
+        return self.provider_factory() if self.provider_factory else None
 
     def _finish(self, goal: Goal, task: Task, provider: Optional[MeteredProvider], started: float,
                 *, outcome: str, error: str = "") -> None:  # fmt: skip
@@ -369,7 +405,7 @@ class Runtime:
         )
         goal = self.ledger.get_goal(goal_id)
         goal.state = gate.leads_to if decision == "approved" else gate.rejected_to
-        goal.note = f"{gate.name}: {decision}" + (f" — {note.strip()}" if note.strip() else "")
+        goal.note = gate_note(gate, decision, note)
         self.ledger.save_goal(goal)
         return {"goal": goal.to_dict(), "action": outcome}
 
@@ -377,3 +413,26 @@ class Runtime:
 def _person(person: Dict[str, Any]) -> Dict[str, Any]:
     return {"id": person.get("id"), "username": person.get("username"),
             "permissions": sorted(person.get("permissions") or [])}  # fmt: skip
+
+
+def _unique(reasons: List[str]) -> List[str]:
+    """Each reason once, in order, ending with a full stop: a model often repeats itself."""
+    seen: List[str] = []
+    for r in reasons:
+        text = str(r).strip()
+        if text and not text.endswith((".", "?", "!")):
+            text += "."
+        if text and text not in seen:
+            seen.append(text)
+    return seen
+
+
+def gate_note(gate: Any, decision: str, note: str = "") -> str:
+    """A person's decision at *gate*, said the way the goal's page shows it."""
+    subject = getattr(gate, "subject", "") or gate.name
+    if decision == "approved":
+        text = f"{subject} was approved."
+    else:
+        text = f"{subject} was sent back."
+    note = note.strip()
+    return f"{text} Note: {note}" if note else text

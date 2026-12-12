@@ -60,7 +60,7 @@ function ChangesPanelBody({ onClose }: { onClose: () => void }) {
       {isLoading ? (
         <Skeleton variant="block" height="240px" />
       ) : data && !data.available ? (
-        <EmptyState icon={IconGitCommit} title="Not a git repository" description="Initialise git in the workspace (Git page) to review and commit changes here." />
+        <EmptyState icon={IconGitCommit} title="Not a git repository" description="Initialize git in the workspace (Git page) to review and commit changes here." />
       ) : changes.length === 0 ? (
         <EmptyState icon={IconGitCommit} title="Nothing to commit" description="Everything saved is already committed." />
       ) : (
@@ -104,7 +104,7 @@ function ChangesPanelBody({ onClose }: { onClose: () => void }) {
             >
               Commit {chosen.length} file{chosen.length === 1 ? "" : "s"}
             </PermittedButton>
-            <p className="changes__hint">Pushing is separate — from the Git page.</p>
+            <p className="changes__hint">Push from the Git page.</p>
           </div>
           <div className="changes__diff" aria-label={shown ? `Diff of ${shown}` : "Diff"}>
             {shown && (diffLoading || !diff) ? (

@@ -139,11 +139,10 @@
 
 .run-checks-modal__s22 {
   display: block;
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: normal;
   margin-bottom: 4px;
 }
 

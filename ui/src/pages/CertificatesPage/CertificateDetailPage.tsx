@@ -184,7 +184,7 @@ export function CertificateDetailPage() {
             <ConfirmDialog
               open={confirmReproduceOpen}
               title="Reproduce this pipeline run?"
-              description="This will start a fresh execution of this pipeline in the current environment to compare new outputs with the certified fingerprints and verify reproducibility."
+              description="This runs the pipeline again in the current environment to compare new outputs with the certified fingerprints and verify reproducibility."
               confirmLabel="Reproduce run"
               tone="default"
               onConfirm={() => {
@@ -194,7 +194,7 @@ export function CertificateDetailPage() {
                   {
                     onSuccess: (exec) => {
                       setReproduceExecId(exec.id);
-                      show("Reproduction run started — this can take a while", "info");
+                      show("Reproduction run started. This can take a while.", "info");
                     },
                     onError: () => show("Could not start reproduction run", "error"),
                   }

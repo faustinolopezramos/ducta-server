@@ -60,7 +60,7 @@ export function FileCompare({
         <div className="file-compare__main">
           <p className="focus-empty">
             This workspace is not a Git repository, so there is no earlier version of the file to compare
-            with. Initialise one (git init) to compare with the last commit, its history or a branch.
+            with. Initialize one (git init) to compare with the last commit, its history or a branch.
           </p>
         </div>
       </div>
@@ -75,16 +75,16 @@ export function FileCompare({
   } else if (mode === "last-good") {
     if (!pipeline) note = "No pipeline runs this file.";
     else if (last.data && !last.data.run_id) note = `${pipeline} has no successful run in ${env} yet.`;
-    else if (last.data && !last.data.git_commit) note = "That run predates commit tracking in certificates — run it again to compare.";
+    else if (last.data && !last.data.git_commit) note = "That run predates commit tracking in certificates. Run it again to compare.";
     else {
       original = atRev.data?.content ?? null;
-      note = `Left: the code ${pipeline}'s last successful run in ${env} used (${last.data?.git_commit?.slice(0, 8)}, ${formatRelative(last.data?.started_at) ?? ""})${last.data?.git_dirty ? " — it also ran uncommitted changes" : ""}. Right: now.`;
+      note = `Left: the code ${pipeline}'s last successful run in ${env} used (${last.data?.git_commit?.slice(0, 8)}, ${formatRelative(last.data?.started_at) ?? ""})${last.data?.git_dirty ? "; it also ran uncommitted changes" : ""}. Right: now.`;
     }
   } else if (mode === "branch") {
     if (branches && others.length === 0) note = "There is no other branch to compare with.";
     else if (chosen) {
       original = atRev.data ? (atRev.data.exists ? atRev.data.content : "") : null;
-      note = `Left: ${chosen.name} (${chosen.sha.slice(0, 8)})${atRev.data && !atRev.data.exists ? " — the file does not exist there" : ""}. Right: now.`;
+      note = `Left: ${chosen.name} (${chosen.sha.slice(0, 8)})${atRev.data && !atRev.data.exists ? "; the file does not exist there" : ""}. Right: now.`;
     }
   } else {
     original = picked ? atRev.data?.content ?? null : null;

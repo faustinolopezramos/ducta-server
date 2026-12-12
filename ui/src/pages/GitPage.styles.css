@@ -117,11 +117,10 @@
 
 .git-page__s17 {
   font-family: var(--font-sans);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: 600;
   margin-bottom: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: normal;
 }
 
 .git-page__s18 {
@@ -146,3 +145,4 @@
   gap: 10px;
   padding: 10px 16px;
 }
+.git-page__init-hint { margin-top: var(--space-2); font-size: var(--text-xs); }

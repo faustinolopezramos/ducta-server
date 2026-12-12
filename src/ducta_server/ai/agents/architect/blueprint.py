@@ -53,6 +53,7 @@ module per pipeline whose functions are stubs until
 from __future__ import annotations
 
 import fnmatch
+import json
 import keyword
 import re
 from dataclasses import asdict, dataclass, field
@@ -393,12 +394,38 @@ def parse_blueprint(data: Any) -> Tuple[Optional[Blueprint], List[str]]:
     )
 
 
+#: Fields whose value is free text: a ": " inside one is text, never a nested mapping.
+_PROSE_FIELD = re.compile(
+    r"^(\s*(?:-\s+)?(?:description|goal|logic):[ \t]+)(?![\"'|>\[{])(.*:\s.*?)\s*$"
+)
+
+
+def _quote_prose(text: str) -> str:
+    """*text* with every unquoted free-text value that holds ": " quoted.
+
+    "description: Complete pipeline: extract, then load" is not YAML (a colon followed by
+    a space starts a mapping); the same line quoted is the text the writer meant."""
+    lines = []
+    for line in text.splitlines():
+        m = _PROSE_FIELD.match(line)
+        lines.append(f"{m.group(1)}{json.dumps(m.group(2), ensure_ascii=False)}" if m else line)
+    return "\n".join(lines)
+
+
 def load_blueprint(text: str) -> Tuple[Optional[Blueprint], List[str]]:
     """A blueprint from YAML text (a file, or the body of a model's block)."""
     try:
         data = yaml.safe_load(text)
     except yaml.YAMLError as e:
-        return None, [f"The blueprint is not valid YAML: {e}"]
+        # The commonest slip (a ": " in a description) is repaired, not sent back: the
+        # repair only quotes text, so what the writer meant is kept.
+        try:
+            data = yaml.safe_load(_quote_prose(text))
+        except yaml.YAMLError:
+            return None, [
+                f'The blueprint is not valid YAML: {e}. Quote any text that holds ": " '
+                '(description: "a: b")'
+            ]
     return parse_blueprint(data)
 
 
@@ -415,14 +442,24 @@ class Existing:
     sources: Set[str] = field(default_factory=set)
     #: ``defaults.catalog`` globs that give a format.
     formats: Dict[str, str] = field(default_factory=dict)
+    #: Datasets an accepted intent produces that no node writes yet: declared in the
+    #: catalog already, they wait for the pipeline a blueprint designs.
+    awaiting: Set[str] = field(default_factory=set)
 
     @classmethod
     def of(cls, root: Path, ctx: Any) -> "Existing":
         from ducta import read_project
 
         formats: Dict[str, str] = {}
+        written: Set[str] = set()
         try:
             project = read_project(root, expand=False)
+            written = {
+                str(out)
+                for pipe in (project.pipelines or {}).values()
+                for node in ((pipe or {}).get("nodes") or {}).values()
+                for out in ((node or {}).get("outputs") or [])
+            }
             defaults = ((project.project or {}).get("defaults") or {}).get("catalog") or {}
             formats = {
                 g: s["format"]
@@ -437,6 +474,7 @@ class Existing:
             nodes={n for nodes in ctx.pipelines.values() for n in nodes},
             sources={s.split(" (")[0] for s in ctx.sources},
             formats=formats,
+            awaiting=(_intent_outputs(root) & set(ctx.catalog)) - written,
         )
 
     def default_format(self, dataset: str) -> Optional[str]:
@@ -444,6 +482,19 @@ class Existing:
             if fnmatch.fnmatchcase(dataset, glob):
                 return fmt
         return None
+
+
+def _intent_outputs(root: Path) -> Set[str]:
+    """What the project's intents produce (``intents/*.intent.yaml``)."""
+    out: Set[str] = set()
+    for path in sorted((Path(root) / "intents").glob("*.intent.yaml")):
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError):
+            continue
+        if isinstance(data, dict) and isinstance(data.get("produces"), str):
+            out.add(data["produces"])
+    return out
 
 
 # ── checking, without a model ───────────────────────────────────────────────
@@ -602,7 +653,11 @@ def _check_node(
     if not _NAME.match(nname):
         errors.append(f"node {nname}: use letters, digits, `_`, `-` and dots")
     if nname in existing.nodes or nname in seen_nodes:
-        errors.append(f"node {nname}: the name is taken (node names are unique in the project)")
+        free = _free_name(nname, existing.nodes | seen_nodes, sep="_")
+        errors.append(
+            f"node {nname}: the name is taken (node names are unique in the project): "
+            f"call it `{free}`, or a name of its own"
+        )
     if node.kind == "ingest":
         errors += _check_ingest_node(nname, node, existing)
     elif node.kind == "transform":
@@ -670,7 +725,12 @@ def _check_dataset(
     """One new dataset: its name, its writer, its write mode and its column lists."""
     errors: List[str] = []
     warnings: List[str] = []
-    if name in existing.datasets:
+    if name in existing.awaiting:
+        errors.append(
+            f"dataset {name} is declared already, for the intent that produces it: write it "
+            "from a node and leave it out of `datasets`"
+        )
+    elif name in existing.datasets:
         errors.append(
             f"dataset {name} is already in the catalog: reuse it as an input, do not redeclare it"
         )
@@ -708,10 +768,25 @@ def _check_dataset(
     return errors, warnings
 
 
+def _free_name(name: str, taken: Set[str], sep: str = "_") -> str:
+    """*name* with the first ``_2``, ``_3``… that nobody has."""
+    n = 2
+    while f"{name}{sep}{n}" in taken:
+        n += 1
+    return f"{name}{sep}{n}"
+
+
 def _check_writers(bp: Blueprint, existing: Existing, writers: Dict[str, List[str]]) -> List[str]:
     """Each dataset the blueprint's nodes write is declared, new, and has one writer."""
     errors: List[str] = []
     for written, who in writers.items():
+        if written in existing.awaiting:
+            # The intent's output: declared already, written by nobody yet.
+            if len(who) > 1:
+                errors.append(
+                    f"dataset {written} is written by {', '.join(who)}: one writer per dataset"
+                )
+            continue
         if written not in bp.datasets:
             errors.append(f"{who[0]}: output {written} must be declared under `datasets`")
         if len(who) > 1:
@@ -719,8 +794,10 @@ def _check_writers(bp: Blueprint, existing: Existing, writers: Dict[str, List[st
                 f"dataset {written} is written by {', '.join(who)}: one writer per dataset"
             )
         if written in existing.datasets:
+            free = _free_name(written, existing.datasets | set(writers) | set(bp.datasets))
             errors.append(
-                f"{who[0]}: {written} already exists and has its writer; write a new dataset"
+                f"{who[0]}: {written} already exists and has its writer; write a new dataset "
+                f"(e.g. `{free}`), or read {written} as an input instead of writing it"
             )
     return errors
 

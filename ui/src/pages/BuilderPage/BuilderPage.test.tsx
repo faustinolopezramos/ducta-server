@@ -15,7 +15,7 @@ const goal = () => ({
 });
 const status = () => ({
   goal: goal(),
-  waiting_for: state === "reviewed" ? { gate: "design_approved", question: "Do these steps build it the way you want?", permission: "pipeline.write" } : null,
+  waiting_for: state === "intent_drafted" ? { gate: "intent_accepted", question: "Is this the result you want?", permission: "pipeline.write" } : state === "reviewed" ? { gate: "design_approved", question: "Do these steps build it the way you want?", permission: "pipeline.write" } : null,
   next_moves: [],
   running: false,
   tasks: [
@@ -30,10 +30,20 @@ const status = () => ({
   decisions: [],
 });
 
+let aiConfigured = true;
+const TRIED = {
+  ok: true, columns: ["category", "total"], rows: [{ category: "toys", total: 30 }], total: 1,
+  sources: [{ dataset: "source_data", rows: 20000, total: 90000 }], sampled: true,
+  steps: ["One row per category, with total."], assumptions: ["Repeated rows all count; no example has a repeated row."],
+  concerns: ["category is empty in 1 row(s), and the result says it never is"],
+};
+let tried: Record<string, unknown> = TRIED;
+
 vi.mock("../../api/client", () => {
   const client = {
     get: (url: string) => {
       if (url === "/auth/me") return Promise.resolve({ data: { id: "u", username: "ana", permissions } });
+      if (url === "/ai/settings") return Promise.resolve({ data: { configured: aiConfigured, model: aiConfigured ? "qwen" : null } });
       if (url.endsWith("/goals")) return Promise.resolve({ data: [goal()] });
       if (url.endsWith("/goals/g1")) return Promise.resolve({ data: status() });
       return Promise.resolve({ data: {} });
@@ -45,6 +55,7 @@ vi.mock("../../api/client", () => {
           input: { name: "orders", columns: ["category", "amount"], rows: [{ category: "toys", amount: -1 }], total: 508 },
           steps: [{ sentence: "Keep the rows where amount >= 0.", columns: ["category", "amount"], rows: [{ category: "toys", amount: 10 }], total: 498 }],
         } });
+      if (url.endsWith("/try")) return Promise.resolve({ data: tried });
       if (url.endsWith("/goals")) return Promise.resolve({ data: { ...goal(), id: "g2", state: "new" } });
       if (url.includes("/gates/")) { state = "approved"; return Promise.resolve({ data: { goal: goal() } }); }
       return Promise.resolve({ data: {} });
@@ -72,6 +83,8 @@ beforeEach(() => {
   permissions = ["*"];
   state = "reviewed";
   posts.length = 0;
+  aiConfigured = true;
+  tried = TRIED;
 });
 
 describe("BuilderPage", () => {
@@ -94,6 +107,8 @@ describe("BuilderPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(posts.some((p) => p.url.endsWith("/gates/design_approved"))).toBe(true));
     expect(posts.find((p) => p.url.endsWith("/gates/design_approved"))!.body).toEqual({ decision: "approved", note: "" });
+    // The approval is the go-ahead: the agents continue without a second click.
+    await waitFor(() => expect(posts.some((p) => p.url.endsWith("/goals/g1/advance"))).toBe(true));
   });
 
   it("starts a goal from the result wanted and lets the agents begin", async () => {
@@ -102,6 +117,40 @@ describe("BuilderPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await waitFor(() => expect(posts.some((p) => p.url.endsWith("/goals/g2/advance"))).toBe(true));
     expect(posts[0]).toEqual({ url: "/projects/demo/goals", body: { request: "Orders per category", env: "dev" } });
+  });
+
+  it("shows the result wanted on the real rows before it is approved", async () => {
+    state = "intent_drafted";
+    renderAt();
+    fireEvent.click(await screen.findByRole("button", { name: "Try with real data" }));
+    const result = await screen.findByRole("region", { name: /On your real data/ });
+    expect(result.textContent).toContain("toys");
+    expect(result.textContent).toContain("20,000 of 90,000 rows of source_data");
+    expect(result.textContent).toContain("category is empty in 1 row(s)");
+    expect(result.textContent).toContain("Repeated rows all count");
+    expect(posts.some((p) => p.url.includes("/gates/"))).toBe(false);
+  });
+
+  it("says why a result cannot be tried", async () => {
+    state = "intent_drafted";
+    tried = { ok: false, reason: "The examples do not say how to compute this result." };
+    renderAt();
+    fireEvent.click(await screen.findByRole("button", { name: "Try with real data" }));
+    expect(await screen.findByText("The examples do not say how to compute this result.")).toBeTruthy();
+  });
+
+  it("arrives with the request written by another screen", async () => {
+    renderAt("/p/demo/build?want=Revenue%20per%20store");
+    expect(((await screen.findByLabelText("What result do you want?")) as HTMLTextAreaElement).value).toBe("Revenue per store");
+  });
+
+  it("says the agents need a model, and does not start without one", async () => {
+    aiConfigured = false;
+    renderAt("/p/demo/build");
+    expect(await screen.findByText(/The agents need an AI model/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Choose a provider and model" }).getAttribute("href")).toBe("/p/demo/ai/settings");
+    fireEvent.change(screen.getByLabelText("What result do you want?"), { target: { value: "Orders per category" } });
+    expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("does not let a person without the gate's permission decide", async () => {

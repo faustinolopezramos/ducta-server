@@ -94,6 +94,20 @@ export interface LayoutOptions {
    * placed by their dependencies alone.
    */
   bandOf?: (id: string) => number | undefined;
+  /**
+   * At most this many nodes per layer. A wider layer (eight nodes reading one
+   * dataset, ten outputs nobody reads) spills its most movable nodes into the
+   * layers after it, so the drawing grows along the flow instead of across
+   * it. Ignored while bands are active: a band's extent is fixed.
+   */
+  maxPerLayer?: number;
+  /**
+   * Pack each layer tight and centre it, in the order that crosses fewest
+   * edges, instead of aligning every card under its neighbours. Alignment keeps
+   * long edges straight, but on a large graph it spreads each layer far wider
+   * than its cards; packed, the width is that of the widest layer.
+   */
+  packAcross?: boolean;
 }
 
 /** Where a band landed, measured along the flow (y for `TB`, x for `LR`). */
@@ -201,6 +215,61 @@ export function layoutDag(
     crossings: rotated.crossings,
     bands: rotated.bands,
   };
+}
+
+/** Room beside a long edge's pass through a layer, in place of a card gap. */
+const DUMMY_GAP = 16;
+
+/**
+ * Lay each layer out tight, in its current order, centred on one axis. A long
+ * edge's pass through a layer takes a narrow lane rather than a card's gap.
+ */
+function packLayers(layers: Cell[][], nodeGap: number): void {
+  const gapAfter = (a: Cell, b: Cell) => (a.dummy || b.dummy ? DUMMY_GAP : nodeGap);
+  const widthOf = (layer: Cell[]) =>
+    layer.reduce((w, c, i) => w + c.width + (i > 0 ? gapAfter(layer[i - 1], c) : 0), 0);
+  const widest = Math.max(0, ...layers.map(widthOf));
+  for (const layer of layers) {
+    let cursor = (widest - widthOf(layer)) / 2;
+    layer.forEach((c, i) => {
+      if (i > 0) cursor += gapAfter(layer[i - 1], c);
+      c.x = cursor;
+      cursor += c.width;
+    });
+  }
+}
+
+/**
+ * Spill every layer wider than `cap` into the next one. The nodes that move
+ * are the ones with the most room before their nearest child (sinks first,
+ * then fewer children, then the later ones), and whatever they push is pushed
+ * along with them, so a child always stays below its parent.
+ */
+function capLayerWidth(
+  ids: string[],
+  children: Map<string, string[]>,
+  layerOf: Map<string, number>,
+  cap: number,
+): void {
+  const push = (id: string, to: number) => {
+    if (layerOf.get(id)! >= to) return;
+    layerOf.set(id, to);
+    for (const kid of children.get(id)!) push(kid, to + 1);
+  };
+  for (let layer = 0; layer <= Math.max(...layerOf.values()); layer++) {
+    const inLayer = ids.filter((id) => layerOf.get(id) === layer);
+    if (inLayer.length <= cap) continue;
+    const slack = (id: string) => {
+      const kids = children.get(id)!;
+      return kids.length ? Math.min(...kids.map((k) => layerOf.get(k)!)) - layer - 1 : Number.POSITIVE_INFINITY;
+    };
+    const ranked = inLayer
+      .map((id, index) => ({ id, index, slack: slack(id), kids: children.get(id)!.length }))
+      .sort((a, b) =>
+        a.slack !== b.slack ? (a.slack > b.slack ? -1 : 1) : a.kids !== b.kids ? a.kids - b.kids : b.index - a.index,
+      );
+    for (const { id } of ranked.slice(0, inLayer.length - cap)) push(id, layer + 1);
+  }
 }
 
 function layoutTopDown(
@@ -321,6 +390,10 @@ function layoutTopDown(
     const band = bandsActive ? bandOf!(n.id) : undefined;
     if (band !== undefined) target = Math.min(target, bandCap.get(band)!);
     if (target > layerOf.get(n.id)!) layerOf.set(n.id, target);
+  }
+
+  if (options.maxPerLayer && options.maxPerLayer > 0 && !bandsActive) {
+    capLayerWidth(nodes.map((n) => n.id), children, layerOf, options.maxPerLayer);
   }
 
   // Tightening can empty a layer; compact so layer indices stay consecutive.
@@ -591,6 +664,12 @@ function layoutTopDown(
       for (let l = layers.length - 2; l >= 0; l--) placeLayer(layers[l], "down");
     }
   }
+  // End on a downward sweep: the passes alternate, and ending on one that
+  // moves the parents left a card that reads many inputs at the edge of their
+  // row instead of under its middle.
+  for (let l = 1; l < layers.length; l++) placeLayer(layers[l], "up");
+
+  if (options.packAcross) packLayers(layers, nodeGap);
 
   // ── 6. Y coordinates ─────────────────────────────────────────────────────
   let top = padding;

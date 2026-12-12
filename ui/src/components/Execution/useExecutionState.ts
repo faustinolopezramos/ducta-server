@@ -173,7 +173,7 @@ export function useExecutionState(
 
   const handleCopyCommand = useCallback(async () => {
     const command = buildStartCommand({ pipelineName, env: activeEnv, startDate: startDate || undefined, endDate: endDate || undefined });
-    try { await navigator.clipboard.writeText(command); show("CLI command copied — run it from the workspace root", "success"); }
+    try { await navigator.clipboard.writeText(command); show("CLI command copied. Run it from the workspace root.", "success"); }
     catch { show(command, "info"); }
   }, [pipelineName, activeEnv, startDate, endDate, show]);
 

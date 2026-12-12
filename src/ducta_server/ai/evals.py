@@ -599,6 +599,31 @@ examples:
     EvalCase("explain-keyerror", "explain", about="explain a KeyError in transform"),
 ]
 
+
+def build_cases() -> List[EvalCase]:
+    """The agents' journey, measured (:mod:`ducta_server.agents.evals`): each request from
+    its words (``build-…``) and from an intent already approved (``steps-…``). They run
+    pipelines and take minutes each, so ``ducta-server eval`` runs them only when asked."""
+    from ducta_server.agents.evals import GOALS
+
+    return [
+        EvalCase(f"{kind}-{g.id}", kind, g.request, about=g.about)
+        for kind in ("build", "steps")
+        for g in GOALS
+    ]
+
+
+#: What ``--suite`` takes: the kinds of case each one runs.
+SUITES = {"drafts": None, "build": "build", "steps": "steps"}
+
+
+def suite(name: str) -> List[EvalCase]:
+    if name not in SUITES:
+        raise AIConfigError(f"Unknown eval suite '{name}' (one of: {', '.join(SUITES)})")
+    kind = SUITES[name]
+    return list(CASES) if kind is None else [c for c in build_cases() if c.kind == kind]
+
+
 #: The failure ``explain-keyerror`` explains: what Ducta's diagnosis of it would say.
 _DIAGNOSIS = {
     "kind": "code",
@@ -731,7 +756,7 @@ def select(ids: Optional[Sequence[str]] = None) -> List[EvalCase]:
     """The cases named by *ids* (all when none), refusing an unknown one."""
     if not ids:
         return list(CASES)
-    known = {c.id: c for c in CASES}
+    known = {c.id: c for c in [*CASES, *build_cases()]}
     unknown = [i for i in ids if i not in known]
     if unknown:
         raise AIConfigError(
@@ -901,6 +926,16 @@ def run_case(
             if review.dropped:
                 result.misses.append(f"{review.dropped} finding(s) cited nothing real")
             result.passed = not review.notes
+        elif case.kind in ("build", "steps"):
+            from ducta_server.agents.evals import GOALS, run_goal
+
+            goal = next(g for g in GOALS if case.id == f"{case.kind}-{g.id}")
+            built = run_goal(
+                root, goal, provider, from_intent=case.kind == "steps", should_stop=should_stop
+            )
+            result.usage, result.attempts = built.usage, built.attempts
+            result.misses, result.passed = [_quiet(m) for m in built.misses], built.passed
+            result.errors = int(bool(built.unanswered) and not built.passed)
         elif case.kind == "explain":
             from ducta_server.ai.explain import explain_failure
 

@@ -248,7 +248,7 @@ export function NodeOutputsSection({
             aria-label="Dataset format"
           >
             <option value="parquet">Parquet</option>
-            <option value="delta">Delta Table</option>
+            <option value="delta">Delta table</option>
             <option value="csv">CSV</option>
             <option value="duckdb">DuckDB</option>
             <option value="jsonl">JSON Lines</option>

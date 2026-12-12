@@ -34,7 +34,7 @@ export function useBreakpointGutter(editor: Editor | null, monaco: Monaco | null
     const decorations = [
       ...(lines ?? []).map((line) => ({
         range: new monaco.Range(line, 1, line, 1),
-        options: { glyphMarginClassName: "bp-dot", glyphMarginHoverMessage: { value: "Breakpoint — click to remove" }, stickiness: 1 },
+        options: { glyphMarginClassName: "bp-dot", glyphMarginHoverMessage: { value: "Breakpoint (click to remove)" }, stickiness: 1 },
       })),
       ...(stoppedLine
         ? [{ range: new monaco.Range(stoppedLine, 1, stoppedLine, 1), options: { isWholeLine: true, className: "bp-stopped-line", glyphMarginClassName: "bp-stopped" } }]

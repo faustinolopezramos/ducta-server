@@ -270,3 +270,12 @@ def test_ollama_says_when_the_context_window_is_full():
     full = {"model": "m", "message": {"content": "x"}, "prompt_eval_count": 16384}
     with pytest.raises(AIError, match="context_tokens"):
         _ollama(lambda r: httpx.Response(200, json=full)).complete("s", [ChatMessage("user", "q")])
+
+
+@pytest.mark.parametrize("base_url", ["http://host:11434", "http://host:11434/v1"])
+def test_ollama_lists_its_models_with_or_without_v1_in_the_address(base_url):
+    def handler(request):
+        assert str(request.url) == "http://host:11434/v1/models"
+        return httpx.Response(200, json={"data": [{"id": "b"}, {"id": "a"}]})
+
+    assert _ollama(handler, base_url=base_url).list_models() == ["a", "b"]

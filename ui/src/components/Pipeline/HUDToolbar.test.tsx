@@ -61,9 +61,38 @@ describe("HUDToolbar", () => {
     expect(onCollapseAll).toHaveBeenCalled();
   });
 
+  it("chooses how much the canvas draws per node, saying what auto picked", () => {
+    const onChange = vi.fn();
+    render(<HUDToolbar {...base} density={{ setting: "auto", autoPick: "compact", onChange }} />);
+    openView();
+    expect(screen.getByRole("radio", { name: "Auto (compact here)" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Detailed: every input and output in full" }));
+    expect(onChange).toHaveBeenCalledWith("detailed");
+  });
+
   it("names the pipeline a new node goes into", () => {
     render(<HUDToolbar {...base} addNodeTarget="golden.transformation" />);
     expect(screen.getByRole("button", { name: "Add node to golden.transformation" })).toBeInTheDocument();
+  });
+
+  it("splits into the top bar's editing tools and the canvas's zoom", () => {
+    const zoom = { onZoomIn: () => {}, onZoomOut: () => {}, onFitView: () => {} };
+    const { unmount } = render(<HUDToolbar {...base} {...zoom} addNodeTarget="etl" parts="edit" />);
+    // The trail already names the pipeline, so the bar's button shows a shorter
+    // word; its accessible name still says where the node goes.
+    expect(screen.getByRole("button", { name: "Add node to etl" })).toHaveTextContent(/^Add node$/);
+    expect(screen.queryByRole("group", { name: "Canvas viewport" })).toBeNull();
+    unmount();
+
+    render(<HUDToolbar {...base} {...zoom} parts="viewport" />);
+    expect(screen.getByRole("group", { name: "Canvas viewport" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Add node/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^View/ })).toBeNull();
+  });
+
+  it("leaves no empty slot in the top bar in the YAML lens", () => {
+    const { container } = render(<HUDToolbar {...base} lens="yaml" showLens={false} parts="edit" />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("drops the editing controls and the direction in the YAML lens", () => {

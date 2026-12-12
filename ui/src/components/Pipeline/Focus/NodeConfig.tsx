@@ -31,7 +31,7 @@ export function NodeConfig({
 }) {
   const { data, isLoading, isError } = useEffectiveConfig(projectId, pipeline, node);
   if (isLoading) return <Skeleton variant="block" height="120px" />;
-  if (isError || !data) return <p className="focus-empty">The settings could not be read — check Problems.</p>;
+  if (isError || !data) return <p className="focus-empty">The settings could not be read. Check Problems.</p>;
   const envs = data.environments;
 
   return (

@@ -107,6 +107,9 @@ export function ProjectsList({ projects, loading, error, onRetry }: ProjectsList
       />
 
       <div className="dash-stack">
+        {/* With nothing running, queued or failed, the three numbers would all
+            be zero: the all-clear line below says it once instead. */}
+        {(runsLoading || stats.active.length > 0 || stats.failedLast24h > 0 || stats.attention.length > 0) && (
         <OpsSummary
           runningCount={stats.active.filter((r) => r.status !== "pending").length}
           queuedCount={stats.active.filter((r) => r.status === "pending").length}
@@ -115,6 +118,7 @@ export function ProjectsList({ projects, loading, error, onRetry }: ProjectsList
           next={next}
           loading={runsLoading}
         />
+        )}
 
         <RunsPanel
           active={stats.active}
@@ -122,6 +126,7 @@ export function ProjectsList({ projects, loading, error, onRetry }: ProjectsList
           projectName={projectName}
           loading={runsLoading}
           onCancelStuck={canWrite ? (ids) => bulkCancel(ids) : undefined}
+          next={next}
         />
 
         <ProjectsBoard

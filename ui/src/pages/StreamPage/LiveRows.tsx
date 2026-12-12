@@ -176,7 +176,7 @@ export function LiveRows({
         </div>
       ) : rows && rows.length === 0 ? (
         <div className="live-rows__empty" role="status">
-          Nothing written yet — rows appear here as the node lands them.
+          Nothing written yet. Rows appear here as the node writes them.
         </div>
       ) : (
         rows && <RowsTable rows={rows} columns={columns} fresh={fresh} />

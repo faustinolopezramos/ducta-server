@@ -498,8 +498,7 @@ def _config_findings(facts: ReviewFacts) -> List[Finding]:
                 "quality",
                 "Other nodes read this output, and nothing checks it",
                 f"{', '.join(users[:5])} read {', '.join(read_elsewhere)}; bad data here reaches them silently.",
-                "Add a quality block (or `ducta-server quality "
-                f"{facts.pipeline} {facts.node}`).",
+                f"Add a quality block (or `ducta-server quality {facts.pipeline} {facts.node}`).",
                 key="quality",
             )
         )

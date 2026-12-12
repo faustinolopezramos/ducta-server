@@ -143,7 +143,7 @@ export function AIExplanation({
             )}
           </div>
           <p className="ai-dim ai-fine">
-            {settings?.is_local ? "Local model — nothing left this machine. " : ""}Nothing was changed.
+            {settings?.is_local ? "Local model: nothing left this machine. " : ""}Nothing was changed.
           </p>
         </div>
       )}

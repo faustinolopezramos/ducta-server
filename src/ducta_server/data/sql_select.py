@@ -175,6 +175,8 @@ def validate_select(
         if name in lowered:
             used.append(name)
 
+    # A table's name used as a column is the whole row in DuckDB (a struct, PII included).
+    relations = {n.lower() for n in aliases} | {c.lower() for c in ctes}
     # Output names (ORDER BY "Total") are the aliases the query gives, nothing else.
     outputs = {s.alias.lower() for s in tree.expressions if isinstance(s, exp.Alias)}
     for star in tree.find_all(exp.Star):
@@ -196,6 +198,8 @@ def validate_select(
                 raise SQLRefused(f"'{column.name}' is not a column of {table_name}.")
         else:
             candidates = [t for t in used if name in lowered[t]]
+            if not candidates and name in relations:
+                raise SQLRefused(f"'{column.name}' names a table, not a column.")
             if not candidates and name not in outputs:
                 raise SQLRefused(f"'{column.name}' is not a column of this question's tables.")
         if not can_read_pii and any(name in personal.get(t, set()) for t in candidates):

@@ -7,6 +7,8 @@ import { useParams } from "react-router-dom";
 import { PageContainer, PageHeader } from "../../components/ui";
 import { PermittedButton } from "../../components/ui/PermittedButton";
 import { apiErrorMessage } from "../../api/mutations/errors";
+import { useProjectDatasets } from "../../api/queries/datasets";
+import { Button } from "../../components/ui";
 import {
   reportUrl, useAddTile, useCreateDashboard, useDashboard, useDashboards, useDataProducts,
   useInsights, usePublishProduct, useRefreshDashboard, type DataProduct, type Tile,
@@ -17,25 +19,66 @@ import "./analysis.css";
 const list = (text: string) => text.split(",").map((s) => s.trim()).filter(Boolean);
 
 function Publish({ projectId }: { projectId: string }) {
+  const [open, setOpen] = useState(false);
   const publish = usePublishProduct(projectId);
+  const { data: catalog } = useProjectDatasets(projectId);
+  // Outputs first: a data product is published from what a pipeline writes.
+  const names = (catalog?.datasets ?? [])
+    .filter((d) => d.producers.length > 0)
+    .map((d) => d.name)
+    .sort();
   const [form, setForm] = useState({ dataset: "", name: "", metrics: "", dimensions: "", freshness: "" });
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setForm({ ...form, [k]: e.target.value });
   const submit = () =>
     publish.mutate(
       { dataset: form.dataset.trim(), name: form.name.trim(), metrics: list(form.metrics), dimensions: list(form.dimensions),
         freshness_hours: form.freshness ? Number(form.freshness) : null },
-      { onSuccess: () => setForm({ dataset: "", name: "", metrics: "", dimensions: "", freshness: "" }) },
+      {
+        onSuccess: () => {
+          setForm({ dataset: "", name: "", metrics: "", dimensions: "", freshness: "" });
+          setOpen(false);
+        },
+      },
+    );
+  if (!open)
+    return (
+      <div className="ana-publish-cta">
+        <PermittedButton permission="pipeline.write" variant="secondary" size="sm" onClick={() => setOpen(true)}>
+          {t.publish}
+        </PermittedButton>
+      </div>
     );
   return (
     <section className="ana-card" aria-labelledby="ana-publish">
       <h3 id="ana-publish" className="ana-h3">{t.publish}</h3>
-      <label className="ana-label">{t.dataset}<input value={form.dataset} onChange={set("dataset")} /></label>
+      <label className="ana-label">
+        {t.dataset}
+        {names.length > 0 ? (
+          <select value={form.dataset} onChange={set("dataset")}>
+            <option value="" disabled>{t.pickDataset}</option>
+            {names.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        ) : (
+          <input value={form.dataset} onChange={set("dataset")} />
+        )}
+        <span className="ana-help">{t.datasetHelp}</span>
+      </label>
       <label className="ana-label">{t.name}<input value={form.name} onChange={set("name")} /></label>
-      <label className="ana-label">{t.metrics}<input value={form.metrics} onChange={set("metrics")} /></label>
-      <label className="ana-label">{t.dimensions}<input value={form.dimensions} onChange={set("dimensions")} /></label>
+      <label className="ana-label">
+        {t.metrics}<input value={form.metrics} onChange={set("metrics")} />
+        <span className="ana-help">{t.listHelp}</span>
+      </label>
+      <label className="ana-label">
+        {t.dimensions}<input value={form.dimensions} onChange={set("dimensions")} />
+        <span className="ana-help">{t.listHelp}</span>
+      </label>
       <label className="ana-label">{t.freshness}<input type="number" min={1} value={form.freshness} onChange={set("freshness")} /></label>
-      <PermittedButton permission="pipeline.write" loading={publish.isPending}
-        disabled={!form.dataset.trim() || !form.name.trim()} onClick={submit}>{t.publish}</PermittedButton>
+      <div className="ana-actions">
+        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>{t.cancel}</Button>
+        <PermittedButton permission="pipeline.write" size="sm" loading={publish.isPending}
+          disabled={!form.dataset.trim() || !form.name.trim()} onClick={submit}>{t.publishShort}</PermittedButton>
+      </div>
       {publish.isError && <p role="alert" className="ana-error">{apiErrorMessage(publish.error)}</p>}
     </section>
   );

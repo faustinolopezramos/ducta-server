@@ -27,7 +27,7 @@ const NODE_NAME = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 export function nodeNameError(name: string, taken: ReadonlySet<string>): string | null {
   if (!name) return "A node needs a name.";
   if (!NODE_NAME.test(name)) return "Start with a letter or _, then letters, digits, _, - or .";
-  if (taken.has(name)) return `“${name}” already exists — node names are unique in the project.`;
+  if (taken.has(name)) return `“${name}” already exists. Node names are unique in the project.`;
   return null;
 }
 

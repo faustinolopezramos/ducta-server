@@ -1,5 +1,9 @@
 import { useMemo, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { IconBrain } from "@tabler/icons-react";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { PermittedButton } from "../../components/ui/PermittedButton";
+import { routes } from "../../utils/routes";
 import { PageContainer } from "../../components/ui/PageContainer";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Select } from "../../components/ui/Select";
@@ -68,6 +72,31 @@ export function MLOpsPage() {
     setSearchParams(next, { replace: true });
   };
 
+  const navigate = useNavigate();
+  if (!pipelinesLoading && pipelineOptions.length === 0) {
+    return (
+      <PageContainer>
+        <PageHeader title="Models" description="Experiments and the model registry of this project's ML pipelines." />
+        <EmptyState
+          icon={IconBrain}
+          title="No ML pipelines yet"
+          description="An ML pipeline trains a model against a baseline and evaluates it. Its experiments and registered models appear here."
+          action={
+            routeProject ? (
+              <PermittedButton
+                permission="pipeline.write"
+                variant="primary"
+                onClick={() => navigate(routes.ai(routeProject, "build", { start: "ml" }))}
+              >
+                Train an ML model
+              </PermittedButton>
+            ) : undefined
+          }
+        />
+      </PageContainer>
+    );
+  }
+
   return (
     <PageContainer>
       <PageHeader
@@ -82,9 +111,6 @@ export function MLOpsPage() {
             containerClassName="mlops-pipeline-select"
           >
             <option value="">{pipelinesLoading ? "Loading pipelines…" : "Select a pipeline…"}</option>
-            {!pipelinesLoading && pipelineOptions.length === 0 && (
-              <option value="" disabled>No ML pipelines in this project</option>
-            )}
             {pipelineOptions.map((p) => (
               <option key={`${p.projectId}/${p.pipelineName}`} value={p.pipelineName}>
                 {routeProject ? p.pipelineName : `${p.projectName} / ${p.pipelineName}`}

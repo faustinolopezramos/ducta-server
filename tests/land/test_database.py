@@ -150,7 +150,7 @@ def test_a_name_is_resolved_once_and_the_checked_address_is_used(tmp_path, monke
     assert built["connect_args"]["hostaddr"] == "203.0.113.7"
 
     # MySQL and SQL Server have no hostaddr: they connect to the checked address itself.
-    monkeypatch.setattr("sqlalchemy.event.listens_for", lambda *a: (lambda f: f))
+    monkeypatch.setattr("sqlalchemy.event.listens_for", lambda *a: lambda f: f)
     mysql = DatabaseSpec(kind="mysql", host="rebind.example", database="d", username="u",
                          address="203.0.113.8")  # fmt: skip
     Connector(mysql).engine()

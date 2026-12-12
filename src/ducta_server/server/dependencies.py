@@ -20,6 +20,7 @@ SPDX-License-Identifier: Apache-2.0
 
 from __future__ import annotations
 
+import posixpath
 from pathlib import Path
 from typing import Annotated, Optional, cast
 
@@ -285,7 +286,8 @@ def project_of_request(request: Request) -> Optional[str]:
     for name in ("path", "file_path", "directory"):
         raw = params.get(name) or request.query_params.get(name)
         if raw:
-            parts = str(raw).replace("\\", "/").strip("/").split("/")
+            # Normalized as safe_path resolves it: projects/A/../B is project B.
+            parts = posixpath.normpath(str(raw).replace("\\", "/")).strip("/").split("/")
             if len(parts) >= 2 and parts[0] == "projects" and parts[1]:
                 return parts[1]
     return None

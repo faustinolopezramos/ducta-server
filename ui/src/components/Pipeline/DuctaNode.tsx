@@ -105,7 +105,9 @@ export const DuctaNode = memo(function DuctaNode({ data }: NodeProps) {
         // map's supernode is a button that opens the pipeline), so this stays a
         // plain box. Wrapping it in a second role="button" would put a dead
         // focus stop and a nested control around every card.
-        <div>{render(item)}</div>
+        // `data-zoom-tier` lets that renderer's CSS switch to a compact face
+        // when zoomed out, without re-rendering it on every wheel tick.
+        <div data-zoom-tier={tier}>{render(item)}</div>
       ) : (
         <NodeCard
           node={item}

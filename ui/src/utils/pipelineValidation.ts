@@ -100,7 +100,7 @@ export function validatePipelineGraph(
           id: nextId(),
           level: "warning",
           nodeId: node.id,
-          message: `Node "${node.name}" is isolated — no inputs, outputs, or dependencies.`,
+          message: `Node "${node.name}" is isolated: it has no inputs, outputs or dependencies.`,
           action: { label: "Go to node", type: "focus-node" },
         });
       }

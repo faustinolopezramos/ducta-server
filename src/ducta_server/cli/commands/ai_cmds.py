@@ -410,7 +410,12 @@ class AICommands:
             return AICommands._eval_list(console, as_json)
         if getattr(parsed_args, "compare", None):
             return AICommands._eval_compare(console, parsed_args.compare, as_json)
-        cases = evals.select(getattr(parsed_args, "case", None))
+        chosen = getattr(parsed_args, "case", None)
+        cases = (
+            evals.select(chosen)
+            if chosen
+            else evals.suite(getattr(parsed_args, "suite", None) or "drafts")
+        )
         repeat = getattr(parsed_args, "repeat", 1) or 1
         if not 1 <= repeat <= evals.MAX_REPEAT:
             raise AIConfigError(f"--repeat goes from 1 to {evals.MAX_REPEAT}")

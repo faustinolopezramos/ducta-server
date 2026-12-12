@@ -1,7 +1,27 @@
 /** Builder mode (ADR 0007): the guided journey's words, one catalogue for translation. */
 export const builderText = {
   title: "Build",
-  description: "Say the result you want. DUCTA's agents explore your sources, propose the steps and run them; you decide at each gate.",
+  description: "Say the result you want. Ducta's agents explore your sources, propose the steps and run them; you approve each step.",
+  noModel: "The agents need an AI model to write the result wanted and the steps.",
+  chooseModel: "Choose a provider and model",
+  showYaml: "Show the YAML",
+  tryReal: "Try with real data",
+  tryHint: "Computes this result on your sources. Nothing is written, and no row is sent to the model.",
+  tryTitle: "On your real data",
+  tryNone: "No row comes out of your sources with these rules.",
+  tryShown: (shown: number, total: number) =>
+    shown < total ? `First ${shown} of ${total.toLocaleString()} rows` : `${total.toLocaleString()} row${total === 1 ? "" : "s"}`,
+  trySampled: (sources: { dataset: string; rows: number; total: number }[]) =>
+    `Computed on a sample, so totals are partial: ${sources
+      .filter((s) => s.rows < s.total)
+      .map((s) => `${s.rows.toLocaleString()} of ${s.total.toLocaleString()} rows of ${s.dataset}`)
+      .join(", ")}.`,
+  tryConcerns: "Worth a look",
+  tryHow: "How it is computed",
+  assumptions: "Decided without you, as the examples do not say",
+  corrections: "Corrected by Ducta, as the rows of each example say otherwise",
+  addData: "Add data",
+  needsData: "This project has no data the agents can read yet.",
   journey: ["Sources", "Understand", "Result wanted", "Proposed design", "Review", "Run", "Certify"],
   wantLabel: "What result do you want?",
   wantPlaceholder: "e.g. Orders and amount per category and month, without duplicates or refunds",
@@ -38,7 +58,7 @@ export const builderText = {
   timeline: "What happened",
   sources: "Sources",
   rows: (n: number | null | undefined) => (n == null ? "" : `${n.toLocaleString()} rows`),
-  intent: "The result agreed",
+  intent: "The result wanted",
   design: "The steps, node by node",
   checksTitle: "Checks on the output",
   sampleBefore: (name: string) => `Sample of ${name}`,

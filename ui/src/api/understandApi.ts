@@ -10,6 +10,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { executionClient } from "./client";
 import { extractError } from "./mutations/errors";
 import { qk } from "./queryKeys";
+import { useSourceStore } from "../store/workspace";
+
+/** The environment the header shows: profiles and the dictionary are read there, not in a fixed one. */
+export function useActiveEnv(): string {
+  return useSourceStore((s) => s.activeEnv) || "base";
+}
 
 export type Kind = "column" | "entity" | "dimension" | "metric" | "kpi" | "rule" | "synonym" | "context";
 export type Role = "identifier" | "date" | "category" | "metric" | "text" | "boolean";
@@ -177,15 +183,20 @@ export function problemsOf(error: unknown): string[] {
   return [message];
 }
 
-export const useUnderstandDatasets = (projectId: string, env = "dev") =>
-  useQuery<UnderstandDataset[]>({
+export const useUnderstandDatasets = (projectId: string, envOverride?: string) => {
+  const active = useActiveEnv();
+  const env = envOverride ?? active;
+  return useQuery<UnderstandDataset[]>({
     queryKey: qk.understand.datasets(projectId, env),
     queryFn: async () => (await executionClient.get(`${base(projectId)}/understand/datasets`, { params: { env } })).data,
     enabled: !!projectId,
   });
+};
 
-export const useProfile = (projectId: string, dataset: string | null, env = "dev") =>
-  useQuery<StoredProfile | null>({
+export const useProfile = (projectId: string, dataset: string | null, envOverride?: string) => {
+  const active = useActiveEnv();
+  const env = envOverride ?? active;
+  return useQuery<StoredProfile | null>({
     queryKey: qk.understand.profile(projectId, dataset ?? "", env),
     queryFn: async () => {
       try {
@@ -197,6 +208,7 @@ export const useProfile = (projectId: string, dataset: string | null, env = "dev
     },
     enabled: !!projectId && !!dataset,
   });
+};
 
 export const useRelationships = (projectId: string) =>
   useQuery<Relationship[]>({
@@ -205,12 +217,15 @@ export const useRelationships = (projectId: string) =>
     enabled: !!projectId,
   });
 
-export const useDictionary = (projectId: string, env = "dev") =>
-  useQuery<{ env: string; rows: DictionaryRow[] }>({
+export const useDictionary = (projectId: string, envOverride?: string) => {
+  const active = useActiveEnv();
+  const env = envOverride ?? active;
+  return useQuery<{ env: string; rows: DictionaryRow[] }>({
     queryKey: qk.understand.dictionary(projectId, env),
     queryFn: async () => (await executionClient.get(`${base(projectId)}/understand/dictionary`, { params: { env } })).data,
     enabled: !!projectId,
   });
+};
 
 export const useSemantic = (projectId: string) =>
   useQuery<SemanticModel>({
@@ -242,17 +257,23 @@ function useUnderstandMutation<TVars, TData>(projectId: string, fn: (vars: TVars
   });
 }
 
-export const useProfileDataset = (projectId: string, env = "dev") =>
-  useUnderstandMutation(projectId, async (vars: { dataset: string; force?: boolean }) =>
+export const useProfileDataset = (projectId: string, envOverride?: string) => {
+  const active = useActiveEnv();
+  const env = envOverride ?? active;
+  return useUnderstandMutation(projectId, async (vars: { dataset: string; force?: boolean }) =>
     (await executionClient.post<StoredProfile>(`${base(projectId)}/understand/datasets/${ds(vars.dataset)}/profile`, null, {
       params: { env, force: vars.force ? "true" : undefined },
     })).data,
   );
+};
 
-export const useDiscover = (projectId: string, env = "dev") =>
-  useUnderstandMutation(projectId, async () =>
+export const useDiscover = (projectId: string, envOverride?: string) => {
+  const active = useActiveEnv();
+  const env = envOverride ?? active;
+  return useUnderstandMutation(projectId, async () =>
     (await executionClient.post(`${base(projectId)}/understand/discover`, null, { params: { env } })).data,
   );
+};
 
 export const useDecideRelationship = (projectId: string) =>
   useUnderstandMutation(projectId, async (vars: { id: string; decision: "confirm" | "reject"; note?: string }) =>

@@ -40,7 +40,7 @@ export function ProgressStep({
       {planning && <ArchitectStepLine step={1} detail="Design" />}
       {building && (
         <>
-          <ArchitectStepLine step={3} detail="Build — Ducta wrote the YAML; the model writes the code" />
+          <ArchitectStepLine step={3} detail="Build: Ducta wrote the YAML; the model writes the code" />
           <ModulesList attempts={attempts} running={pending} />
         </>
       )}
@@ -56,7 +56,7 @@ export function ProgressStep({
                     <b>
                       {problems} problem{problems === 1 ? "" : "s"}
                     </b>{" "}
-                    — {a.number < max ? "sent back to the model" : "no attempts left"}
+                    : {a.number < max ? "sent back to the model" : "no attempts left"}
                     {(a.messages?.[0] ?? a.rejected[0]) && (
                       <span className="ai-dim ai-attempt__detail">{a.messages?.[0] ?? a.rejected[0]}</span>
                     )}

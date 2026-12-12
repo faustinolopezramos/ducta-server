@@ -108,7 +108,7 @@ def _add_ai_commands(ai_sub):
 
     ai_sub.add_parser("doctor", help="Show the configuration and check the model answers")
 
-    from ducta_server.ai.evals import CASES
+    from ducta_server.ai.evals import CASES, SUITES, build_cases
 
     evaluate = ai_sub.add_parser(
         "eval",
@@ -124,8 +124,16 @@ def _add_ai_commands(ai_sub):
     evaluate.add_argument(
         "--case",
         action="append",
-        choices=[c.id for c in CASES],
-        help="Run only this case (repeatable; default: all)",
+        choices=[c.id for c in [*CASES, *build_cases()]],
+        metavar="CASE",
+        help="Run only this case (repeatable; default: every case of --suite)",
+    )
+    evaluate.add_argument(
+        "--suite",
+        choices=list(SUITES),
+        default="drafts",
+        help="drafts: the fixed drafting cases (default); build: ten requests carried by the "
+        "agents to a checked result; steps: the same ten from an approved intent",
     )
     evaluate.add_argument(
         "--repeat",

@@ -46,7 +46,6 @@ export function ProjectPage() {
   const { projects, isLoading: projectsLoading } = useProjectList();
 
   const [showCreate, setShowCreate] = useState(false);
-  const [showAI, setShowAI] = useState(false);
   const [showDocs, setShowDocs] = useState(false);
   const canUseAI = usePermission("ai.use");
   // Offered only while something has no description.
@@ -141,10 +140,10 @@ export function ProjectPage() {
               variant="secondary"
               size="sm"
               className="ai-build-btn"
-              onClick={() => setShowAI(true)}
+              onClick={() => navigate(routes.build(projectId!))}
               leftIcon={<IconSparkles size={15} stroke={2} />}
             >
-              Build with AI
+              Create with AI
             </Button>
           )}
           <Button
@@ -186,16 +185,6 @@ export function ProjectPage() {
             setShowCreate(false);
             navigate(routes.pipeline(projectId!, name));
           }}
-        />
-      )}
-
-      {showAI && projectId && (
-        <AIDraftDialog
-          projectId={projectId}
-          mode={{ kind: "new" }}
-          onClose={() => setShowAI(false)}
-          // A pipeline just built: open it with its review, to check it before running it.
-          onApplied={(pipeline) => pipeline && navigate(routes.pipeline(projectId, pipeline, { review: "1" }))}
         />
       )}
 
@@ -298,7 +287,10 @@ function ProjectHealthPane({ projectId }: { projectId: string }) {
               <li key={r.id}>
                 <Link to={routes.runOrCertificate(projectId, r)} className="overview-row">
                   <StatusBadge status={r.status} size="sm" variant="dot" />
-                  <span className="overview-row-text mono">{r.pipeline_name}</span>
+                  <span className="overview-row-text mono">
+                    {r.pipeline_name}
+                    {r.node_name && <span className="overview-muted" title="A run of part of the pipeline: it does not count in the health table"> [{r.node_name}]</span>}
+                  </span>
                   <span className="overview-muted">{r.env}</span>
                   <span className="overview-muted overview-num">
                     {r.duration_seconds != null ? formatDuration(r.duration_seconds) : ""}

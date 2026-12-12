@@ -95,7 +95,7 @@ export function ExecutionControls({
             {isDone && (
               <Button variant="ghost" size="sm" iconOnly
                 onClick={handleClear}
-                title="Clear execution state"
+                title="Clear run state"
                 leftIcon={<IconX size={15} />} />
             )}
           </>
@@ -105,7 +105,7 @@ export function ExecutionControls({
           loading={isStarting || isSweeping}
           disabled={isStarting || isSweeping || isActive}
           leftIcon={<IconPlayerPlay size={16} />}>
-          {isQueued ? "Queued\u2026" : isRunning ? "Running\u2026" : sweepMode ? "Run Sweep" : "Execute Pipeline"}
+          {isQueued ? "Queued\u2026" : isRunning ? "Running\u2026" : sweepMode ? "Run sweep" : "Run pipeline"}
         </Button>
 
         {(isActive || isDone) && (
@@ -137,7 +137,7 @@ export function ExecutionControls({
         <Button variant="secondary" size="sm"
           onClick={() => handleRun(true)}
           disabled={isStarting || isActive}
-          title="Dry run — no side effects"
+          title="Dry run: no side effects"
           leftIcon={<IconFlask size={15} />}>
           Dry Run
         </Button>

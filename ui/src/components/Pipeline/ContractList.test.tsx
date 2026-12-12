@@ -110,7 +110,7 @@ describe("ContractList", () => {
     // Dataset names are cut in the middle when they do not fit; the whole name is the title.
     expect(within(row).getByTitle("bronze.education.student")).toBeInTheDocument();
     expect(within(row).getByTitle("silver.education.student_cleaned")).toBeInTheDocument();
-    expect(within(row).getByText("1 sanity · 1 quality · gate")).toBeInTheDocument();
+    expect(within(row).getByText("1 sanity, 1 quality checks · gate")).toBeInTheDocument();
     expect(within(row).getByText(/2\.02 s/)).toBeInTheDocument();
   });
 

@@ -191,7 +191,14 @@ def _same(expected: Any, actual: Any, tolerance: Optional[float]) -> bool:
     if numbers:
         limit = tolerance if tolerance is not None else _FLOAT_EPSILON
         return abs(float(e) - float(a)) <= limit
-    return bool(e == a)
+    return day_of(e) == day_of(a)
+
+
+def day_of(value: Any) -> Any:
+    """A normalized *value*, with a date at midnight as the date: pandas has no date type,
+    so ``cast(x as date)`` comes back as one."""
+    text = isinstance(value, str) and value.endswith(" 00:00:00") and _TIMESTAMP.match(value)
+    return value[:10] if text else value
 
 
 def match_rows(
@@ -976,6 +983,38 @@ def verify_plan(intent: Intent, nodes: Dict[str, Dict[str, Any]]) -> VerifyResul
         return frames[intent.produces]
 
     return _verify_with(intent, run_chain, lambda columns: [])
+
+
+def difference(intent: Intent, example: ExampleResult, limit: int = 4) -> str:
+    """What *example* asks for and what came out instead, row against row, so whoever wrote
+    the steps can see which part is wrong. Only the example's own rows are in it."""
+    out: List[str] = []
+    if example.problem:
+        out.append(example.problem)
+        if example.unexpected:
+            out.append(f"the columns that came out: {', '.join(example.unexpected[0])}")
+    if not example.rows_out and not example.problem:
+        return "no row came out: a filter or a join leaves every row out"
+    left = list(example.unexpected)
+    for row in example.missing[:limit]:
+        key = {g: row[g] for g in intent.grain if g in row}
+        said = ", ".join(f"{k}={v}" for k, v in key.items()) or str(row)
+        near = next((r for r in left if key and all(_same(v, r.get(k), None) for k, v in key.items())), None)  # fmt: skip
+        if near is None:
+            out.append(f"no row for {said}: expected {row}")
+            continue
+        left.remove(near)
+        wrong = [
+            f"{c} should be {v} and is {near[c] if c in near else 'missing'}"
+            for c, v in row.items()
+            if not _same(v, near.get(c), intent.columns[c].tolerance if c in intent.columns else None)
+        ]  # fmt: skip
+        out.append(f"for {said}: {', '.join(wrong)}")
+    if len(example.missing) > limit:
+        out.append(f"and {len(example.missing) - limit} more expected row(s) are wrong or missing")
+    if example.missing and left:
+        out.append(f"rows that came out and match nothing expected: {left[:limit]}")
+    return "; ".join(out)
 
 
 def verify_steps(intent: Intent, steps: List[Any]) -> VerifyResult:

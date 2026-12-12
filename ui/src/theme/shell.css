@@ -422,8 +422,8 @@ button.stream-pill--interactive:focus-visible {
 .canvas-popover__panel--end { right: -3px; }
 .canvas-popover__group { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; }
 .canvas-popover__group legend {
-  margin-bottom: 4px; padding: 0; font-size: var(--text-2xs); font-weight: var(--weight-semibold);
-  letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
+  margin-bottom: 4px; padding: 0; font-size: var(--text-xs); font-weight: var(--weight-semibold);
+  letter-spacing: normal; color: var(--text-muted);
 }
 .canvas-popover__group label { display: flex; align-items: center; gap: 8px; font-size: var(--text-xs); color: var(--text); cursor: pointer; white-space: nowrap; }
 .canvas-popover__group input { margin: 0; accent-color: var(--primary); }
@@ -440,7 +440,7 @@ button.stream-pill--interactive:focus-visible {
 }
 .node-config__table thead th, .data-preview__table thead th {
   position: sticky; top: 0; background: var(--surface); color: var(--text-muted);
-  font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wider);
+  font-size: var(--text-xs); letter-spacing: normal;
 }
 .node-config__table .is-active { background: color-mix(in srgb, var(--primary) 6%, transparent); }
 .node-config__key { font-family: var(--font-mono); font-weight: var(--weight-regular); }
@@ -485,7 +485,7 @@ button.stream-pill--interactive:focus-visible {
 
 /* Data breakpoint */
 .breakpoint-banner {
-  position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 17;
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 17;
   display: flex; align-items: center; gap: var(--space-2); padding: 6px 8px 6px 12px;
   background: var(--surface); border: 1px solid var(--warning); border-radius: var(--radius);
   box-shadow: var(--shadow-md); font-size: var(--text-xs); color: var(--text); max-width: calc(100% - 32px);
@@ -525,10 +525,11 @@ button.stream-pill--interactive:focus-visible {
 .sparkline-empty { color: var(--text-dim); }
 
 .project-health { margin-bottom: var(--space-5); }
-.project-health__h { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-wider); color: var(--text-muted); margin: 0 0 var(--space-2); }
+.project-health__h { font-size: var(--text-xs); letter-spacing: normal; color: var(--text-muted); margin: 0 0 var(--space-2); }
+.project-health__empty { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 .project-health__table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .project-health__table th, .project-health__table td { padding: 6px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-.project-health__table thead th { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wider); color: var(--text-muted); font-weight: var(--weight-semibold); }
+.project-health__table thead th { font-size: var(--text-xs); letter-spacing: normal; color: var(--text-muted); font-weight: var(--weight-semibold); }
 .project-health__table .mono { font-family: var(--font-mono); font-size: var(--text-xs); }
 .project-health__table a { color: var(--text); text-decoration: none; }
 .project-health__table a:hover { color: var(--primary); }
@@ -544,7 +545,7 @@ button.stream-pill--interactive:focus-visible {
 .entity-chip__link:hover, .entity-chip__link:focus-visible { border-color: var(--primary); color: var(--primary); }
 .entity-chip__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entity-chip[data-kind="dataset"] .entity-chip__link svg { color: var(--info, var(--primary)); }
-.entity-chip__card { position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-popover); display: none; min-width: 200px; max-width: 320px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised, var(--surface)); box-shadow: var(--shadow-md); font-size: var(--text-xs); color: var(--text); flex-direction: column; gap: 2px; }
+.entity-chip__card { position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-popover); display: none; min-width: 200px; max-width: 320px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-elevated); box-shadow: var(--shadow-md); font-size: var(--text-xs); color: var(--text); flex-direction: column; gap: 2px; }
 .entity-chip:hover .entity-chip__card, .entity-chip:focus-within .entity-chip__card { display: flex; }
 .entity-chip__kind { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wider); color: var(--text-muted); }
 .entity-chip__label { color: var(--text-muted); }
@@ -558,7 +559,7 @@ button.stream-pill--interactive:focus-visible {
 .code-editor__lsp.is-on { color: var(--success); border-style: solid; border-color: color-mix(in srgb, var(--success) 40%, transparent); }
 
 /* Debug run */
-.debug-panel { position: absolute; top: 56px; right: 16px; z-index: 30; width: min(440px, calc(100% - 32px)); padding: var(--space-3); border: 1px solid var(--border); border-left: 3px solid var(--warning); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-md); font-size: var(--text-sm); }
+.debug-panel { position: absolute; top: 12px; right: 16px; z-index: 30; width: min(440px, calc(100% - 32px)); padding: var(--space-3); border: 1px solid var(--border); border-left: 3px solid var(--warning); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-md); font-size: var(--text-sm); }
 .debug-panel__head { display: flex; align-items: center; gap: var(--space-2); }
 .debug-panel__meta { color: var(--text-muted); font-family: var(--font-mono); font-size: var(--text-xs); }
 .debug-panel__close { margin-left: auto; padding: 2px; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
@@ -724,7 +725,7 @@ li[data-outcome="skipped"] .node-tests__dot { background: var(--text-dim); }
 .debug-panel__controls button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm, 4px); background: var(--surface); color: var(--text); font-size: var(--text-xs); cursor: pointer; }
 .debug-panel__controls button:disabled { opacity: 0.45; cursor: default; }
 .debug-panel__controls .is-danger { color: var(--danger); margin-left: auto; }
-.debug-panel__h { margin: var(--space-2) 0 4px; font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wider); color: var(--text-muted); }
+.debug-panel__h { margin: var(--space-2) 0 4px; font-size: var(--text-xs); letter-spacing: normal; color: var(--text-muted); }
 .debug-panel__frames { list-style: none; margin: 0; padding: 0; font-size: var(--text-xs); }
 .debug-panel__frames li { display: flex; justify-content: space-between; gap: var(--space-2); padding: 2px 4px; border-radius: var(--radius-sm); }
 .debug-panel__frames li.is-active { background: color-mix(in srgb, var(--primary) 12%, transparent); }

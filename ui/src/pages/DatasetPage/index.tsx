@@ -107,7 +107,7 @@ export function DatasetPage() {
             </section>
             <section className="dataset-page__card" aria-labelledby="ds-prod">
               <h2 id="ds-prod" className="dataset-page__h">Written by</h2>
-              <EndpointList projectId={projectId} endpoints={entry.producers} empty="No node writes it — it is a source." />
+              <EndpointList projectId={projectId} endpoints={entry.producers} empty="No node writes it: it is a source." />
             </section>
             <section className="dataset-page__card" aria-labelledby="ds-cons">
               <h2 id="ds-cons" className="dataset-page__h">Read by</h2>
@@ -136,11 +136,11 @@ function Lineage({ datasets, name, chip }: { datasets: ProjectDataset[]; name: s
       <h2 id="ds-lineage" className="dataset-page__h">Lineage, across pipelines</h2>
       <p className="dataset-page__impact" role="note">
         {impact.nodes.length === 0
-          ? "Nothing reads from it downstream — a change here reaches no other dataset."
+          ? "Nothing reads from it downstream, so a change here reaches no other dataset."
           : `A change here reaches ${impact.datasets.length} dataset${impact.datasets.length === 1 ? "" : "s"} through ${impact.nodes.length} node${impact.nodes.length === 1 ? "" : "s"} in ${impact.pipelines.length} pipeline${impact.pipelines.length === 1 ? "" : "s"}: ${impact.pipelines.join(", ")}.`}
       </p>
       <div className="dataset-lineage">
-        <LineageSide label="Comes from" levels={[...lineage.upstream].reverse()} chip={chip} empty="A source — nothing upstream." />
+        <LineageSide label="Comes from" levels={[...lineage.upstream].reverse()} chip={chip} empty="A source: nothing upstream." />
         <div className="dataset-lineage__self" aria-current="true">{name}</div>
         <LineageSide label="Feeds" levels={lineage.downstream} chip={chip} empty="Nothing downstream." />
       </div>

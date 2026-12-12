@@ -4,7 +4,7 @@
  */
 export const sourcesText = {
   title: "Sources",
-  description: "Files and databases this project uses. Each one becomes a dataset you can explore and analyse.",
+  description: "Files and databases this project uses. Each one becomes a dataset you can explore and analyze.",
   add: "Add source",
   emptyTitle: "No files or databases added here yet",
   emptyDescription: "Upload a spreadsheet or connect a database to add a new source. Datasets your pipelines already declare are in the catalog.",
@@ -33,7 +33,7 @@ export const sourcesText = {
   next: "What happens next",
   nextSteps: [
     "You check the first rows, the columns and what each one holds.",
-    "You give the source a name — that is how you will find it later.",
+    "You give the source a name, which is how you will find it later.",
     "Ducta keeps a copy inside this project, ready to explore.",
   ],
 
@@ -45,7 +45,7 @@ export const sourcesText = {
   separator: "Separator",
   separators: { ",": "Comma ( , )", ";": "Semicolon ( ; )", "\t": "Tab", "|": "Pipe ( | )" } as Record<string, string>,
   decimal: "Decimal numbers",
-  decimals: { ",": "10,5 — comma", ".": "10.5 — point" } as Record<string, string>,
+  decimals: { ",": "10,5 (comma)", ".": "10.5 (point)" } as Record<string, string>,
   encoding: "Text encoding",
   detected: "detected",
   found: "What Ducta found",

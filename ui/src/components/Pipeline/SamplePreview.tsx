@@ -25,7 +25,7 @@ export function SamplePreview({
       <p className="sample-preview__head">
         {status && <StatusBadge status={status} size="sm" />}
         <span>
-          {sample.node} on the first {sample.rows} rows of each input, in {env}. Nothing real is written —
+          {sample.node} on the first {sample.rows} rows of each input, in {env}. Nothing real is written:
           outputs land in .ducta/scratch.
         </span>
       </p>

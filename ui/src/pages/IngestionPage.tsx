@@ -236,7 +236,7 @@ export default function IngestionPage({ header }: { header?: SectionHeader } = {
         {!isLoading && isError && (
           <EmptyState
             icon={IconAlertTriangle}
-            title="Couldn't load connections"
+            title="Could not load connections"
             description="Check that the API is reachable and try again."
             action={
               <Button variant="ghost" size="sm" onClick={() => refetch()}>
@@ -250,7 +250,7 @@ export default function IngestionPage({ header }: { header?: SectionHeader } = {
           <EmptyState
             icon={IconDatabaseImport}
             title="No connections yet"
-            description="Register a database connection, then create declarative ingestion nodes from it — no Python needed."
+            description="Register a database connection, then create declarative ingestion nodes from it. No Python needed."
             action={
               <Button variant="primary" size="sm" onClick={() => setModal({ kind: "create" })} leftIcon={<IconPlus size={15} />}>
                 New connection

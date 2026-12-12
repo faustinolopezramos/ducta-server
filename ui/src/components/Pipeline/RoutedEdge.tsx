@@ -100,7 +100,7 @@ export const RoutedEdge = memo(function RoutedEdge({
                 onSelect={d?.onSelectDataset}
               />
             ) : (
-              <span className="dag-edge-label" title={d?.labelTitle}>{label}</span>
+              <span className="dag-edge-label" title={d?.labelTitle ?? label ?? undefined}>{label}</span>
             )}
           </div>
         </EdgeLabelRenderer>

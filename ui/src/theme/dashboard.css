@@ -40,10 +40,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
+  letter-spacing: normal;
   color: var(--text-dim);
 }
 
@@ -104,10 +103,9 @@
 /* ── Section label, shared by "Needs attention" and "Projects" ───────────── */
 .dash-section-title {
   margin: 0 0 var(--space-3);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
+  letter-spacing: normal;
   color: var(--text-dim);
 }
 
@@ -124,6 +122,16 @@
 .dash-all-clear svg {
   flex: none;
   color: var(--success);
+}
+
+.dash-all-clear__next {
+  color: var(--text-dim);
+}
+
+.dash-all-clear__next a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .dash-attention {

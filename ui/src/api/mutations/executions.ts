@@ -18,7 +18,7 @@ export const useRetryExecution = () => {
     onSuccess: (_data: unknown, executionId: string) => {
       queryClient.invalidateQueries({ queryKey: qk.executions.detail(executionId) });
       queryClient.invalidateQueries({ queryKey: qk.executions.all() });
-      toastStore.getState().show("Execution retried — new run queued.", "success");
+      toastStore.getState().show("Run retried: a new run is queued.", "success");
     },
     onError: defaultOnError,
   });

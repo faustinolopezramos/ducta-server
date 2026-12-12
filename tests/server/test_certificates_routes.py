@@ -162,21 +162,23 @@ class TestMirroredCertificate:
     the StorageBackend mirror; the history links them, so they must open."""
 
     @pytest.fixture()
-    def mirror(self, tmp_path: Path, monkeypatch):
-        from ducta import LocalStorageBackend
+    def mirror(self, monkeypatch):
+        objects: dict = {}
 
-        backend = LocalStorageBackend(tmp_path / "mirror")
-        monkeypatch.setattr("ducta.core.storage.get_storage_backend", lambda *a, **k: backend)
-        return backend
+        class _Mirror:  # the one call the route makes: get_object, KeyError when absent
+            get_object = staticmethod(objects.__getitem__)
 
-    def _mirror(self, backend, pipeline: str = "golden.transformation", env: str = "dev"):
+        monkeypatch.setattr("ducta.get_storage_backend", lambda *a, **k: _Mirror())
+        return objects
+
+    def _mirror(self, objects: dict, pipeline: str = "golden.transformation", env: str = "dev"):
         payload = {
             "run_id": RUN_ID,
             "pipeline": pipeline,
             "status": "success",
             "environment_name": env,
         }
-        backend.put_object(f"certificates/{RUN_ID}/certificate.json", json.dumps(payload).encode())
+        objects[f"certificates/{RUN_ID}/certificate.json"] = json.dumps(payload).encode()
 
     def test_a_mirrored_certificate_of_this_project_opens(self, client, project, mirror):
         _write(project / "pipelines" / "golden.transformation.yaml", "nodes: []\n")

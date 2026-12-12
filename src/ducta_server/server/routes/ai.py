@@ -84,6 +84,25 @@ class KeyInfo(BaseModel):
     masked: str
 
 
+class StepModel(BaseModel):
+    """The model one step of a build uses instead of the server's."""
+
+    provider: Optional[str] = None
+    model: Optional[str] = None
+    base_url: Optional[str] = None
+    api_key_env: Optional[str] = None
+    effort: Optional[str] = None
+
+
+class StepModelInfo(StepModel):
+    #: What it comes to, with what the step leaves out taken from the server's.
+    label: Optional[str] = None
+    endpoint: Optional[str] = None
+    is_local: bool = False
+    key: Optional[KeyInfo] = None
+    error: Optional[str] = None
+
+
 class AISettingsResponse(BaseModel):
     configured: bool
     provider: Optional[str] = None
@@ -97,6 +116,8 @@ class AISettingsResponse(BaseModel):
     timeout_seconds: Optional[float] = None
     #: The most tokens one answer may take; ``None``: the server's own default.
     max_output_tokens: Optional[int] = None
+    #: The steps of a build with a model of their own (interpret, design, configure, diagnose).
+    steps: Dict[str, StepModelInfo] = Field(default_factory=dict)
     is_local: bool = False
     key: KeyInfo = Field(default_factory=lambda: KeyInfo(present=False, source="none", masked="—"))
     keychain_available: bool = False
@@ -117,6 +138,10 @@ class AISettingsUpdate(BaseModel):
     timeout_seconds: Optional[float] = Field(default=None, ge=10, le=3600)
     context_tokens: Optional[int] = Field(default=None, ge=2048, le=1_000_000)
     max_output_tokens: Optional[int] = Field(default=None, ge=256, le=200_000)
+    steps: Optional[Dict[str, StepModel]] = Field(
+        default=None,
+        description="Every step with a model of its own; one left out uses the server's",
+    )
 
 
 class AIKeyUpdate(BaseModel):
@@ -338,6 +363,26 @@ def _providers() -> List[ProviderInfo]:
     ]
 
 
+def _step_info(config: Any, step: str) -> StepModelInfo:
+    from ducta_server.ai.config import step_config
+    from ducta_server.ai.errors import AIError
+    from ducta_server.ai.secrets import resolve_key
+
+    own = config.steps[step]
+    try:
+        used = step_config(config, step)
+        key = resolve_key(used)
+    except AIError as e:
+        return StepModelInfo(**own, error=e.message)
+    return StepModelInfo(
+        **own,
+        label=used.label,
+        endpoint=used.endpoint,
+        is_local=used.is_local,
+        key=KeyInfo(present=bool(key.value), source=key.source, masked=key.masked),
+    )
+
+
 def _settings() -> AISettingsResponse:
     from ducta_server.ai.config import load_config
     from ducta_server.ai.errors import AIError
@@ -365,6 +410,7 @@ def _settings() -> AISettingsResponse:
             max_attempts=config.max_attempts,
             timeout_seconds=config.timeout_seconds,
             max_output_tokens=config.max_output_tokens,
+            steps={step: _step_info(config, step) for step in config.steps},
             is_local=config.is_local,
             key=KeyInfo(present=bool(key.value), source=key.source, masked=key.masked),
             error=None,
@@ -389,6 +435,16 @@ _KEY_ENV = re.compile(r"^DUCTA_AI_[A-Z0-9_]+\Z")
 
 
 def _check_update(body: AISettingsUpdate) -> None:
+    _check_key_variable(body)
+    for own in (body.steps or {}).values():
+        if own.api_key_env:
+            named = AISettingsUpdate(
+                provider=own.provider or body.provider, api_key_env=own.api_key_env
+            )
+            _check_key_variable(named)
+
+
+def _check_key_variable(body: AISettingsUpdate) -> None:
     from ducta_server.ai.config import PRESETS
     from ducta_server.ai.errors import AIConfigError
 
@@ -428,14 +484,15 @@ def _check_endpoint(config: Any) -> None:
     dependencies=[Depends(require_permission("ai.configure"))],
 )
 async def put_ai_settings(body: AISettingsUpdate) -> AISettingsResponse:
-    from ducta_server.ai.config import save_config, update_config
+    from ducta_server.ai.config import save_config, step_config, update_config
 
     _check_update(body)
     changes = body.model_dump(include=body.model_fields_set - {"provider"})
 
     def run() -> None:
         config = update_config(body.provider, changes)
-        _check_endpoint(config)
+        for used in [config, *(step_config(config, step) for step in config.steps)]:
+            _check_endpoint(used)
         save_config(config)
 
     await asyncio.to_thread(run)

@@ -326,15 +326,19 @@ describe("AIDraftDialog drafted intent", () => {
     expect(await screen.findByText("New intent · store_totals")).toBeInTheDocument();
     expect(screen.getByText("Paid amount per store. Cancelled orders do not count.")).toBeInTheDocument();
     expect(screen.getByText("new")).toBeInTheDocument();
-    expect(screen.getByText(/proposed by the model — check every row/)).toBeInTheDocument();
-    expect(screen.getByText("b · s1 · 5 · cancelled")).toBeInTheDocument();
-    expect(screen.getByText("s1 · 10")).toBeInTheDocument();
+    expect(screen.getByText(/proposed by the model: check every row/)).toBeInTheDocument();
+    // Rows under their column names, so a value is checked against its column.
+    const given = screen.getByRole("table", { name: /cancelled orders do not count: given/ });
+    expect(within(given).getAllByRole("columnheader").map((h) => h.textContent)).toContain("status");
+    expect(within(given).getByRole("row", { name: /b s1 5 cancelled/ })).toBeInTheDocument();
+    const expected = screen.getByRole("table", { name: "cancelled orders do not count: expected result" });
+    expect(within(expected).getByRole("row", { name: "s1 10" })).toBeInTheDocument();
   });
 
   it("offers a new intent, or Architect for several pipelines", async () => {
     renderDialog();
     expect(await screen.findByText("New intent")).toBeInTheDocument();
-    expect(screen.getByText(/Architect — several pipelines/)).toBeInTheDocument();
+    expect(screen.getByText(/Architect: several pipelines/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Describe the dataset/)).toBeInTheDocument();
   });
 });

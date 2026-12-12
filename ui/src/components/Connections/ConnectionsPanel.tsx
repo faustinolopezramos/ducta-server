@@ -24,6 +24,14 @@ import { usePermission } from "../../hooks/usePermission";
 import { connectionsText as t } from "../../i18n/connections.en";
 import "./connections.css";
 
+/** A config or secret key as a label: from the catalogue, or the key itself in sentence case. */
+export function fieldLabel(key: string): string {
+  const known = t.fields[key];
+  if (known) return known;
+  const words = key.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 function NewConnection() {
   const create = useCreateConnection();
   const canShare = usePermission("connection.manage");
@@ -46,22 +54,24 @@ function NewConnection() {
       <label className="cn-label">{t.name}<input value={name} onChange={(e) => setName(e.target.value)} /></label>
       <label className="cn-label">{t.kind}
         <select value={kind} onChange={(e) => { setKind(e.target.value); setValues({}); }}>
-          {Object.keys(KIND_FIELDS).map((k) => <option key={k} value={k}>{k}</option>)}
+          {Object.keys(KIND_FIELDS).map((k) => <option key={k} value={k}>{t.kinds[k] ?? k}</option>)}
         </select>
       </label>
       {[...fields.config, ...fields.secrets].map((f) => (
-        <label key={f} className="cn-label">{f}
+        <label key={f} className="cn-label">{fieldLabel(f)}
           <input type={fields.secrets.includes(f) ? "password" : "text"} value={values[f] ?? ""}
                  onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))} autoComplete="off" />
         </label>
       ))}
-      <fieldset className="cn-inline">
+      <fieldset className="cn-choice">
+        <legend>{t.whoLegend}</legend>
         {(["personal", "organization"] as const).map((s) => (
           <label key={s}><input type="radio" checked={scope === s} disabled={s === "organization" && !canShare}
                                 onChange={() => setScope(s)} /> {t.scope[s]}</label>
         ))}
       </fieldset>
-      <fieldset className="cn-inline">
+      <fieldset className="cn-choice">
+        <legend>{t.credentialLegend}</legend>
         {(["shared", "per_user"] as const).map((m) => (
           <label key={m}><input type="radio" checked={mode === m} onChange={() => setMode(m)} /> {t.mode[m]}</label>
         ))}
@@ -168,8 +178,7 @@ export function ConnectionsPanel({ projectId }: { projectId: string }) {
   const connections = useConnections();
   return (
     <div className="cn-layout">
-      <section aria-labelledby="cn-list">
-        <h3 id="cn-list" className="cn-h3">{t.title}</h3>
+      <section aria-label={t.title}>
         <p className="cn-muted">{t.description}</p>
         {connections.data && connections.data.length === 0 && <p className="cn-muted">{t.none}</p>}
         {connections.isError && <p role="alert" className="cn-error">{apiErrorMessage(connections.error)}</p>}

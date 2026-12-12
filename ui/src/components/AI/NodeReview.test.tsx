@@ -86,7 +86,7 @@ beforeEach(() => {
 describe("NodeReview", () => {
   it("says what each button does before the first review", async () => {
     renderIt();
-    expect(await screen.findByText(/Not reviewed yet/)).toHaveTextContent("also reads the code with qwen2.5-coder:7b — local");
+    expect(await screen.findByText(/Not reviewed yet/)).toHaveTextContent("also reads the code with qwen2.5-coder:7b (local)");
   });
 
   it("runs Ducta's checks without a model", async () => {

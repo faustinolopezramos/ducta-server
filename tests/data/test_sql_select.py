@@ -93,3 +93,17 @@ def test_a_join_on_an_equality_of_columns_is_allowed():
     assert _ok(
         "SELECT a.importe FROM t0 AS a JOIN t1 AS b ON a.producto_id = b.id AND b.nombre = 'x'"
     )
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT t0 AS t0 FROM t0",
+        "SELECT CAST(t0 AS VARCHAR) AS t0 FROM t0",
+        "SELECT LOWER(CAST(x AS VARCHAR)) AS x FROM t0 AS x",
+    ],
+)
+def test_a_table_name_is_not_a_column(sql):
+    # In DuckDB it is the whole row as a struct, personal columns included.
+    with pytest.raises(SQLRefused, match="names a table"):
+        _ok(sql)

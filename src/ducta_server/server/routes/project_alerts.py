@@ -24,7 +24,7 @@ Served under ``/projects`` by ``ducta_server.server.routes.projects``, which inc
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any, Dict
+from typing import TYPE_CHECKING, Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -74,6 +74,40 @@ async def get_alert_rules(project_id: str, svc: ProjectServiceDep) -> Dict[str, 
     return {"rules": out}
 
 
+class AlertRuleRequest(BaseModel):
+    """One rule as `alerts:` holds it; checked as the project file checks it."""
+
+    when: List[str] = Field(min_length=1)
+    pipelines: List[str] = Field(default_factory=lambda: ["*"])
+    channels: List[Dict[str, Any]] = Field(min_length=1)
+
+
+@router.post(
+    "/{project_id}/alerts",
+    status_code=201,
+    summary="Add an alert rule to `alerts:` in ducta.yaml",
+    description="Secrets are named by environment variable; their values never reach the file.",
+    dependencies=[Depends(require_permission("project.write"))],
+)
+async def add_alert_rule(
+    project_id: str, body: AlertRuleRequest, svc: ProjectServiceDep
+) -> Dict[str, Any]:
+    from pydantic import ValidationError as PydanticValidationError
+
+    store = svc.store(project_id)
+    try:
+        index = await asyncio.to_thread(store.add_alert_rule, body.model_dump())
+    except PydanticValidationError as e:
+        problems = [
+            f"{'.'.join(str(x) for x in err['loc'])}: {err['msg']}"
+            if err.get("loc")
+            else err["msg"]
+            for err in e.errors()
+        ]
+        raise HTTPException(status_code=422, detail={"problems": problems}) from e
+    return {"index": index}
+
+
 class AlertTestRequest(BaseModel):
     rule: int = Field(ge=0, description="Index of the rule in `alerts:`")
 
@@ -97,7 +131,7 @@ async def test_alert_rule(
         project=project_id,
         pipeline=rule.pipelines[0].replace("*", "example"),
         env="test",
-        summary="This is a test alert from Ducta — nothing failed.",
+        summary="This is a test alert from Ducta: nothing failed.",
     )
     return {"results": await asyncio.to_thread(deliver, event, [rule])}
 

@@ -21,6 +21,14 @@ export function ProjectHealth({ projectId, env }: { projectId: string; env: stri
   const { data, isLoading } = useProjectMetrics(projectId, env);
   if (isLoading) return <Skeleton variant="block" height="120px" />;
   if (!data || data.pipelines.length === 0) return null;
+  if (data.pipelines.every((p) => p.runs === 0 && !p.sla)) {
+    return (
+      <section className="project-health" aria-label={`Pipeline health in ${env}`}>
+        <h2 className="project-health__h">Last {data.days} days in {env}</h2>
+        <p className="project-health__empty">No full pipeline runs in {env} yet. Success rate, durations and freshness appear here after the first one.</p>
+      </section>
+    );
+  }
   return (
     <section className="project-health" aria-label={`Pipeline health in ${env}`}>
       <h2 className="project-health__h">Last {data.days} days in {env}</h2>
@@ -28,7 +36,7 @@ export function ProjectHealth({ projectId, env }: { projectId: string; env: stri
         <thead>
           <tr>
             <th scope="col">Pipeline</th>
-            <th scope="col">Last run</th>
+            <th scope="col">Last full run</th>
             <th scope="col">Success</th>
             <th scope="col">p50 / p95</th>
             <th scope="col">Trend</th>
@@ -41,7 +49,7 @@ export function ProjectHealth({ projectId, env }: { projectId: string; env: stri
             return (
               <tr key={p.pipeline}>
                 <th scope="row"><Link to={routes.pipeline(projectId, p.pipeline)} className="mono">{p.pipeline}</Link></th>
-                <td>{p.last_status ? <><StatusBadge status={p.last_status} size="sm" variant="dot" /> {formatRelative(p.last_run_at)}</> : "never"}</td>
+                <td>{p.last_status ? <><StatusBadge status={p.last_status} size="sm" variant="dot" /> {formatRelative(p.last_run_at)}</> : "—"}</td>
                 <td>{p.success_rate != null ? `${Math.round(p.success_rate * 100)}% of ${p.runs}` : "—"}</td>
                 <td className="mono">{p.p50_seconds != null ? `${formatDuration(p.p50_seconds)} / ${formatDuration(p.p95_seconds ?? 0)}` : "—"}</td>
                 <td><Sparkline points={p.trend} label={`${p.pipeline}: last ${p.trend.length} runs`} /></td>

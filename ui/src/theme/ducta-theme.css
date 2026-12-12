@@ -20,7 +20,7 @@
  *   state      --success, --warning,            ok / attention / error only
  *              --warning-strong, --danger,
  *              --danger-foreground
- *   brand      --rail-*                         the deep petrol nav rail
+ *   rail       --rail-*                         the navigation rail (on --surface)
  *   neutrals   --bg … --text-dim                cool paper (light) / deep
  *                                               petrol (dark)
  *
@@ -30,12 +30,14 @@
  *          text twin is --brand-strong
  *   dark   primary 7.9:1 on surface · melon 7.4:1 · danger 5.6:1
  *          warning 10:1 · text on primary/danger fills uses #04161C (8.7:1)
- *   rail   (deep petrol, both themes) ink 7.0:1 · melon 5.9:1 · cyan mark 6.3:1
+ *   rail   on --surface: ink = --text-muted, active = --primary
  *
  * tokens.css layers the derived scales/alpha-variants on top of this file.
  * ───────────────────────────────────────────────────────────────────────────── */
 
 :root {
+  color-scheme: light;
+  accent-color: var(--primary);
   /* ── Base palette (Light) ─────────────────────────────
      "Blueprint": a cool paper ground rather than a neutral grey one. The
      surface carries a faint petrol bias (#F3F7F8, not #FAFAFA) so it reads as
@@ -89,18 +91,20 @@
   --danger: #B42344;
   --danger-foreground: #FFFFFF;
 
-  /* ── Brand rail ───────────────────────────────────────
-     The primary navigation rail is deep petrol in BOTH themes: the one large
-     surface that carries Ducta's identity, with melon marking where you are
-     (5.9:1 on it) and the mark in signal cyan (6.3:1). */
-  --rail-bg: #0A3440;
-  --rail-ink: #9CC3CC;
-  --rail-ink-strong: #FFFFFF;
-  --rail-hover: rgba(255, 255, 255, 0.07);
-  --rail-border: rgba(255, 255, 255, 0.08);
-  --rail-logo: #22C3DD;
-  /* The mark's second source (DuctaMark): a paler cyan beside --rail-logo. */
-  --rail-logo-2: #8BE3F0;
+  /* ── Navigation rail ──────────────────────────────────
+     The rail sits on the same surface as the header, separated by a hairline,
+     so the page content is the heaviest thing on screen. The brand shows in
+     the mark and in the active item (petrol, 5.5:1 on white). */
+  --rail-bg: var(--surface);
+  --rail-ink: var(--text-muted);
+  --rail-ink-strong: var(--text);
+  --rail-hover: color-mix(in srgb, var(--text) 5%, transparent);
+  --rail-border: var(--border);
+  --rail-logo: var(--primary);
+  /* The mark's second source (DuctaMark): a lighter petrol beside --rail-logo. */
+  --rail-logo-2: #4FA8B8;
+  /* Text on the dark scrim behind modals: white in both themes. */
+  --scrim-ink: #FFFFFF;
   --info: var(--primary);
 
   /* ── Shadows ──────────────────────────────────────────
@@ -131,6 +135,7 @@
    because #00738A on a dark ground drops to ~3:1 and disappears. #22C3DD
    reaches 7.9:1 on --surface. */
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #081419;
   --surface: #10202A;
   --surface-elevated: #172A35;
@@ -161,11 +166,11 @@
   --danger: #F2668B;
   --danger-foreground: #04161C;
 
-  --rail-bg: #06232C;
-  --rail-ink: #8FB6C0;
-  --rail-ink-strong: #FFFFFF;
-  --rail-hover: rgba(255, 255, 255, 0.06);
-  --rail-border: rgba(255, 255, 255, 0.06);
+  --rail-bg: var(--surface);
+  --rail-ink: var(--text-muted);
+  --rail-ink-strong: var(--text);
+  --rail-hover: rgba(255, 255, 255, 0.05);
+  --rail-border: var(--border);
   --rail-logo: #22C3DD;
   --rail-logo-2: #8BE3F0;
 

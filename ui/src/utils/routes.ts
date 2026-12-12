@@ -99,8 +99,9 @@ export const routes = {
   /** BUILD: the guided journey (Builder mode); `goalId` opens one goal's timeline. */
   /** Horizon 2: analysis on certified data products (ADR 0008). */
   analysis: (projectId: string) => `/p/${enc(projectId)}/analysis`,
-  build: (projectId: string, goalId?: string) =>
-    `/p/${enc(projectId)}/build${goalId ? `/${enc(goalId)}` : ""}`,
+  /** `want` fills the request, for whoever arrives from another screen. */
+  build: (projectId: string, goalId?: string, query?: { want?: string | null }) =>
+    withQuery(`/p/${enc(projectId)}/build${goalId ? `/${enc(goalId)}` : ""}`, query),
   /** A new project, started by the model from a goal, a model to train, data or an intent. */
   newAIProject: () => "/ai/new",
   /** Intents: a tab of Quality; `intent` selects one. */

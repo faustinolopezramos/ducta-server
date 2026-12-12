@@ -59,11 +59,11 @@ export function RunPipelineModal({
       { projectId, pipelineName, env },
       {
         onSuccess: () => {
-          toastStore.getState().show(`Execution started — ${pipelineName} (${env})`, "success");
+          toastStore.getState().show(`Run started: ${pipelineName} in ${env}`, "success");
           onClose();
         },
         onError: (e) => {
-          toastStore.getState().show(apiErrorMessage(e, "Failed to start execution"), "error");
+          toastStore.getState().show(apiErrorMessage(e, "Could not start the run"), "error");
         },
       }
     );

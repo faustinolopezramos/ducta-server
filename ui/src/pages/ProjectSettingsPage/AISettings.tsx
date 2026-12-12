@@ -22,6 +22,7 @@ import "../../components/AI/AIDraftDialog.css";
 import { Skeleton, SkeletonText } from "../../components/ui/Skeleton";
 import "./AISettings.css";
 import { ModelEval } from "./ModelEval";
+import { StepModels, stepBody, stepDraft } from "./StepModels";
 import "./AISettings.styles.css";
 
 const HINT: Record<string, string> = {
@@ -69,7 +70,7 @@ export function AISettings({ projectId }: { projectId?: string } = {}) {
           server's: changing it here changes it for every project. */}
       <p className="ai-scope" role="note">
         <b>Server-wide setting.</b> Every project on this server uses this model
-        {projectId ? <> — not only {projectName}.</> : "."}
+        {projectId ? <>, not only {projectName}.</> : "."}
       </p>
       <AISettingsForm
         key={`${settings.provider}|${settings.model}|${settings.base_url}|${discarded}`}
@@ -94,14 +95,18 @@ function AISettingsForm({ settings, onDiscard }: { settings: AISettingsData; onD
   const [baseUrl, setBaseUrl] = useState(settings.base_url ?? "");
   const [effort, setEffort] = useState(settings.effort ?? "");
   const [attempts, setAttempts] = useState(String(settings.max_attempts ?? 3));
+  const [steps, setSteps] = useState(() => stepDraft(settings.steps));
 
   const preset: AIProviderInfo | undefined = settings.providers.find((p) => p.name === provider);
   const changedProvider = provider !== settings.provider;
   const showsEndpoint = provider !== "anthropic";
   const showsEffort = provider === "anthropic";
   const attemptsValue = Math.min(10, Math.max(1, Number.parseInt(attempts, 10) || 3));
+  const stepsNow = stepBody(steps, settings.steps);
+  const stepsChanged = JSON.stringify(stepsNow) !== JSON.stringify(stepBody(stepDraft(settings.steps), settings.steps));
   const dirty =
     changedProvider ||
+    stepsChanged ||
     model !== (settings.model ?? "") ||
     baseUrl !== (settings.base_url ?? "") ||
     (showsEffort && effort !== (settings.effort ?? "")) ||
@@ -145,7 +150,7 @@ function AISettingsForm({ settings, onDiscard }: { settings: AISettingsData; onD
 
   const save = (e: FormEvent) => {
     e.preventDefault();
-    update.mutate(body(), { onSuccess: () => toastStore.getState().show("AI model saved", "success") });
+    update.mutate({ ...body(), ...(stepsChanged ? { steps: stepsNow } : {}) }, { onSuccess: () => toastStore.getState().show("AI model saved", "success") });
   };
 
   return (
@@ -222,7 +227,7 @@ function AISettingsForm({ settings, onDiscard }: { settings: AISettingsData; onD
             </p>
           ) : result.data ? (
             <p className="projects-modal__hint" role="status">
-              <IconCircleCheck size={13} className="ai-ok" aria-hidden="true" /> Connected to {testedEndpoint} —{" "}
+              <IconCircleCheck size={13} className="ai-ok" aria-hidden="true" /> Connected to {testedEndpoint},{" "}
               {modelList.length} model{modelList.length === 1 ? "" : "s"}
               {model.trim() && modelList.length > 0 && !modelList.includes(model.trim())
                 ? `, but not “${model.trim()}”`
@@ -306,7 +311,7 @@ function AISettingsForm({ settings, onDiscard }: { settings: AISettingsData; onD
               className="projects-modal__input ai-mono"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="http://localhost:8000/v1"
+              placeholder={preset?.default_base_url ?? "http://localhost:11434/v1"}
               disabled={!canConfigure}
               autoComplete="off"
             />
@@ -316,13 +321,23 @@ function AISettingsForm({ settings, onDiscard }: { settings: AISettingsData; onD
 
       {needsKey && <KeyBox provider={provider} canConfigure={canConfigure} pendingProvider={changedProvider} />}
 
+      {settings.configured && (
+        <StepModels
+          draft={steps}
+          onChange={setSteps}
+          saved={settings.steps}
+          providers={settings.providers}
+          disabled={!canConfigure}
+        />
+      )}
+
       <div className="ai-settings__privacy">
         <b>What the model receives</b>
         <p>
           Dataset names, formats and descriptions, pipelines and nodes, source names, function signatures and one
           example of each. A fix also sends the files it may change and the run’s error. Never data rows,
           credentials or .env.
-          {settings.is_local && !changedProvider ? " With this local model, nothing leaves the server." : ""}
+          {settings.is_local && !changedProvider && Object.values(settings.steps ?? {}).every((s) => s.is_local) ? " With this local model, nothing leaves the server." : ""}
         </p>
       </div>
 
@@ -334,11 +349,14 @@ function AISettingsForm({ settings, onDiscard }: { settings: AISettingsData; onD
       {/* Save stays in reach at the bottom of the window while there is
           something to save; it used to sit below the fold of a long form. */}
       {canConfigure && dirty && (
-        <div className="ai-savebar" role="region" aria-label="Unsaved changes">
-          <span className="ai-savebar__state">Unsaved changes</span>
-          <Button type="button" variant="ghost" size="sm" onClick={onDiscard} disabled={update.isPending}>
-            Discard
-          </Button>
+        <div className="ai-savebar" role="region" aria-label={settings.configured ? "Unsaved changes" : "Not set up yet"}>
+          {/* Nothing saved yet: the form shows a suggested provider, not an edit. */}
+          <span className="ai-savebar__state">{settings.configured ? "Unsaved changes" : "Not set up yet"}</span>
+          {settings.configured && (
+            <Button type="button" variant="ghost" size="sm" onClick={onDiscard} disabled={update.isPending}>
+              Discard
+            </Button>
+          )}
           <Button type="submit" variant="primary" size="sm" loading={update.isPending}>
             Save
           </Button>

@@ -113,7 +113,7 @@ export function DescribeStep({
       {mode.kind === "extend" && (
         <>
           <p className="ai-context">
-            The model reads this pipeline — its file, the code its nodes run and the catalog — and continues it.
+            The model reads this pipeline (its file, the code its nodes run and the catalog) and continues it.
           </p>
           {mode.nodes && mode.nodes.length > 0 && (
             <ul className="ai-node-chips" aria-label="Its nodes">
@@ -183,7 +183,7 @@ export function DescribeStep({
               checked={scale === "several"}
               onChange={() => setScale("several")}
             />
-            <b>Architect — several pipelines, design first</b>
+            <b>Architect: several pipelines, design first</b>
             <span className="ai-dim">
               Ducta Architect drafts a blueprint (datasets, pipelines, contracts). You approve it, then it is built.
             </span>
@@ -250,7 +250,7 @@ export function DescribeStep({
           {isFix
             ? "It may change this pipeline's file and its modules, nothing else."
             : mode.kind === "extend"
-              ? "It may add nodes, functions and datasets to this pipeline. Existing nodes and functions stay as they are — Ducta checks it before you see the draft."
+              ? "It may add nodes, functions and datasets to this pipeline. Existing nodes and functions stay as they are. Ducta checks the draft before you see it."
             : mode.kind === "quality"
               ? "It may change this node's quality block, nothing else. The checks are run on the data before you see them."
               : several
@@ -319,7 +319,7 @@ function ModelLine({ projectId, loading }: { projectId: string; loading: boolean
       <span className={`ai-dot ${s.is_local ? "ai-dot--ok" : "ai-dot--remote"}`} aria-hidden="true" />
       <span className="ai-model__text">
         <b>{s.model}</b> · {(s.label ?? "").replace(/ \((local|Claude)\)$/, "")}
-        {s.is_local ? ", local — nothing leaves this machine" : ` — sends project configuration and code to ${host}`}
+        {s.is_local ? ", local: nothing leaves this machine" : `: sends project configuration and code to ${host}`}
       </span>
       <Link className="ai-link ai-model__change" to={settingsLink}>
         Change

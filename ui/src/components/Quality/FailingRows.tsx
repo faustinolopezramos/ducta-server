@@ -28,7 +28,7 @@ export function FailingRows({
     <div className="failing-rows">
       <p className="failing-rows__count">
         {data.failing.toLocaleString("en")} of {data.scanned.toLocaleString("en")} rows fail <span className="mono">{check}</span>
-        {data.failing > data.rows.length ? ` — the first ${data.rows.length}` : ""}
+        {data.failing > data.rows.length ? ` (showing the first ${data.rows.length})` : ""}
       </p>
       {data.rows.length > 0 && (
         <div className="failing-rows__scroll">

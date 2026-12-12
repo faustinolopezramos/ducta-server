@@ -108,7 +108,7 @@ export function RunOptionsDialog({
               <input className="mono-input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </Field>
           </div>
-          <Field label="Parameters" help="Hyperparameters for this run, as JSON — optional" error={paramsError ?? undefined}>
+          <Field label="Parameters" help="Hyperparameters for this run, as JSON (optional)" error={paramsError ?? undefined}>
             <input className="mono-input" value={params} onChange={(e) => setParams(e.target.value)} placeholder='{"threshold": 0.8}' />
           </Field>
           <div className="run-options__row">
@@ -125,7 +125,7 @@ export function RunOptionsDialog({
             </Field>
           </div>
           <label className="run-options__check">
-            <input type="checkbox" checked={dryRun} onChange={(e) => setDryRun(e.target.checked)} /> Dry run — plan it, write nothing
+            <input type="checkbox" checked={dryRun} onChange={(e) => setDryRun(e.target.checked)} /> Dry run: plan it, write nothing
           </label>
         </div>
         <div className="add-node-actions">

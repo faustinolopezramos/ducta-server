@@ -49,6 +49,7 @@ import { LogsStatusBar } from "./LogsStatusBar";
 import { PipelineTopBar, type RunOption } from "./PipelineTopBar";
 import { CanvasFilterBar } from "../../components/Pipeline/CanvasFilterBar";
 import { PIPELINE_FIT_MIN_ZOOM } from "../../components/Pipeline/canvasFit";
+import { CANVAS_COMPACT_AT, resolveDensity } from "../../utils/graphDensity";
 import { usePipelineKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { usePipelineEditing } from "./usePipelineEditing";
 import { usePipelineGraph } from "./usePipelineGraph";
@@ -274,6 +275,11 @@ export function PipelinePage() {
   // ── Groups: a namespace collapsed into one box ──
   const { collapsedGroups, setCollapsedGroups, canvasGroups, toggleGroup, canvasItems, canvasStates } =
     useCanvasGroups({ dagItems, nodeStates });
+  // Detailed while every input and output fits on the canvas; compact past
+  // CANVAS_COMPACT_AT nodes, unless the viewer chose (View menu).
+  const graphDensity = useUIStore((s) => s.graphDensity);
+  const setGraphDensity = useUIStore((s) => s.setGraphDensity);
+  const canvasDensity = resolveDensity(graphDensity, dagItems.length, CANVAS_COMPACT_AT);
 
   // A streaming (or hybrid) run, and a stream's plan before it starts.
   const {
@@ -677,10 +683,48 @@ export function PipelinePage() {
     />
   );
 
+  // One set of canvas-tool props, drawn in two places: the editing tools in the
+  // top bar, the zoom cluster on the canvas.
+  const hudProps = {
+    showLens: false,
+    density: {
+      setting: graphDensity,
+      autoPick: resolveDensity("auto", dagItems.length, CANVAS_COMPACT_AT),
+      onChange: setGraphDensity,
+    },
+    lens,
+    onLensChange: setLens,
+    orientation,
+    onOrientationChange: setOrientation,
+    scope,
+    onScopeChange: hasChain ? setScope : undefined,
+    groups: {
+      count: canvasGroups.size,
+      collapsed: collapsedGroups.size,
+      onCollapseAll: () => setCollapsedGroups(new Set(canvasGroups.keys())),
+      onExpandAll: () => setCollapsedGroups(new Set()),
+    },
+    onAddNode: () => setAddNodeOpen(true),
+    addNodeTarget: pipelineId,
+    search: (
+      <CanvasFilterBar ref={filterInputRef} value={canvasFilter} onChange={setCanvasFilter}
+        matches={highlight ? highlight.size : null}
+        layers={presentLayers} />
+    ),
+    onZoomIn: onCanvas ? zoomIn : undefined,
+    onZoomOut: onCanvas ? zoomOut : undefined,
+    onFitView: onCanvas ? fitCanvas : undefined,
+    onResetZoom: onCanvas ? resetZoom : undefined,
+    showMinimap,
+    onToggleMinimap: onCanvas ? () => setShowMinimap((v) => !v) : undefined,
+    history: editing,
+  };
+
   return (
     <div className="pipeline-page">
       <PipelineTopBar
         lensTabs={<LensTabs lens={lens} onLensChange={setLens} />}
+        tools={<HUDToolbar {...hudProps} parts="edit" />}
         projectId={projectId ?? ""}
         projectName={currentProject.name}
         pipelineId={pipelineId ?? ""}
@@ -781,35 +825,8 @@ export function PipelinePage() {
                 )}
               </div>
 
-              <HUDToolbar
-                showLens={false}
-                lens={lens}
-                onLensChange={setLens}
-                orientation={orientation}
-                onOrientationChange={setOrientation}
-                scope={scope}
-                onScopeChange={hasChain ? setScope : undefined}
-                groups={{
-                  count: canvasGroups.size,
-                  collapsed: collapsedGroups.size,
-                  onCollapseAll: () => setCollapsedGroups(new Set(canvasGroups.keys())),
-                  onExpandAll: () => setCollapsedGroups(new Set()),
-                }}
-                onAddNode={() => setAddNodeOpen(true)}
-                addNodeTarget={pipelineId}
-                search={
-                  <CanvasFilterBar ref={filterInputRef} value={canvasFilter} onChange={setCanvasFilter}
-                    matches={highlight ? highlight.size : null}
-                    layers={presentLayers} />
-                }
-                onZoomIn={onCanvas ? zoomIn : undefined}
-                onZoomOut={onCanvas ? zoomOut : undefined}
-                onFitView={onCanvas ? fitCanvas : undefined}
-                onResetZoom={onCanvas ? resetZoom : undefined}
-                showMinimap={showMinimap}
-                onToggleMinimap={onCanvas ? () => setShowMinimap((v) => !v) : undefined}
-                history={editing}
-              />
+              {/* Only the zoom floats on the canvas; the editing tools are in the top bar. */}
+              <HUDToolbar {...hudProps} parts="viewport" />
 
 
               {pipelineNodes.length === 0 && lens !== "yaml" ? (
@@ -885,6 +902,8 @@ export function PipelinePage() {
                       externals={externals}
                       reportZoom
                       fitMinZoom={PIPELINE_FIT_MIN_ZOOM}
+                      traceOnHover
+                      density={canvasDensity}
                       onOpenPipeline={(name) => openPipeline(name)}
                     />
                   )}

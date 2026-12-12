@@ -75,6 +75,7 @@ Which model runs is a property of the machine (a laptop with Ollama, a CI runner
 | `max_attempts` | `3` | Generate → validate rounds |
 | `context_tokens` | `16384` | Ollama only: the context window requested (`num_ctx`) |
 | `max_output_tokens` | unset (server's default; Anthropic 64000) | Most tokens one answer may take: `max_tokens` (renamed `max_completion_tokens` when a server asks), Ollama `num_predict`. Raise it when a review or explanation says it was cut off |
+| `[steps.<step>]` | the model above | A model of its own for one step of a build: `interpret` · `design` · `configure` · `diagnose`. Takes `provider`, `model`, `base_url`, `api_key_env`, `effort`; what it leaves out is as above |
 
 Environment overrides for one shell: `DUCTA_AI_PROVIDER` (switching provider starts from that provider's preset), `DUCTA_AI_MODEL`, `DUCTA_AI_BASE_URL`.
 
@@ -153,6 +154,16 @@ model = "Qwen/Qwen2.5-Coder-32B-Instruct"
 api_key_env = "LLM_GATEWAY_TOKEN"
 ```
 
+```toml
+# ~/.ducta/ai.toml — a small local model writes the result wanted, Claude the steps
+provider = "ollama"
+model = "qwen2.5-coder:7b"
+
+[steps.configure]
+provider = "anthropic"
+model = "claude-opus-5-5"
+```
+
 ```bash
 # The same from the CLI
 ducta-server setup --provider ollama                   # picks the largest code model the server has
@@ -205,9 +216,9 @@ New modules go in the project's code folder (`builder.code_folder`: the folder m
 from ducta_server.ai.config import build_config, load_config, save_config
 from ducta_server.ai.providers import make_provider
 
-save_config(build_config("ollama", model="qwen2.5-coder:14b"))   # ~/.ducta/ai.toml
-config = load_config()                     # file + DUCTA_AI_* overrides
-provider = make_provider(config)           # resolves the key; raises AIConfigError if missing
+save_config(build_config("ollama", model="qwen2.5-coder:14b"))  # ~/.ducta/ai.toml
+config = load_config()  # file + DUCTA_AI_* overrides
+provider = make_provider(config)  # resolves the key; raises AIConfigError if missing
 print(config.label, config.is_local, provider.list_models())
 ```
 
@@ -217,7 +228,7 @@ print(config.label, config.is_local, provider.list_models())
 from ducta_server.ai.context import build_context
 
 ctx = build_context("path/to/project")
-print(ctx.render()[:2000])                 # catalog, pipelines, sources, signatures, examples
+print(ctx.render()[:2000])  # catalog, pipelines, sources, signatures, examples
 ```
 
 ### Step 3: Draft an intent
@@ -232,9 +243,9 @@ draft = draft_intent(
     provider,
     on_attempt=lambda a: print(f"attempt {a.number}: {a.errors} blocking"),
 )
-print(draft.ok, list(draft.files))         # intents/<name>.intent.yaml: no code yet
-print(draft.diff("path/to/project"))       # unified diff against the project as it is
-save_draft("path/to/project", draft)       # .ducta/ai/drafts/<id>.json
+print(draft.ok, list(draft.files))  # intents/<name>.intent.yaml: no code yet
+print(draft.diff("path/to/project"))  # unified diff against the project as it is
+save_draft("path/to/project", draft)  # .ducta/ai/drafts/<id>.json
 ```
 
 ### Step 4: Draft a fix
@@ -246,8 +257,8 @@ draft = fix(
     "path/to/project",
     "silver.clean",
     provider,
-    error=open("run.log").read(),          # optional: a run's traceback
-    note="Tuition comes in cents",         # optional: what you know
+    error=open("run.log").read(),  # optional: a run's traceback
+    note="Tuition comes in cents",  # optional: what you know
 )
 for p in draft.blocking:
     print(p["message"])
@@ -270,7 +281,7 @@ written = apply_draft("path/to/project", load_draft("path/to/project", latest.id
 from ducta_server.ai.builder import revise
 
 better = revise("path/to/project", draft, "group by school and year", provider)
-assert better.revision_of == draft.id      # same conversation, continued
+assert better.revision_of == draft.id  # same conversation, continued
 ```
 
 A revision re-sends the first prompt as it was, so it raises `AIConflictError` if a file that prompt showed in full (a fix's editable files) changed since — the model would otherwise rewrite the old text over your edits. Draft the fix again instead.
@@ -283,11 +294,18 @@ Anything with `config`, `complete(system, messages)` and `list_models()` is a pr
 from ducta_server.ai.config import AIConfig
 from ducta_server.ai.providers import Completion
 
+
 class Canned:
     config = AIConfig(provider="ollama", model="canned", base_url="http://localhost:1/v1")
-    def __init__(self, *answers): self.answers = list(answers)
-    def complete(self, system, messages): return Completion(self.answers.pop(0), "canned")
-    def list_models(self): return ["canned"]
+
+    def __init__(self, *answers):
+        self.answers = list(answers)
+
+    def complete(self, system, messages):
+        return Completion(self.answers.pop(0), "canned")
+
+    def list_models(self):
+        return ["canned"]
 ```
 
 ---
@@ -397,7 +415,7 @@ Tests: `tests/ai/` (parsing, scopes, the loop, fixes, drafts, config, keys, each
 
 ## 9. Choosing a Model
 
-*   **Measure it**: `ducta-server eval` (`evals.py`) runs fixed cases on the template and reports pass rate, attempts, tokens, time and each result's `prompt_version` (`loop.prompt_version`: a fingerprint of the system prompt, also kept on drafts, reviews and explanations). `--repeat N` runs each case N times (a case passes only when every run does; one that passes some is *flaky*); a run the model never answered (`AIProviderError`: unreachable, timeout, 429) makes the case an `error`, left out of the pass rate (`summary()["measured"]`), and `compare` calls it `inconclusive`; every report is kept and compared with the same model's previous one. The server runs the same as a job for admins: `/api/ai/evals` (`routes/ai.py`, `_eval_jobs`).
+*   **Measure it**: `ducta-server eval` (`evals.py`) runs fixed cases on the template and reports pass rate, attempts, tokens, time and each result's `prompt_version` (`loop.prompt_version`: a fingerprint of the system prompt, also kept on drafts, reviews and explanations). `--repeat N` runs each case N times (a case passes only when every run does; one that passes some is *flaky*); a run the model never answered (`AIProviderError`: unreachable, timeout, 429) makes the case an `error`, left out of the pass rate (`summary()["measured"]`), and `compare` calls it `inconclusive`; every report is kept and compared with the same model's previous one. `--suite build` carries ten requests through the agents' journey to a checked dataset, and `--suite steps` the same ten from an intent already approved (`agents/evals.py`): they run pipelines, so they run only when asked. The server runs the drafting cases as a job for admins: `/api/ai/evals` (`routes/ai.py`, `_eval_jobs`).
 *   **Limits and retries**: the OpenAI-compatible provider retries `429`/`5xx` twice (after `Retry-After` up to 60 s, else 2 s then 4 s). Claude's options follow the model's version (`providers.takes_effort`, `takes_fallbacks`), so a newer model gets them too; a `400` that rejects one is asked again without it and the provider remembers.
 
 *   **Local**: a code model of about **7B parameters or more** (e.g. `qwen2.5-coder:7b`, `:14b`). Small general models (`llama3.2`, 3B) run the loop but rarely produce a draft that validates. Ollama is asked for a 16k-token window; raise `context_tokens` for a large project — a request that cannot fit is refused before it is sent, and the provider refuses to proceed when the prompt fills the window instead of letting it be cut silently.

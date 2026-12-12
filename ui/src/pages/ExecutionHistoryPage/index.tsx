@@ -191,7 +191,7 @@ export function ExecutionHistoryPage({ projectId, header }: { projectId?: string
             title={hasFilters ? "No runs match these filters" : "No runs yet"}
             description={
               hasFilters
-                ? "Try adjusting or clearing the filters above."
+                ? "Clear the filters above to see every run."
                 : "Run a pipeline from its page, or with ducta start, to see it here."
             }
           />

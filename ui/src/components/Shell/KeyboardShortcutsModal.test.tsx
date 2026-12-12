@@ -18,10 +18,10 @@ describe("KeyboardShortcutsModal", () => {
     render(<KeyboardShortcutsModal />);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Keyboard Shortcuts" })).toBeInTheDocument();
-    expect(screen.getByText("General & Navigation")).toBeInTheDocument();
-    expect(screen.getByText("Workbench & Panels")).toBeInTheDocument();
-    expect(screen.getByText("Command Menu & Search")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Keyboard shortcuts" })).toBeInTheDocument();
+    expect(screen.getByText("General")).toBeInTheDocument();
+    expect(screen.getByText("Panels")).toBeInTheDocument();
+    expect(screen.getByText("Command menu")).toBeInTheDocument();
   });
 
   it("closes on close button or Escape key", () => {

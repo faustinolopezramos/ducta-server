@@ -170,7 +170,7 @@ describe("IntentsPage", () => {
     expect(link.getAttribute("href")).toBe("/p/demo/intents?intent=customers_dim");
     expect(within(pane).getByText("append")).toBeTruthy();
     expect(within(pane).getByText("Static check + preflight + stream plan")).toBeTruthy();
-    expect(within(pane).getByText("Examples 1/1 — each a real micro-batch (append)")).toBeTruthy();
+    expect(within(pane).getByText("Examples 1/1 · each a real micro-batch (append)")).toBeTruthy();
   });
 
   it("shows a batch intent's inputs", async () => {

@@ -124,6 +124,19 @@ export const usePauseSentinel = (projectId: string) => {
   });
 };
 
+/** Turn Sentinel on: writes `sentinel.enabled: true` to the project's ducta.yaml. */
+export const useEnableSentinel = (projectId: string) => {
+  const qc = useQueryClient();
+  return useMutation<SentinelStatus, unknown, void>({
+    mutationFn: () => client.post(`${base(projectId)}/enable`).then((r) => r.data),
+    onSuccess: (status) => {
+      qc.setQueryData(qk.sentinel.status(projectId), status);
+      qc.invalidateQueries({ queryKey: qk.sentinel.incidents(projectId) });
+    },
+    onError: defaultOnError,
+  });
+};
+
 export const useResumeSentinel = (projectId: string) => {
   const qc = useQueryClient();
   return useMutation<SentinelStatus, unknown, { note?: string }>({

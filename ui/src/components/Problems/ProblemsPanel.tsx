@@ -58,7 +58,7 @@ export function ProblemsPanel({
     return (
       <div className="problems problems--empty" role="status">
         <IconCircleCheck size={16} aria-hidden="true" />
-        {isChecking ? "Checking…" : "No problems — the project validates in every environment."}
+        {isChecking ? "Checking…" : "No problems. The project validates in every environment."}
       </div>
     );
   }

@@ -59,17 +59,43 @@ _store = AgentStore()
 _running: Set[str] = set()
 
 
-def provider_factory() -> Optional[Any]:
+def provider_factory(step: Optional[str] = None) -> Optional[Any]:
     """The configured model, or None when there is none (rules-only Director, model-free
-    specialists still work)."""
-    try:
-        from ducta_server.ai.config import load_config
-        from ducta_server.ai.providers import make_provider
+    specialists still work). With *step*, the model that step has of its own
+    (``[steps.<step>]`` in ``ai.toml``); one that cannot be used is an error, not a silence."""
+    from ducta_server.ai.config import STEPS, load_config
+    from ducta_server.ai.providers import make_provider
 
-        return make_provider(load_config())
+    try:
+        config = load_config()
+        provider = make_provider(config)
     except Exception as e:  # noqa: BLE001 — no model is a normal state, said in the timeline
         logger.info("No AI provider for agents: {}", e)
-        return None
+        provider, config = None, None
+    if step in STEPS and config is not None and config.steps.get(str(step)):
+        return make_provider(load_config(step=step))
+    return provider
+
+
+def _provider_for(move: str, root: Path) -> Optional[Any]:
+    return provider_factory(move) if PROVIDER is provider_factory else PROVIDER()
+
+
+def _director_provider(root: Path) -> Optional[Any]:
+    """The Director's model, or None when the project sends nothing to it: the Director then
+    follows the journey's rules, and a specialist that needs a model says why it stopped."""
+    from ducta_server.ai.errors import AIError
+    from ducta_server.ai.policy import require_allowed
+
+    provider = PROVIDER()
+    config = getattr(provider, "config", None)
+    if config is not None:
+        try:
+            require_allowed(root, config)
+        except AIError as e:
+            logger.info("The Director follows the rules: {}", e)
+            return None
+    return provider
 
 
 #: Seams for tests: what the server's runtime uses.
@@ -101,7 +127,7 @@ def _root(manager: Any, project_id: str) -> Path:
 
 
 def _runtime(loop: asyncio.AbstractEventLoop) -> Runtime:
-    return Runtime(DatabaseLedger(_store, loop), provider_factory=PROVIDER,
+    return Runtime(DatabaseLedger(_store, loop), provider_for=_provider_for,
                    specialists=SPECIALIST_REGISTRY, gate_actions=ACTIONS)  # fmt: skip
 
 
@@ -187,7 +213,7 @@ async def _advance(project_id: str, goal_id: str, root: Path) -> None:
     def run() -> None:
         runtime = _runtime(loop)
         goal = runtime.ledger.get_goal(goal_id)
-        raw = PROVIDER()
+        raw = _director_provider(root)
         director = Director(
             MeteredProvider(raw, calls_left=max(goal.budget.max_model_calls - goal.usage.model_calls, 0),
                             tokens_left=max(goal.budget.max_tokens - goal.usage.tokens, 0))
@@ -285,6 +311,74 @@ async def stop_goal(
     loop = asyncio.get_running_loop()
     goal = await asyncio.to_thread(lambda: _runtime(loop).stop(goal_id, _person(user, project_id)))
     return goal.to_dict()
+
+
+# ── the result wanted, on the project's own rows, before it is approved ──────
+
+
+class TryIn(BaseModel):
+    rows: int = Field(default=20, ge=1, le=100)
+
+
+@router.post("/{project_id}/goals/{goal_id}/try", dependencies=READ,
+             summary="The result wanted, computed on the project's real rows")  # fmt: skip
+async def try_goal(
+    project_id: str,
+    goal_id: str,
+    body: TryIn,
+    manager: WorkspaceManagerDep,
+    user: CurrentUserDep,
+) -> Dict[str, Any]:
+    import yaml
+
+    from ducta_server.agents.tryout import try_intent
+    from ducta_server.data.query.errors import QueryError
+    from ducta_server.intent.spec import parse_intent
+    from ducta_server.server.services.data_access import (
+        check_can_read_rows,
+        hidden_columns,
+        note_read,
+        refuse_hidden,
+    )
+
+    root = _root(manager, project_id)
+    goal = await _goal_of(project_id, goal_id)
+    check_can_read_rows(user, goal.env, root)
+    loop = asyncio.get_running_loop()
+    artifacts = (await asyncio.to_thread(lambda: _runtime(loop).status(goal_id)))["artifacts"]
+
+    def body_of(kind: str) -> Dict[str, Any]:
+        found = [a for a in artifacts if a["kind"] == kind]
+        return dict(found[-1]["body"]) if found else {}
+
+    files = body_of("intent").get("files") or {}
+    intent = None
+    for path, text in files.items():
+        name = Path(path).name.removesuffix(".intent.yaml")
+        intent, _ = parse_intent(name, yaml.safe_load(text))
+    if intent is None:
+        raise HTTPException(status_code=409, detail="The result wanted is not written yet.")
+    hidden: Set[str] = set()
+    for dataset in intent.inputs.values():
+        hidden |= await asyncio.to_thread(hidden_columns, user, root, goal.env, dataset)
+    relations = body_of("source_facts").get("relationships") or []
+    wanted = intent
+    try:
+        tried: Dict[str, Any] = await asyncio.to_thread(
+            lambda: try_intent(
+                root,
+                goal.env,
+                wanted,
+                goal.request,
+                relations,
+                rows=body.rows,
+                allow=lambda names: refuse_hidden(names, hidden),
+            )  # fmt: skip
+        )
+    except QueryError as e:
+        raise _http(e) from e
+    note_read("goal_try", project=project_id, datasets=sorted(intent.inputs.values()))
+    return tried
 
 
 # ── stage cards: each step on sample rows, before and after (ADR 0007 §2) ───

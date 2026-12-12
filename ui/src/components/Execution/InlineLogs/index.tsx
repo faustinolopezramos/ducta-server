@@ -216,9 +216,9 @@ export function InlineLogs({
       <EmptyState
         icon={IconTerminal2}
         size="sm"
-        title={anyFilter ? "No matches found" : "No logs"}
+        title={anyFilter ? "No log lines match" : "No logs"}
         description={
-          anyFilter ? "Try adjusting your search or filters." : emptyDescription ?? "Run a pipeline to see execution logs."
+          anyFilter ? "Clear the search or filters to see every line." : emptyDescription ?? "Run a pipeline to see its logs."
         }
       />
     )
@@ -442,7 +442,7 @@ export function InlineLogs({
         {!isConnected && isRunning && wasEverConnected.current && (
           <div className="ilog__footer-error">
             <IconAlertTriangle size={14} stroke={1.75} />
-            Connection lost — logs may be stale
+            Connection lost: logs may be stale
             <button
               onClick={bumpReconnect}
               className="ilog__reconnect-btn"

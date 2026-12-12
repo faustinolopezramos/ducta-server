@@ -185,6 +185,9 @@
 .inspector-io-row[data-layer="silver"] .inspector-io-swatch { background: var(--layer-silver); }
 .inspector-io-row[data-layer="gold"] .inspector-io-swatch { background: var(--layer-gold); }
 
+/* The meta line names the format; the glyph beside the swatch only repeated it. */
+.inspector-io-row .inspector-io-glyph { display: none; }
+
 /* Undeclared: marked by shape as well as by the meta wording. */
 .inspector-io-row.undeclared .inspector-io-name {
   text-decoration: underline dashed var(--warning-strong);

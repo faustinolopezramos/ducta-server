@@ -21,6 +21,18 @@ export const useGitStage = () => {
 };
 
 /**
+ * POST /git/init: make the workspace a Git repository.
+ */
+export const useGitInit = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => client.post("/git/init").then((r) => r.data),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: qk.git.all() }); },
+    onError: defaultOnError,
+  });
+};
+
+/**
  * POST /git/commit
  * Commits — `paths` stages exactly those files first; without it, whatever is
  * already staged. The author goes on the commit only, never into git config.

@@ -57,7 +57,7 @@ export function NodeTests({ projectId, node, env }: { projectId: string; node: s
       {snapshot.data && (
         <p className="node-tests__note" role="status">
           Wrote <Link to={routes.code(projectId, snapshot.data.test_file)} className="mono">{snapshot.data.test_file}</Link> and{" "}
-          {snapshot.data.fixtures.length} fixture{snapshot.data.fixtures.length === 1 ? "" : "s"} — commit them from Changes.
+          {snapshot.data.fixtures.length} fixture{snapshot.data.fixtures.length === 1 ? "" : "s"}. Commit them from Changes.
         </p>
       )}
       {snapshot.error && <p className="node-tests__note is-error" role="alert">{apiErrorMessage(snapshot.error)}</p>}

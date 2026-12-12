@@ -53,7 +53,7 @@ export function ConnectionModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Connect Nodes"
+      title="Connect nodes"
       width={520}
     >
       <div className="pipeline-connection-modal__s1">

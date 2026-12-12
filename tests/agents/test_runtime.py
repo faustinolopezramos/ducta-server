@@ -69,13 +69,27 @@ def test_the_audit_by_code_sends_bad_results_back_with_their_reasons(tmp_path):
     rt.advance(goal.id, tmp_path)
     rt.decide(goal.id, tmp_path, "intent_accepted", "approved", ALL)
     out = rt.advance(goal.id, tmp_path)
-    assert (
-        out["status"] == "needs_person"
-        and "did not pass its checks after 3 attempts" in out["reason"]
+    assert out["status"] == "needs_person" and out["reason"].startswith(
+        "Configuring the steps was sent back 3 times."
     )
     outcomes = [t.outcome for t in rt.ledger.tasks(goal.id) if t.move == "configure"]
     assert outcomes == ["rejected_by_code"] * 3
     assert configurator.seen[1] == ["not JSON"]  # the second attempt is told why
+
+
+def test_each_attempt_is_told_only_what_the_last_one_got_wrong(tmp_path):
+    configurator = Fake(
+        "stage_configurator", [{"invalid": "first mistake"}, {"invalid": "second mistake"}]
+    )
+    rt = _runtime(stage_configurator=configurator)
+    goal = rt.start("p1", "daily sales", ALL)
+    rt.advance(goal.id, tmp_path)
+    rt.decide(goal.id, tmp_path, "intent_accepted", "rejected", ALL, note="per store")
+    rt.advance(goal.id, tmp_path)
+    rt.decide(goal.id, tmp_path, "intent_accepted", "approved", ALL)
+    rt.advance(goal.id, tmp_path)
+    assert configurator.seen[1] == ["first mistake"]
+    assert configurator.seen[2] == ["second mistake"]  # not the first one, already fixed
 
 
 def test_a_rejected_gate_goes_back_with_the_persons_note(tmp_path):
@@ -100,6 +114,19 @@ def test_gates_and_moves_take_the_persons_permissions(tmp_path):
     assert e.value.status == 403
     with pytest.raises(AgentError, match="ai.use"):
         rt.start("p1", "x", {"permissions": ["pipeline.read"]})
+
+
+def test_a_decision_is_noted_in_words_the_person_reads(tmp_path):
+    rt = _runtime()
+    goal = rt.start("p1", "daily sales", ALL)
+    rt.advance(goal.id, tmp_path)
+    rt.decide(goal.id, tmp_path, "intent_accepted", "rejected", ALL, note="one row per day")
+    assert (
+        rt.ledger.get_goal(goal.id).note == "The result wanted was sent back. Note: one row per day"
+    )
+    rt.advance(goal.id, tmp_path)
+    rt.decide(goal.id, tmp_path, "intent_accepted", "approved", ALL)
+    assert rt.ledger.get_goal(goal.id).note == "The result wanted was approved."
 
 
 def test_a_gate_cannot_be_passed_out_of_turn(tmp_path):
@@ -140,23 +167,73 @@ def test_the_budget_stops_the_goal_and_says_why(tmp_path):
     assert out["status"] == "stopped" and "Budget spent" in out["reason"]
 
 
-def test_the_director_reviews_and_can_send_back(tmp_path):
-    class Picky(Director):
-        def __init__(self):
-            super().__init__()
-            self.calls = 0
+class ModelFake(Fake):
+    uses_model = True
 
-        def review(self, goal, move, body):
-            self.calls += 1
-            return {"ok": self.calls > 1, "reasons": ["say which datasets"], "by": "model"}
 
-    explorer = Fake("explorer", [{"datasets": {"sources.x": {}}}])
-    rt = _runtime(explorer=explorer)
+class Picky(Director):
+    """A Director whose model rejects the first *n* results."""
+
+    def __init__(self, rejections=1, reasons=("say which datasets",)):
+        super().__init__()
+        self.calls, self.rejections, self.reasons = 0, rejections, list(reasons)
+
+    def review(self, goal, move, body):
+        self.calls += 1
+        return {"ok": self.calls > self.rejections, "reasons": self.reasons, "by": "model"}
+
+
+def _explored(rt, tmp_path):
     goal = rt.start("p1", "daily sales", ALL)
+    rt.step(goal.id, tmp_path)  # explore: facts from code
+    return goal
+
+
+def test_the_director_reviews_what_a_model_wrote_and_can_send_it_back(tmp_path):
+    interpreter = ModelFake("interpreter", [{"ok": True, "files": {"intents/a.intent.yaml": "x"}}])
+    rt = _runtime(interpreter=interpreter)
+    goal = _explored(rt, tmp_path)
     rt.step(goal.id, tmp_path, Picky())
-    tasks = rt.ledger.tasks(goal.id)
+    tasks = [t for t in rt.ledger.tasks(goal.id) if t.move == "interpret"]
     assert [t.outcome for t in tasks] == ["rejected_by_director", "done"]
-    assert explorer.seen[1] == ["say which datasets"]
+    assert interpreter.seen[1] == ["say which datasets"]
+
+
+def test_the_director_does_not_judge_facts_that_code_found(tmp_path):
+    # Reading the sources uses no model: asking again returns the same facts, so a
+    # model rejecting them (for not yet holding the finished result) would only stall.
+    director = Picky(rejections=99, reasons=["the result is not there yet"])
+    rt = _runtime()
+    goal = rt.start("p1", "orders per category and month", ALL)
+    out = rt.step(goal.id, tmp_path, director)
+    assert out["status"] == "done" and director.calls == 0
+    assert rt.ledger.get_goal(goal.id).state == "explored"
+
+
+def test_on_the_last_attempt_the_directors_review_is_advisory(tmp_path):
+    interpreter = ModelFake("interpreter", [{"ok": True, "files": {"intents/a.intent.yaml": "x"}}])
+    rt = _runtime(interpreter=interpreter)
+    goal = _explored(rt, tmp_path)
+    out = rt.step(
+        goal.id, tmp_path, Picky(rejections=99, reasons=["name the grain", "name the grain"])
+    )
+    assert out["status"] == "done"
+    after = rt.ledger.get_goal(goal.id)
+    assert after.state == "intent_drafted"  # a person still decides at the gate
+    assert after.note.endswith("The Director still had concerns: name the grain.")
+    outcomes = [t.outcome for t in rt.ledger.tasks(goal.id) if t.move == "interpret"]
+    assert outcomes == ["rejected_by_director", "rejected_by_director", "done"]
+
+
+def test_a_step_sent_back_by_code_says_which_step_and_each_reason_once(tmp_path):
+    rt = _runtime(explorer=Fake("explorer", [{"datasets": {}}]))
+    goal = rt.start("p1", "daily sales", ALL)
+    out = rt.step(goal.id, tmp_path)
+    assert out["status"] == "needs_person"
+    note = rt.ledger.get_goal(goal.id).note
+    assert note.startswith("Reading the sources was sent back 3 times. ")
+    reasons = note.split("3 times. ", 1)[1]
+    assert len(reasons) > 0 and reasons.count(reasons.split(".")[0] + ".") == 1
 
 
 def test_the_ledger_never_changes_a_finished_task(tmp_path):

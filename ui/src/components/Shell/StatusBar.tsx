@@ -64,7 +64,7 @@ export function StatusBar() {
         <button
           type="button"
           className="ducta-statusbar__item"
-          title="Row density — compact fits more, comfortable reads easier"
+          title="Row density: compact fits more rows, comfortable is easier to read"
           aria-label={`Row density: ${density}. Switch to ${density === "compact" ? "comfortable" : "compact"}`}
           onClick={() => setDensity(density === "compact" ? "comfortable" : "compact")}
         >

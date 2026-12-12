@@ -32,10 +32,12 @@ from typing import Any, Dict, List, Optional
 from ducta_server.agents.journey import Move
 
 REVIEW_SYSTEM = """\
-You are the Director of DUCTA's agents. A specialist finished a task for a person's goal.
-Code has already checked the result is valid. Judge only whether it serves the goal.
-Answer ONE JSON object: {"ok": true|false, "reasons": ["what is wrong, said so the
-specialist can fix it"]}. Say ok unless something clearly contradicts the goal.
+You are the Director of DUCTA's agents. A specialist finished ONE step of a longer journey
+towards a person's goal; later steps build and run the rest. Code has already checked the
+result is valid. Judge only whether this result does what THIS step is for and does not
+contradict the goal. Never reject a step for lacking what a later step produces.
+Answer ONE JSON object: {"ok": true|false, "reasons": ["what is wrong in this step, said
+so the specialist can fix it"]}. Say ok unless something clearly contradicts the goal.
 """
 
 CHOOSE_SYSTEM = """\
@@ -76,9 +78,10 @@ class Director:
     def review(self, goal: Any, move: Move, body: Dict[str, Any]) -> Dict[str, Any]:
         if self.provider is None:
             return {"ok": True, "reasons": [], "by": "rules"}
+        purpose = f"\nThis step is for: {move.purpose}" if move.purpose else ""
         prompt = (
-            f"Goal: {goal.request}\nMove: {move.name} by {move.specialist}, producing "
-            f"{move.produces}.\nResult:\n{json.dumps(body, default=str)[:12000]}"
+            f"Goal: {goal.request}\nStep: {move.name} by {move.specialist}, producing "
+            f"{move.produces}.{purpose}\nResult:\n{json.dumps(body, default=str)[:12000]}"
         )
         try:
             answer = self._ask(REVIEW_SYSTEM, prompt)

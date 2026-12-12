@@ -45,30 +45,28 @@ examples:
       - {category: food, order_count: 1, total_amount: 4.5}
 """
 
-PLAN = {
-    "pipelines": {"sales": {"description": "Orders per category", "nodes": {"by_category": {
-        "description": "Clean orders, then one row per category",
-        "inputs": {"orders": "source_data"}, "outputs": ["gold.sales.by_category"],
-        "steps": [
-            {"deduplicate": {"keys": ["order_id", "category", "amount", "order_date"]}},
-            {"filter": ["amount IS NOT NULL", "amount >= 0", "category IS NOT NULL"]},
-            {"aggregate": {"by": ["category"], "measures": {
-                "order_count": "count(*)", "total_amount": "round(sum(amount), 2)"}}},
-        ]}}}},
-    "datasets": {"gold.sales.by_category": {"description": "One row per category"}},
-}  # fmt: skip
+STEPS = [
+    {"deduplicate": {"keys": ["order_id", "category", "amount", "order_date"]}},
+    {"filter": ["amount IS NOT NULL", "amount >= 0", "category IS NOT NULL"]},
+    {"aggregate": {"by": ["category"], "measures": {
+        "order_count": "count(*)", "total_amount": "round(sum(amount), 2)"}}},
+]  # fmt: skip
+NODE = {
+    "description": "Clean orders, then one row per category",
+    "inputs": {"orders": "source_data"},
+    "outputs": ["gold.sales.by_category"],
+}
 
 
 class ScriptedModel:
-    """Answers the configurator: first a plan that fails the intent's example, then the
-    right one — the audit by code sends the first back."""
+    """Answers the configurator: first steps that fail the intent's example, then the right
+    ones — shown the rows that came out, inside the same attempt."""
 
     def __init__(self):
-        wrong = json.loads(json.dumps(PLAN))
-        wrong["pipelines"]["sales"]["nodes"]["by_category"]["steps"] = PLAN["pipelines"]["sales"][
-            "nodes"
-        ]["by_category"]["steps"][2:]
-        self.answers = [json.dumps(wrong), "```json\n" + json.dumps(PLAN) + "\n```"]
+        self.answers = [
+            json.dumps({"steps": STEPS[2:]}),
+            "```json\n" + json.dumps({"steps": STEPS}) + "\n```",
+        ]
         self.prompts = []
 
     def complete(self, system, messages):
@@ -97,7 +95,10 @@ class FixedDesign:
 
     def run(self, context):
         return Result(
-            body={"ok": True, "blueprint": {"pipelines": {"sales": {"nodes": {"by_category": {}}}}}}
+            body={
+                "ok": True,
+                "blueprint": {"pipelines": {"sales": {"nodes": {"by_category": NODE}}}},
+            }
         )
 
 
@@ -140,9 +141,8 @@ def test_a_request_becomes_certified_results_without_code_from_a_model(project):
     out = rt.advance(goal.id, project)
     assert out["goal"]["state"] == "reviewed", out
     configure = [t for t in rt.ledger.tasks(goal.id) if t.move == "configure"]
-    assert [t.outcome for t in configure] == ["rejected_by_code", "done"]
-    assert any("expected rows not produced" in p for p in configure[0].code_audit["problems"])
-    assert "expected rows not produced" in model.prompts[1]
+    assert [t.outcome for t in configure] == ["done"]
+    assert "for category=toys: order_count should be 1 and is 3" in model.prompts[1]
     review = [a for a in rt.ledger.artifacts(goal.id) if a.kind == "review"][0].body
     assert review["cards"]["by_category"]["sentences"][0].startswith("Keep one row per")
     assert review["quality"]["by_category"]["checks"]["duplicates"]["columns"] == ["category"]
@@ -164,3 +164,20 @@ def test_a_request_becomes_certified_results_without_code_from_a_model(project):
     assert done["action"]["certification"]["certified_by"]["username"] == "ana"
     usage = rt.ledger.get_goal(goal.id).usage
     assert usage.model_calls == 2 and usage.tokens == 30
+
+
+def test_an_everyday_request_is_certified_with_no_model_at_all(tmp_path, monkeypatch):
+    """The intent approved, the design, its steps and the run need no model call: the code
+    derives them, and the dataset written holds the right rows."""
+    from ducta_server.agents.evals import GOALS, run_goal
+    from ducta_server.ai.evals import make_template
+
+    monkeypatch.setenv("MLFLOW_DISABLE_AGENT_HINT", "1")
+
+    class NoModel:
+        def complete(self, system, messages):
+            raise AssertionError(f"a model was asked: {messages[-1].content[:300]}")
+
+    out = run_goal(make_template(tmp_path), GOALS[0], NoModel(), from_intent=True)
+    assert out.passed, out
+    assert out.model_calls == 0

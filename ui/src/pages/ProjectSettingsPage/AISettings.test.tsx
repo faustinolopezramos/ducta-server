@@ -85,7 +85,7 @@ describe("AISettings", () => {
     expect(await screen.findByLabelText(/Ollama/)).toBeChecked();
     expect(screen.getByLabelText("Model")).toHaveValue("qwen2.5-coder:14b");
     // A saved provider is tested on arrival, which fills the model list.
-    expect(await screen.findByText(/Connected to http:\/\/localhost:11434\/v1 — 2 models/)).toBeInTheDocument();
+    expect(await screen.findByText(/Connected to http:\/\/localhost:11434\/v1, 2 models/)).toBeInTheDocument();
   });
 
   it("selects a model from available suggestions", async () => {
@@ -109,7 +109,7 @@ describe("AISettings", () => {
         max_attempts: 3,
       }),
     );
-    expect(await screen.findByText(/Connected to http:\/\/gpu-box:11434\/v1 — 2 models, but not “qwen2.5-coder:32b”/)).toBeInTheDocument();
+    expect(await screen.findByText(/Connected to http:\/\/gpu-box:11434\/v1, 2 models, but not “qwen2.5-coder:32b”/)).toBeInTheDocument();
     expect(calls.some((c) => c.method === "put")).toBe(false);
   });
 
@@ -183,5 +183,28 @@ describe("Measure this model", () => {
     renderIt();
     await screen.findByText("Server-wide setting.");
     expect(screen.queryByRole("heading", { name: "Measure this model" })).not.toBeInTheDocument();
+  });
+
+  it("gives a step its own model, and the others the server's", async () => {
+    settings = { ...settings, configured: true, provider: "ollama", model: "qwen2.5-coder:14b", steps: {} };
+    renderIt();
+    fireEvent.click(await screen.findByText(/A model per step/));
+    fireEvent.change(screen.getByLabelText("Provider for: Configuring the steps"), { target: { value: "anthropic" } });
+    expect((screen.getByLabelText("Model for: Configuring the steps") as HTMLInputElement).value).toBe("claude-opus-5-5");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "put")).toBe(true));
+    const sent = calls.find((c) => c.method === "put")!.body as { steps: Record<string, unknown> };
+    expect(sent.steps).toEqual({
+      configure: { provider: "anthropic", model: "claude-opus-5-5", base_url: null, api_key_env: null, effort: null },
+    });
+  });
+
+  it("says when a step's provider has no key", async () => {
+    settings = {
+      ...settings, configured: true, provider: "ollama", model: "m",
+      steps: { configure: { provider: "anthropic", model: "c", base_url: null, api_key_env: null, effort: null, is_local: false, key: { present: false, source: "none", masked: "" } } },
+    };
+    renderIt();
+    expect(await screen.findByText(/No key for Anthropic/)).toBeTruthy();
   });
 });

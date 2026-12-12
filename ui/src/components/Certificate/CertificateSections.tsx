@@ -38,9 +38,9 @@ function HashCell({ value }: { value: string | null | undefined }) {
 const STRONG_MODES = new Set(["exact", "exact_crypto"]);
 const MODE_MEANING: Record<string, string> = {
   exact: "Full order-independent digest.",
-  exact_crypto: "SHA-256 per row — the strongest mode.",
-  sample: "Head-only — misses most of it on large tables.",
-  schema: "Schema only — misses every row.",
+  exact_crypto: "SHA-256 per row, the strongest mode.",
+  sample: "Head only: misses most of a large table.",
+  schema: "Schema only: misses every row.",
 };
 
 function ModeChip({ mode }: { mode?: string }) {

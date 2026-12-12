@@ -42,6 +42,9 @@ class Result:
     #: The move ran but did not succeed (a failed run): the goal follows ``on_failure``.
     unsuccessful: bool = False
     summary: str = ""
+    #: Code made this one, though the specialist may use a model: there is nothing a model
+    #: wrote for the Director to review.
+    by_code: bool = False
 
 
 class MeteredProvider:
@@ -91,6 +94,13 @@ class Context:
     feedback: List[str] = field(default_factory=list)
     provider: Optional[MeteredProvider] = None
     person: Dict[str, Any] = field(default_factory=dict)
+    #: Which attempt at the move this is (from 1), and how many there are.
+    attempt: int = 1
+    attempts: int = 3
+
+    @property
+    def last_attempt(self) -> bool:
+        return self.attempt >= self.attempts
 
     def body(self, kind: str) -> Dict[str, Any]:
         artifact = self.inputs.get(kind)

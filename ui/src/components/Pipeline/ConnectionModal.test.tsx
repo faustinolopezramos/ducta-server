@@ -17,7 +17,7 @@ describe("ConnectionModal", () => {
       />
     );
 
-    expect(screen.getByText("Connect Nodes")).toBeInTheDocument();
+    expect(screen.getByText("Connect nodes")).toBeInTheDocument();
     expect(screen.getAllByText("ingest_orders").length).toBeGreaterThan(0);
     expect(screen.getAllByText("clean_orders").length).toBeGreaterThan(0);
     expect(screen.getAllByText("bronze.orders").length).toBeGreaterThan(0);

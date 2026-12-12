@@ -62,8 +62,9 @@ def test_a_run_the_platform_launches_is_checked_before_it_starts(project: Path):
     def engine(env: str) -> SimpleNamespace:
         return SimpleNamespace(
             settings=SimpleNamespace(env=env),
-            run_pipeline_chain=lambda **kw: ran.append(env)
-            or SimpleNamespace(outcome=lambda: None),
+            run_pipeline_chain=lambda **kw: (
+                ran.append(env) or SimpleNamespace(outcome=lambda: None)
+            ),
         )
 
     with pytest.raises(ConfigurationError):

@@ -197,7 +197,7 @@ function ErrorFallback() {
   return (
     <div className="app__s1">
       <div className="app__s2">
-        <h1 className="app__s3">Unexpected Application Error</h1>
+        <h1 className="app__s3">Unexpected application error</h1>
         <p className="app__s4">Check the browser console for detailed error information.</p>
         <button onClick={() => globalThis.location.reload()} className="app__s5">Reload</button>
       </div>

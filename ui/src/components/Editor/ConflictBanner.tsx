@@ -28,7 +28,7 @@ export function ConflictBanner({
     <div className="conflict" role="alert">
       <div className="conflict__bar">
         <IconAlertTriangle size={15} aria-hidden="true" />
-        <span className="conflict__text">This file changed outside DUCTA since you opened it — your save was not written.</span>
+        <span className="conflict__text">This file changed outside Ducta since you opened it, so your save was not written.</span>
         <button type="button" className="conflict__btn" onClick={onReload}>Reload theirs</button>
         <button type="button" className="conflict__btn" onClick={() => setComparing((v) => !v)} aria-expanded={comparing}>
           {comparing ? "Hide diff" : "View diff"}

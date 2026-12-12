@@ -16,7 +16,7 @@ const STARTS: { id: AIStart; icon: typeof IconBrain; title: string; detail: stri
     id: "goal",
     icon: IconTopologyStar3,
     title: "A goal",
-    detail: "Describe what you need. The model designs the pipelines and nodes, you approve, it builds.",
+    detail: "Describe the result you need. Build proposes it, you approve each step, and it runs and checks it.",
   },
   {
     id: "ml",
@@ -74,7 +74,11 @@ export function NewAIProject() {
       { name: slug, description: needsGoal ? goal.trim().slice(0, 500) : undefined },
       {
         onSuccess: (project) =>
-          navigate(routes.ai(project.id, "build", { start, goal: needsGoal ? goal.trim() : null })),
+          navigate(
+            start === "goal"
+              ? routes.build(project.id, undefined, { want: goal.trim() })
+              : routes.ai(project.id, "build", { start, goal: needsGoal ? goal.trim() : null }),
+          ),
       },
     );
   };
@@ -98,7 +102,11 @@ export function NewAIProject() {
         {needsGoal && (
           <Field
             label={start === "ml" ? "What should the model predict, and from what?" : "What do you need?"}
-            help="In your own words. The model asks what it cannot assume before designing anything."
+            help={
+              start === "ml"
+                ? "In your own words. The model asks what it cannot assume before designing anything."
+                : "In your own words. You will see it on your data before anything is built."
+            }
           >
             <textarea
               className="input-field"

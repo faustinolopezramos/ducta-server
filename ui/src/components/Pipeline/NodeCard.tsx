@@ -180,7 +180,7 @@ export function NodeCard({
               full name is the tooltip (and the card's aria-label). */}
           <MiddleTruncate className="node-card-name" text={name} />
           {design && (
-            <span className={`node-card-design node-card-design--${design}`} aria-hidden="true" title={design === "error" ? "Has errors — see Problems" : "Has warnings — see Problems"}>
+            <span className={`node-card-design node-card-design--${design}`} aria-hidden="true" title={design === "error" ? "Has errors (see Problems)" : "Has warnings (see Problems)"}>
               {design === "error" ? "✕" : "⚠"}
             </span>
           )}

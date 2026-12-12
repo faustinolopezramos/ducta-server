@@ -261,8 +261,8 @@ export function BlueprintStep({
             {draft.ok ? (
               <>
                 <p className="ai-bp__verdict">
-                  <IconCircleCheck size={15} className="ai-ok" aria-hidden="true" /> Valid in every environment — no
-                  model involved
+                  <IconCircleCheck size={15} className="ai-ok" aria-hidden="true" /> Valid in every environment, checked
+                  without a model
                 </p>
                 <ul className="ai-bp__rules">
                   <li>Every input exists; one writer per dataset</li>
@@ -404,7 +404,7 @@ function moduleDetail(m: ModuleProgress): string {
   if (!m.accepted) return why(last) || "not accepted";
   if (m.attempts.length === 1) return "accepted on attempt 1";
   const first = why(m.attempts[0]);
-  return `accepted on attempt ${m.attempts.length}${first ? ` — attempt 1: ${first}` : ""}`;
+  return `accepted on attempt ${m.attempts.length}${first ? ` (attempt 1: ${first})` : ""}`;
 }
 
 /** "Modules, in dependency order": what the model wrote and how each was accepted. */

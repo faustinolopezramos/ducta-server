@@ -102,18 +102,23 @@ export function summarizeParams(params: Record<string, unknown> | undefined | nu
   return [[colText, bound].filter(Boolean).join(" "), ...others].filter(Boolean).join(" · ");
 }
 
-/** How a node is guarded, in one line: `1 sanity · 3 quality · gate`. */
+/** How a node is guarded, in one line: `1 sanity, 3 quality checks · gate`. */
 export function qualityLine(quality: NodeSchema["quality"] | undefined): string | null {
   if (!quality) return null;
-  const parts: string[] = [];
+  const kinds: string[] = [];
+  let total = 0;
   const checks = quality.checks ?? [];
   if (checks.length > 0) {
     const sanity = checks.filter((c) => c.phase === "sanity").length;
-    if (sanity > 0) parts.push(`${sanity} sanity`);
-    if (checks.length - sanity > 0) parts.push(`${checks.length - sanity} quality`);
+    if (sanity > 0) kinds.push(`${sanity} sanity`);
+    if (checks.length - sanity > 0) kinds.push(`${checks.length - sanity} quality`);
+    total = checks.length;
   } else if (quality.check_count > 0) {
-    parts.push(`${quality.check_count} ${quality.is_sanity ? "sanity" : "quality"}`);
+    kinds.push(`${quality.check_count} ${quality.is_sanity ? "sanity" : "quality"}`);
+    total = quality.check_count;
   }
+  // "4 quality" read as a score; the noun says these are checks.
+  const parts = kinds.length > 0 ? [`${kinds.join(", ")} check${total === 1 ? "" : "s"}`] : [];
   if ((quality.gates?.length ?? 0) > 0 || quality.gate_behavior) parts.push("gate");
   return parts.length > 0 ? parts.join(" · ") : null;
 }
@@ -226,7 +231,7 @@ export function NodeRef({
       type="button"
       className="inspector-io-row focus-node-ref"
       onClick={onClick}
-      title={elsewhere ? `In pipeline ${meta} — click to open it` : "Click to focus this node"}
+      title={elsewhere ? `In pipeline ${meta}. Click to open it.` : "Click to focus this node"}
     >
       <span className="inspector-io-text">
         <span className="inspector-io-name">{name}</span>
@@ -270,7 +275,7 @@ export function ModelResolution({ resolution }: { resolution?: MlPlanModelResolu
       return (
         <span title={resolution.artifact_sha256 ?? undefined}>
           v{resolution.version}
-          {resolution.stage ? ` (${resolution.stage})` : ""} — pinned when a run starts
+          {resolution.stage ? ` (${resolution.stage})` : ""}, pinned when a run starts
         </span>
       );
     case "unresolved":
@@ -319,7 +324,7 @@ export function MLPlanBlock({
             label: "Must apply",
             value: !plan.split ? null : bound ? (
               <Pill tone={enforcement === "warn" ? "warn" : "bad"}>
-                yes — {enforcement === "warn" ? "warns if it does not" : "the run fails if it does not"}
+                yes: {enforcement === "warn" ? "warns if it does not" : "the run fails if it does not"}
               </Pill>
             ) : (
               "no"

@@ -231,17 +231,30 @@ def _blueprint_body(answer: ParsedAnswer) -> Optional[str]:
     return None
 
 
+#: What a model that may not ask is told when it asks anyway.
+ASSUME_INSTEAD = (
+    "Do not ask: nobody answers here. Choose the plain option for each of your questions, "
+    "write it under `assumptions`, and answer with the complete ```yaml blueprint block"
+)
+
+
 def blueprint_assembler(
-    root: Path, existing: Existing, warnings: List[str]
+    root: Path, existing: Existing, warnings: List[str], *, ask: bool = True
 ) -> Callable[[ParsedAnswer], Assembled]:
-    """Parse, check and render the model's blueprint; *warnings* collects the last attempt's."""
+    """Parse, check and render the model's blueprint; *warnings* collects the last attempt's.
+
+    With ``ask=False`` (no person waits for the questions, e.g. the agents' journey) a
+    reply that only asks goes back to the model, told to assume instead."""
 
     def assemble(answer: ParsedAnswer) -> Assembled:
         out = Assembled()
         body = _blueprint_body(answer)
         asked = _questions(answer)
         if asked and body is None:
-            raise NeedsAnswers(asked)
+            if ask:
+                raise NeedsAnswers(asked)
+            out.rejected.append(ASSUME_INSTEAD)
+            return out
         if body is None:
             # Not recognisable as a blueprint: its first block, so the problems say why.
             body = next(iter(_bodies(answer)), None)
@@ -292,10 +305,12 @@ def design(
     max_attempts: Optional[int] = None,
     on_attempt: Optional[Callable[..., None]] = None,
     should_stop: Optional[Callable[[], bool]] = None,
+    ask: bool = True,
 ) -> Draft:
     """A checked blueprint for *request*: a draft of kind ``blueprint``.
 
-    Raises :class:`NeedsAnswers` when the model asks questions instead.
+    Raises :class:`NeedsAnswers` when the model asks questions instead (``ask=False``:
+    the questions go back to the model, which is told to assume).
     """
     root = Path(root).resolve()
     if not request.strip():
@@ -313,7 +328,7 @@ def design(
         max_attempts=max_attempts,
         on_attempt=on_attempt,
         should_stop=should_stop,
-        assembler=blueprint_assembler(root, Existing.of(root, ctx), warnings),
+        assembler=blueprint_assembler(root, Existing.of(root, ctx), warnings, ask=ask),
         again=AGAIN_BLUEPRINT,
     )
     draft.evidence = "; ".join(warnings)

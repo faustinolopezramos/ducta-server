@@ -93,7 +93,7 @@ describe("NodeFocus", () => {
   it("says what only the node knows: entry point, guards and why it failed", () => {
     renderFocus();
     expect(screen.getByText("src.ml:train_performance_model")).toBeInTheDocument();
-    expect(screen.getByText("1 sanity · 1 quality")).toBeInTheDocument();
+    expect(screen.getByText("1 sanity, 1 quality checks")).toBeInTheDocument();
     expect(screen.getByText("G3 · threshold 0")).toHaveAttribute("title", "columns G3 · threshold 0");
     expect(screen.getByRole("alert")).toHaveTextContent("Phase 1: load into Pandas");
   });
@@ -199,7 +199,7 @@ describe("NodeFocus", () => {
       },
     });
     expect(screen.getByRole("region", { name: "ML" })).toHaveTextContent(
-      "v4 (production) — pinned when a run starts"
+      "v4 (production), pinned when a run starts"
     );
     cleanup();
     renderFocus({
@@ -288,7 +288,7 @@ describe("NodeFocus", () => {
   it("shows streaming node card when in a stream pipeline but idle", () => {
     renderFocus({ isStreamPipeline: true, streamStatus: null });
     const streamRegion = screen.getByRole("region", { name: "Streaming Query Status" });
-    expect(streamRegion).toHaveTextContent("Streaming Node");
+    expect(streamRegion).toHaveTextContent("Streaming node");
     expect(streamRegion).toHaveTextContent("Continuous streaming node");
   });
 

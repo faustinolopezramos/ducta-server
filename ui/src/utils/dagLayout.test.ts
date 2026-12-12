@@ -261,3 +261,75 @@ describe("layoutDag", () => {
     expect(below.y).toBeGreaterThanOrEqual(tall.y + tall.height);
   });
 });
+
+describe("layoutDag maxPerLayer", () => {
+  const layerCounts = (layout: NonNullable<ReturnType<typeof layoutDag>>) => {
+    const counts = new Map<number, number>();
+    for (const n of layout.nodes.values()) counts.set(n.layer, (counts.get(n.layer) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c);
+  };
+  // One source read by eight sinks: a layer of eight.
+  const readers = Array.from({ length: 8 }, (_, i) => `r${i}`);
+  const nodes = [node("src"), ...readers.map((id) => node(id))];
+  const edges = readers.map((id) => edge("src", id));
+
+  it("leaves the layout alone without the option", () => {
+    expect(layerCounts(layoutDag(nodes, edges)!)).toEqual([1, 8]);
+  });
+
+  it("spills a wide layer into the next ones", () => {
+    const layout = layoutDag(nodes, edges, { maxPerLayer: 4 })!;
+    expect(layerCounts(layout)).toEqual([1, 4, 4]);
+    // Every edge still runs forward along the flow.
+    for (const e of edges) expect(layout.nodes.get(e.to)!.layer).toBeGreaterThan(layout.nodes.get(e.from)!.layer);
+  });
+
+  it("moves sinks before nodes with children, and pushes the children along", () => {
+    const withKid = [...nodes, node("kid")];
+    const kidEdges = [...edges, edge("r0", "kid")];
+    const layout = layoutDag(withKid, kidEdges, { maxPerLayer: 4 })!;
+    // r0 has a child, so it keeps its place; the sinks are the ones moved.
+    expect(layout.nodes.get("r0")!.layer).toBe(1);
+    expect(layout.nodes.get("kid")!.layer).toBeGreaterThan(1);
+    expect(Math.max(...layerCounts(layout))).toBeLessThanOrEqual(4);
+  });
+
+  it("pushes a moved node's children below it", () => {
+    // Five readers, all with a child: one of them must move and take its child along.
+    const rs = Array.from({ length: 5 }, (_, i) => `p${i}`);
+    const ns = [node("s"), ...rs.map((id) => node(id)), ...rs.map((id) => node(`${id}k`))];
+    const es = [...rs.map((id) => edge("s", id)), ...rs.map((id) => edge(id, `${id}k`))];
+    const layout = layoutDag(ns, es, { maxPerLayer: 4 })!;
+    for (const e of es) expect(layout.nodes.get(e.to)!.layer).toBeGreaterThan(layout.nodes.get(e.from)!.layer);
+    expect(Math.max(...layerCounts(layout))).toBeLessThanOrEqual(4);
+  });
+});
+
+describe("layoutDag packAcross", () => {
+  it("is as wide as its widest layer, each layer centred", () => {
+    // A source feeding five cards, one of which feeds three more.
+    const mid = ["a", "b", "c", "d", "e"];
+    const low = ["x", "y", "z"];
+    const ns = [node("s"), ...mid.map((id) => node(id)), ...low.map((id) => node(id))];
+    const es = [...mid.map((id) => edge("s", id)), ...low.map((id) => edge("e", id))];
+    const layout = layoutDag(ns, es, { packAcross: true, nodeGap: 40, padding: 0 })!;
+    const xs = [...layout.nodes.values()].map((n) => [n.x, n.x + n.width]);
+    const span = Math.max(...xs.map(([, r]) => r)) - Math.min(...xs.map(([l]) => l));
+    expect(span).toBe(5 * W + 4 * 40);
+    // The source sits on the middle of the five.
+    const centre = (id: string) => layout.nodes.get(id)!.x + W / 2;
+    expect(centre("s")).toBeCloseTo(centre("c"));
+  });
+});
+
+describe("layoutDag fan-in", () => {
+  it("centres a card that reads many inputs under their middle", () => {
+    const ins = ["i0", "i1", "i2", "i3", "i4"];
+    const layout = layoutDag(
+      [...ins.map((id) => node(id)), node("join")],
+      ins.map((id) => edge(id, "join")),
+    )!;
+    const centre = (id: string) => layout.nodes.get(id)!.x + W / 2;
+    expect(centre("join")).toBeCloseTo(centre("i2"));
+  });
+});

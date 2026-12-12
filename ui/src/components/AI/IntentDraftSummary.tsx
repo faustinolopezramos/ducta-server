@@ -1,9 +1,10 @@
 import { parse } from "yaml";
 import type { AIDraft } from "../../api/aiApi";
+import "./IntentDraftSummary.css";
 
 type Row = Record<string, unknown>;
 
-interface DraftedIntent {
+export interface DraftedIntent {
   name: string;
   want: string;
   from: string[];
@@ -13,13 +14,19 @@ interface DraftedIntent {
   examples: { name: string; given: [string, Row[]][]; expect: Row[] }[];
 }
 
+const INTENT_FILE = /^intents\/[^/]+\.intent\.yaml$/;
+
 /** The drafted intent, read from the draft's intent file (null when it does not parse). */
 export function readDraftedIntent(draft: AIDraft): DraftedIntent | null {
-  const file = draft.file_contents.find((f) => /^intents\/[^/]+\.intent\.yaml$/.test(f.path));
-  if (!file) return null;
+  const file = draft.file_contents.find((f) => INTENT_FILE.test(f.path));
+  return file ? readIntent(file.path, file.content) : null;
+}
+
+/** An intent file's text, read for a person (null when it does not parse). */
+export function readIntent(path: string, content: string): DraftedIntent | null {
   let data: Record<string, unknown>;
   try {
-    data = parse(file.content) as Record<string, unknown>;
+    data = parse(content) as Record<string, unknown>;
   } catch {
     return null;
   }
@@ -36,7 +43,7 @@ export function readDraftedIntent(draft: AIDraft): DraftedIntent | null {
     expect: Array.isArray(raw?.expect) ? (raw.expect as Row[]) : [],
   }));
   return {
-    name: file.path.replace(/^intents\//, "").replace(/\.intent\.yaml$/, ""),
+    name: path.replace(/^intents\//, "").replace(/\.intent\.yaml$/, ""),
     want: String(data.want ?? "").trim(),
     from: list(data.from),
     produces: String(data.produces ?? ""),
@@ -48,16 +55,27 @@ export function readDraftedIntent(draft: AIDraft): DraftedIntent | null {
 
 const cell = (v: unknown) => (v === null || v === undefined ? "null" : String(v));
 
-function Rows({ rows }: { rows: Row[] }) {
+/** Rows under their column names: every key any row has, in the order first seen. */
+function Rows({ rows, label }: { rows: Row[]; label: string }) {
   if (!rows.length) return <div className="ai-dim">no row</div>;
+  const columns = [...new Set(rows.flatMap((row) => Object.keys(row ?? {})))];
   return (
-    <>
-      {rows.map((row, i) => (
-        <div key={i} className="intent-draft__row">
-          {Object.values(row).map(cell).join(" · ")}
-        </div>
-      ))}
-    </>
+    <div className="intent-draft__table-wrap">
+      <table className="intent-draft__table" aria-label={label}>
+        <thead>
+          <tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i}>
+              {columns.map((c) => (
+                <td key={c} className={typeof row?.[c] === "number" ? "is-num" : undefined}>{cell(row?.[c])}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -68,7 +86,11 @@ function Rows({ rows }: { rows: Row[] }) {
 export function IntentDraftSummary({ draft }: { draft: AIDraft }) {
   const intent = readDraftedIntent(draft);
   if (!intent) return null;
-  const isNew = draft.new_datasets.includes(intent.produces);
+  return <IntentSummary intent={intent} isNew={draft.new_datasets.includes(intent.produces)} />;
+}
+
+/** One intent as a person checks it: what it says, then its examples as tables. */
+export function IntentSummary({ intent, isNew = false }: { intent: DraftedIntent; isNew?: boolean }) {
   return (
     <div className="intent-draft">
       <section className="intent-draft__card" aria-label="The intent">
@@ -95,23 +117,24 @@ export function IntentDraftSummary({ draft }: { draft: AIDraft }) {
       </section>
       <section className="intent-draft__card intent-draft__card--examples" aria-label="Examples to check">
         <div className="intent-draft__eyebrow intent-draft__eyebrow--warn">
-          Examples · proposed by the model — check every row
+          Examples proposed by the model: check every row
         </div>
         {intent.examples.map((ex) => (
           <div key={ex.name} className="intent-draft__example">
             <div className="intent-draft__example-name">{ex.name}</div>
             {ex.given.map(([ds, rows]) => (
               <div key={ds}>
-                <div className="ai-dim">given {ds}</div>
-                <Rows rows={rows} />
+                <div className="intent-draft__label">Given {ds}</div>
+                <Rows rows={rows} label={`${ex.name}: given ${ds}`} />
               </div>
             ))}
-            <div className="ai-dim">expect</div>
-            <Rows rows={ex.expect} />
+            <div className="intent-draft__label">Expected result</div>
+            <Rows rows={ex.expect} label={`${ex.name}: expected result`} />
           </div>
         ))}
         <p className="ai-dim">
-          They are the contract: <code>ducta compile</code> writes code until these rows come out.
+          They are the contract: the code is written until these rows come out, so each expected
+          row must follow from the rows given in its own example.
         </p>
       </section>
     </div>

@@ -213,7 +213,7 @@ def _tokenize(text: str) -> List[tuple[str, str]]:
         m = _TOKEN.match(text, pos)
         if not m:
             raise InvalidBody(
-                [f"expression: '{text[pos:pos + 20]}' is not a number, a [metric] or + - * / ( )"]
+                [f"expression: '{text[pos : pos + 20]}' is not a number, a [metric] or + - * / ( )"]
             )
         number, name, op = m.groups()
         tokens.append(("num", number) if number else ("name", name.strip()) if name else ("op", op))

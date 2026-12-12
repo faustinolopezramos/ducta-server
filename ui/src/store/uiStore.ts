@@ -3,6 +3,8 @@ import { persist } from "zustand/middleware";
 
 /** Which way a pipeline's layers run on the canvas. A per-user preference. */
 export type PipelineOrientation = "vertical" | "horizontal";
+/** How much a graph draws per element: `auto` decides by its size (utils/graphDensity). */
+export type GraphDensitySetting = "auto" | "detailed" | "compact";
 
 /** The ways to work on a pipeline: the canvas, the contract list, or its YAML. */
 export type PipelineLens = "flow" | "list" | "yaml";
@@ -34,6 +36,10 @@ interface UIState {
    * window.
    */
   mapOrientation: PipelineOrientation;
+  /** Detailed or compact drawing of a pipeline canvas; auto by its size. */
+  graphDensity: GraphDensitySetting;
+  /** The same for the project map, chosen on its own. */
+  mapDensity: GraphDensitySetting;
   /** The lens a pipeline opens in when the URL does not name one. */
   pipelineLens: PipelineLens;
   /** The project last opened, so workspace-wide pages can lead back to it. */
@@ -62,6 +68,8 @@ interface UIState {
   toggleSidebar: () => void;
   setPipelineOrientation: (orientation: PipelineOrientation) => void;
   setMapOrientation: (orientation: PipelineOrientation) => void;
+  setGraphDensity: (density: GraphDensitySetting) => void;
+  setMapDensity: (density: GraphDensitySetting) => void;
   setPipelineLens: (lens: PipelineLens) => void;
   setLastProjectId: (id: string | null) => void;
   toggleExplorer: () => void;
@@ -85,6 +93,8 @@ export const useUIStore = create<UIState>()(
       sidebarCollapsed: false,
       pipelineOrientation: "vertical",
       mapOrientation: "horizontal",
+      graphDensity: "auto",
+      mapDensity: "auto",
       pipelineLens: "flow",
       lastProjectId: null,
       explorerOpen: true,
@@ -109,6 +119,8 @@ export const useUIStore = create<UIState>()(
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setPipelineOrientation: (pipelineOrientation) => set({ pipelineOrientation }),
       setMapOrientation: (mapOrientation) => set({ mapOrientation }),
+      setGraphDensity: (graphDensity) => set({ graphDensity }),
+      setMapDensity: (mapDensity) => set({ mapDensity }),
       setPipelineLens: (pipelineLens) => set({ pipelineLens }),
       setLastProjectId: (lastProjectId) => set({ lastProjectId }),
       toggleExplorer: () => set((state) => ({ explorerOpen: !state.explorerOpen })),

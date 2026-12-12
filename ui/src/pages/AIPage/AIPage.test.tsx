@@ -56,10 +56,15 @@ beforeEach(() => {
 });
 
 describe("AI › Build", () => {
-  it("designs pipelines from a goal with the Architect", () => {
+  it("builds from a goal in Build, the one place for it", () => {
     renderAt("/p/demo/ai/build");
-    fireEvent.click(screen.getByRole("button", { name: "Describe the goal" }));
-    expect(dialogMode()).toEqual({ kind: "new", scale: "several" });
+    fireEvent.click(screen.getByRole("button", { name: "Open Build" }));
+    expect(screen.getByTestId("where").textContent).toBe("/p/demo/build");
+  });
+
+  it("takes an old link with a goal to Build, with the request written", () => {
+    renderAt("/p/demo/ai/build?start=goal&goal=Revenue%20per%20store");
+    expect(screen.getByTestId("where").textContent).toBe("/p/demo/build?want=Revenue+per+store");
   });
 
   it("asks the Architect for an ML pipeline when training a model", () => {
@@ -104,7 +109,7 @@ describe("AI › Build", () => {
     configured = false;
     renderAt("/p/demo/ai/build");
     expect(screen.getByRole("link", { name: "Choose a provider and model" }).getAttribute("href")).toBe("/p/demo/ai/settings");
-    expect((screen.getByRole("button", { name: "Describe the goal" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Describe the model" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -140,6 +145,14 @@ describe("New project with AI", () => {
     // The AI section opens the Architect on the goal, then clears ?start= from the address.
     expect(screen.getByTestId("where").textContent).toBe("/p/fraud_detection/ai/build");
     expect(dialogMode().request.startsWith("Fraud detection on card transactions")).toBe(true);
+  });
+
+  it("takes a goal to Build in the new project", () => {
+    createProject.mockImplementation((_body, opts) => opts.onSuccess({ id: "revenue" }));
+    renderAt("/ai/new");
+    fireEvent.change(screen.getByLabelText(/What do you need/), { target: { value: "Revenue per store" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create and continue" }));
+    expect(screen.getByTestId("where").textContent).toBe("/p/revenue/build?want=Revenue+per+store");
   });
 
   it("needs no goal to start from data", () => {

@@ -432,6 +432,30 @@ def test_a_job_is_on_disk_and_only_its_owner_sees_it(home, project, monkeypatch)
     )
 
 
+def test_a_step_may_have_its_own_model_and_is_held_to_the_same_rules(home):
+    def put(steps):
+        return _client("admin").put(
+            "/api/ai/settings", json={"provider": "ollama", "model": "small", "steps": steps}
+        )
+
+    saved = put({"configure": {"provider": "anthropic", "model": "claude-x"}})
+    assert saved.status_code == 200, saved.text
+    own = saved.json()["steps"]["configure"]
+    assert own["model"] == "claude-x" and own["is_local"] is False
+    assert own["key"]["present"] is False
+    # Its key variable and endpoint are checked as the server's own are.
+    stolen = put({"configure": {"provider": "openai", "model": "m", "api_key_env": "HOME"}})
+    assert stolen.status_code == 400 and "DUCTA_AI_" in stolen.text
+    elsewhere = put(
+        {"design": {"provider": "openai", "model": "m", "base_url": "https://evil.example/v1"}}
+    )
+    assert elsewhere.status_code == 400 and "needs its own key" in elsewhere.text
+    assert put({"cook": {"model": "m"}}).status_code == 400
+    assert (
+        _client("admin").get("/api/ai/settings").json()["steps"]["configure"]["model"] == "claude-x"
+    )
+
+
 def test_settings_are_tested_before_they_are_saved(home, monkeypatch):
     seen = []
 

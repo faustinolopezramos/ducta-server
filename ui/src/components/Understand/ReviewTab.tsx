@@ -29,7 +29,7 @@ export function summary(d: Definition): string {
     case "kpi":
       return `${b.metric}, target ${b.target} a ${b.period ?? "month"}, ${b.direction === "down" ? "lower" : "higher"} is better`;
     case "rule":
-      return `${b.description ?? ""}${b.check ? ` — check: ${JSON.stringify(b.check)}` : ""}`;
+      return `${b.description ?? ""}${b.check ? ` (check: ${JSON.stringify(b.check)})` : ""}`;
     case "synonym":
       return `means ${((b.targets as string[]) ?? []).join(", ")}`;
     case "column":

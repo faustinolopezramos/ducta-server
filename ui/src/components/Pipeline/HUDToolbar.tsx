@@ -12,7 +12,7 @@ import {
   IconZoomOut,
 } from "@tabler/icons-react";
 import { useBuilderStore } from "../../store/builderStore";
-import { useUIStore, type PipelineLens, type PipelineOrientation } from "../../store/uiStore";
+import { useUIStore, type GraphDensitySetting, type PipelineLens, type PipelineOrientation } from "../../store/uiStore";
 import { CanvasPopover } from "./CanvasPopover";
 import { useCanvasZoom } from "./canvasZoom";
 
@@ -31,6 +31,12 @@ interface HUDToolbarProps {
   onScopeChange?: (scope: PipelineScope) => void;
   /** Namespaces that can collapse into one box, and whether any is collapsed. */
   groups?: { count: number; collapsed: number; onCollapseAll: () => void; onExpandAll: () => void };
+  /** How much the canvas draws per node: the choice, and what auto picks for this pipeline. */
+  density?: {
+    setting: GraphDensitySetting;
+    autoPick: "detailed" | "compact";
+    onChange: (setting: GraphDensitySetting) => void;
+  };
   onAddNode: () => void;
   /** The pipeline a new node goes into, named on the button. */
   addNodeTarget?: string;
@@ -48,6 +54,12 @@ interface HUDToolbarProps {
   history?: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void };
   /** False when the page shows the lens tabs in its own bar (PipelineTopBar). */
   showLens?: boolean;
+  /**
+   * Which controls to draw. "edit" draws View, undo/redo, the search and Add
+   * node inline, for the page's top bar; "viewport" draws only the zoom cluster
+   * on the canvas. "all" (the default) floats every cluster on the canvas.
+   */
+  parts?: "all" | "edit" | "viewport";
 }
 
 const LENSES: Array<{ id: PipelineLens; label: string; icon: React.ComponentType<any>; hint: string }> = [
@@ -115,6 +127,7 @@ export function HUDToolbar({
   scope = "pipeline",
   onScopeChange,
   groups,
+  density,
   onAddNode,
   addNodeTarget,
   search,
@@ -126,6 +139,7 @@ export function HUDToolbar({
   onToggleMinimap,
   history,
   showLens = true,
+  parts = "all",
 }: HUDToolbarProps) {
   const builderCanUndo = useBuilderStore((s) => s.historyIndex > 0);
   const builderCanRedo = useBuilderStore((s) => s.historyIndex < s.history.length - 1);
@@ -149,10 +163,15 @@ export function HUDToolbar({
     showGroups && grouped ? "grouped" : null,
   ].filter(Boolean);
   const hasView = lens !== "yaml" && (Boolean(onScopeChange) || onCanvas);
+  const inline = parts === "edit";
+  // In the YAML lens there is nothing to draw: no empty slot left in the bar.
+  const drawEdit = parts !== "viewport" && (showLens || hasView || lens !== "yaml");
+  const drawViewport = parts !== "edit";
 
-  return (
+  const edit = (
     <>
-      <div className="canvas-controls canvas-controls--top-left" data-no-pan>
+      {(showLens || hasView) && (
+      <div className={`canvas-controls ${inline ? "canvas-controls--inline" : "canvas-controls--top-left"}`} data-no-pan>
         {showLens && <LensTabs lens={lens} onLensChange={onLensChange} />}
 
         {hasView && (
@@ -194,6 +213,23 @@ export function HUDToolbar({
                 </label>
               </fieldset>
             )}
+            {onCanvas && density && (
+              <fieldset className="canvas-popover__group">
+                <legend>Detail</legend>
+                <label>
+                  <input type="radio" name="canvas-density" checked={density.setting === "auto"} onChange={() => density.onChange("auto")} />
+                  Auto ({density.autoPick} here)
+                </label>
+                <label>
+                  <input type="radio" name="canvas-density" checked={density.setting === "detailed"} onChange={() => density.onChange("detailed")} />
+                  Detailed: every input and output in full
+                </label>
+                <label>
+                  <input type="radio" name="canvas-density" checked={density.setting === "compact"} onChange={() => density.onChange("compact")} />
+                  Compact: narrower layers, short labels
+                </label>
+              </fieldset>
+            )}
             {showGroups && (
               <fieldset className="canvas-popover__group">
                 <legend>Groups</legend>
@@ -210,9 +246,10 @@ export function HUDToolbar({
           </CanvasPopover>
         )}
       </div>
+      )}
 
       {lens !== "yaml" && (
-        <div className="canvas-controls canvas-controls--top-right" data-no-pan>
+        <div className={`canvas-controls ${inline ? "canvas-controls--inline canvas-controls--edit" : "canvas-controls--top-right"}`} data-no-pan>
           <button type="button" className="canvas-icon-btn" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
             <IconArrowBackUp size={16} stroke={1.75} />
           </button>
@@ -234,12 +271,19 @@ export function HUDToolbar({
             title={addNodeTarget ? `Add a node to ${addNodeTarget}` : undefined}
           >
             <IconPlus size={15} stroke={2} aria-hidden="true" />
-            <span>{addNodeTarget ? `Add node to ${addNodeTarget}` : "Add node"}</span>
+            {/* In the top bar the pipeline is already named in the trail. */}
+            <span>{addNodeTarget && !inline ? `Add node to ${addNodeTarget}` : "Add node"}</span>
           </button>
         </div>
       )}
+    </>
+  );
 
-      {canZoom && (
+  return (
+    <>
+      {drawEdit && (inline ? <div className="pipeline-topbar-tools">{edit}</div> : edit)}
+
+      {drawViewport && canZoom && (
         <div className="canvas-controls canvas-controls--bottom-left" role="group" aria-label="Canvas viewport" data-no-pan>
           <button type="button" className="canvas-icon-btn" onClick={onZoomOut} title="Zoom out" aria-label="Zoom out">
             <IconZoomOut size={16} stroke={1.75} />

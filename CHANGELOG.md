@@ -21,6 +21,15 @@ former `ducta-server` 0.3 package is part of it.
 
 ### Added
 
+- Build derives the pipeline by code when the intent's examples settle it
+  (`agents/skeleton.py`): joins, filters, repeated rows, periods, aggregates, top N, with
+  names nobody uses and no model call. What the examples leave open is listed for the
+  person at the design gate. Otherwise the model fills a short recipe, or the steps of one
+  node at a time, and sees the rows that came out next to the rows expected.
+- "Try with real data" at Build's first gate: the result wanted, computed on the project's
+  sources before anything is built (`POST /projects/{id}/goals/{goal}/try`).
+- A model per step of a build: `[steps.<step>]` in `~/.ducta/ai.toml`, and Settings → AI.
+- `ducta-server eval --suite build|steps`: ten requests measured to a checked dataset.
 - The AI layer (drafting, fixing and reviewing pipelines with a model, intents
   compiled by a model, Architect, Sentinel), the REST API and the web app, moved
   from Ducta 0.4.0 (ADR 0001): `ducta_ai.ai`, `ducta_ai.server`, `ui/`.
@@ -89,6 +98,13 @@ former `ducta-server` 0.3 package is part of it.
 
 ### Fixed
 
+- Build obeys the project's `ai:` block (`enabled`, `remote`): the agents' own requests to
+  the model did not check it.
+- A drafted intent gets a free name and output, and its examples are checked by code before
+  the gate: a wrong sum, or a row for a group nothing counts in, is corrected and said.
+- A step that drops repeated rows, written by the model when nobody asked for it, is taken
+  out of a build: examples without repeated rows did not show the rows it lost.
+- Ollama's models are listed when its address is written without `/v1`.
 - `sqlglot` (which the safe-query validator relies on), `pandas`, `loguru`, `PyYAML`,
   `rich` and `tomli-w` are declared; a test keeps every imported module declared.
 - A CSV preview with an encoding that is not a text encoding (`rot13`, `base64`) said

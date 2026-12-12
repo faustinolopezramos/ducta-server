@@ -72,7 +72,7 @@ function LastRunCell({ schedule }: Readonly<{ schedule: PipelineSchedule }>) {
   return (
     <button
       className="schedule-lastrun-link"
-      title={schedule.last_execution_id ? "View this run in Execution History" : undefined}
+      title={schedule.last_execution_id ? "Open this run in Runs" : undefined}
       disabled={!schedule.last_execution_id}
       onClick={(e) => {
         e.stopPropagation();

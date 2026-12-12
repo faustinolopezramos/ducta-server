@@ -72,10 +72,9 @@
   gap: 4px;
   padding: 1px 7px;
   border-radius: var(--radius-sm);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: normal;
 }
 
 .ingestion-page__s13 {

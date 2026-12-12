@@ -131,6 +131,61 @@ def test_broken_blueprints_say_why(sales, change, expected):
     assert not report.ok and report.errors
 
 
+def _await_intent(root: Path, dataset: str) -> None:
+    """An accepted intent: its output declared in the catalog, written by nobody yet."""
+    with (root / "catalog.yaml").open("a", encoding="utf-8") as f:
+        f.write(f"\n{dataset}:\n  description: Revenue per store and day\n")
+    (root / "intents").mkdir(exist_ok=True)
+    (root / "intents" / "store_revenue.intent.yaml").write_text(
+        f"intent: 1\nwant: revenue\nfrom: [silver.sales.orders]\nproduces: {dataset}\n"
+    )
+
+
+WITHOUT_GOLD_DECLARED = BLUEPRINT.replace(
+    "  gold.sales.store_revenue:\n    description: Revenue per store and day\n"
+    "    columns: {store_id: string, order_date: date, revenue: double}\n",
+    "",
+)
+
+
+def test_a_blueprint_writes_the_output_an_accepted_intent_declared(sales):
+    _await_intent(sales, "gold.sales.store_revenue")
+    report = check(sales, WITHOUT_GOLD_DECLARED)
+    assert report.ok, report.errors
+    # Declaring it again is refused, with what to do instead.
+    again = check(sales, BLUEPRINT)
+    assert any("declared already, for the intent that produces it" in e for e in again.errors)
+
+
+def test_a_dataset_another_node_writes_is_still_refused(sales):
+    # silver.sales.orders is written by the project's own pipeline: no intent waits for it.
+    text = WITHOUT_GOLD_DECLARED.replace(
+        "outputs: [gold.sales.store_revenue]", "outputs: [silver.sales.orders]"
+    )
+    report = check(sales, text)
+    assert not report.ok
+    assert any("silver.sales.orders" in e for e in report.errors)
+
+
+def test_a_colon_in_a_description_is_read_as_text(sales):
+    text = BLUEPRINT.replace(
+        "description: Attach stores to orders", "description: Attach stores: one per order"
+    )
+    bp, problems = load_blueprint(text)
+    assert problems == [] and bp is not None
+    assert bp.pipelines["silver.stores"].description == "Attach stores: one per order"
+    assert check(sales, text).ok
+
+
+def test_a_taken_name_is_refused_with_a_free_one(sales):
+    # silver.sales.orders is written by the project's own pipeline.
+    text = WITHOUT_GOLD_DECLARED.replace(
+        "outputs: [gold.sales.store_revenue]", "outputs: [silver.sales.orders]"
+    )
+    errors = check(sales, text).errors
+    assert any("(e.g. `silver.sales.orders_2`)" in e for e in errors), errors
+
+
 def test_merge_needs_delta(sales):
     text = BLUEPRINT.replace("    format: delta\n", "")
     assert any("merges only Delta" in e for e in check(sales, text).errors)
@@ -173,6 +228,15 @@ def test_the_model_may_ask_first(sales):
     with pytest.raises(NeedsAnswers) as e:
         design(sales, "revenue per store", FakeProvider(asking))
     assert e.value.questions == ["What identifies a store?"]
+
+
+def test_where_nobody_answers_the_model_is_told_to_assume(sales):
+    from ducta_server.ai.agents.architect.design import ASSUME_INSTEAD
+
+    provider = FakeProvider("```yaml questions\nquestions:\n  - Which format?\n```", _answer())
+    draft = design(sales, "Revenue per store and day", provider, ask=False)
+    assert draft.ok
+    assert ASSUME_INSTEAD in provider.calls[1][-1].content
 
 
 def test_a_blueprint_can_be_revised(sales):

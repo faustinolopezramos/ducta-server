@@ -52,7 +52,8 @@ def _intent(root: Path, env: str, body: Dict[str, Any], inputs: Dict[str, Any]) 
 
 def _blueprint(root: Path, env: str, body: Dict[str, Any], inputs: Dict[str, Any]) -> List[str]:
     if not body.get("ok"):
-        return ["the design did not validate"]
+        # The reasons, so the next attempt can fix them (a bare "did not validate" cannot).
+        return list(body.get("problems") or []) or ["the design did not validate"]
     if not (body.get("blueprint") or {}).get("pipelines"):
         return ["the design has no pipeline"]
     return []
@@ -65,20 +66,20 @@ def _stage_plan(root: Path, env: str, body: Dict[str, Any], inputs: Dict[str, An
         return ["the plan has no node"]
     facts = (inputs.get("source_facts") or {}).get("datasets") or {}
     columns = {name: [c["name"] for c in d.get("columns", [])] for name, d in facts.items()}
+    columns = engine_access.with_read_datasets(root, env, body, columns)
     problems, _known = engine_access.check_plan(root, env, body, columns)
     if problems:
         return problems
     intent = _intent_from(inputs.get("intent") or {})
     if intent is not None:
-        from ducta_server.intent.verify import verify_plan
+        from ducta_server.intent.verify import difference, verify_plan
 
         if intent.examples:
             result = verify_plan(intent, engine_access.all_nodes(body))
             problems += result.static_errors
             for ex in result.examples:
                 if not ex.ok:
-                    detail = ex.problem or f"expected rows not produced: {ex.missing[:3]}"
-                    problems.append(f"example '{ex.name}': {detail}")
+                    problems.append(f"example '{ex.name}': {difference(intent, ex)}")
         written = {
             d for n in engine_access.all_nodes(body).values() for d in n.get("outputs") or []
         }

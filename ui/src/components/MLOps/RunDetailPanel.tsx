@@ -62,7 +62,7 @@ function Evidence({ row, project }: { row: RunTableRow; project?: string }) {
     ["data hash", short(row.data_hash)],
     [
       "split applied",
-      row.split_applied == null ? "—" : row.split_applied ? "yes" : "no — the data was not split",
+      row.split_applied == null ? "—" : row.split_applied ? "yes" : "no: the data was not split",
     ],
     ["git commit", row.git_commit && row.git_commit !== "unknown" ? String(row.git_commit).slice(0, 10) : "—"],
   ];

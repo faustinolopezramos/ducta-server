@@ -8,11 +8,9 @@ import "./shared.styles.css";
 
 export const label: React.CSSProperties = {
   display: "block",
-  fontSize: "var(--text-2xs)",
+  fontSize: "var(--text-xs)",
   fontWeight: 600,
   color: colors.textMuted,
-  textTransform: "uppercase",
-  letterSpacing: "0.04em",
   marginBottom: 4,
 };
 

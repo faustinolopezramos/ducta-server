@@ -282,8 +282,8 @@ export function ModelEval({ settings }: { settings: AISettings }) {
         description={
           <>
             <p>
-              The evaluation sends Ducta’s <span className="ai-mono">medallion_basic</span> template project — not this
-              project’s files — to:
+              The evaluation sends Ducta’s <span className="ai-mono">medallion_basic</span> template project, not this
+              project’s files, to:
             </p>
             <p className="model-eval__endpoint ai-mono">
               {settings.endpoint ?? where} · {settings.model}

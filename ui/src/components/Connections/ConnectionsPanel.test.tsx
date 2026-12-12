@@ -52,8 +52,8 @@ describe("ConnectionsPanel", () => {
   it("creates a connection with its secrets sent once", async () => {
     renderPanel();
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Sales DB" } });
-    fireEvent.change(screen.getByLabelText("host"), { target: { value: "db.corp" } });
-    fireEvent.change(screen.getByLabelText("password"), { target: { value: "pw" } });
+    fireEvent.change(screen.getByLabelText("Host"), { target: { value: "db.corp" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "pw" } });
     fireEvent.click(screen.getByRole("button", { name: "Test and save" }));
     await waitFor(() => expect(calls.some((c) => c.url === "/connections")).toBe(true));
     const body = calls.find((c) => c.url === "/connections")!.body as any;

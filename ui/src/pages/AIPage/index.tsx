@@ -26,7 +26,7 @@ import { IntentEditor } from "./IntentEditor";
 import "./ai.css";
 
 const TABS: { id: AITab; label: string }[] = [
-  { id: "build", label: "Build" },
+  { id: "build", label: "Create" },
   { id: "drafts", label: "Drafts" },
   { id: "ask", label: "Ask" },
   { id: "settings", label: "Settings" },
@@ -107,7 +107,6 @@ function BuildTab({ projectId }: { projectId: string }) {
   // Arriving from the new-project wizard (`?start=`): open what it asked for.
   const [dialog, setDialog] = useState<AIDraftMode | null>(() => {
     const goal = params.get("goal") ?? "";
-    if (start === "goal") return { kind: "new", scale: "several", request: goal };
     if (start === "ml") return { kind: "new", scale: "several", request: mlRequest(goal) };
     return null;
   });
@@ -121,7 +120,9 @@ function BuildTab({ projectId }: { projectId: string }) {
 
   // Once opened, the request leaves the address: Back and reload do not open it again.
   useEffect(() => {
-    if (start && start !== "source") setParams({}, { replace: true });
+    // A goal is built in Build, the one place that carries it to a checked result.
+    if (start === "goal") navigate(routes.build(projectId, undefined, { want: params.get("goal") }), { replace: true });
+    else if (start && start !== "source") setParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the arrival matters
   }, []);
 
@@ -171,11 +172,11 @@ function BuildTab({ projectId }: { projectId: string }) {
       <ul className="ai-actions-list">
         <Action
           icon={IconTopologyStar3}
-          title="Design pipelines from a goal"
-          action={<Button variant="primary" disabled={!ready} onClick={() => setDialog({ kind: "new", scale: "several" })}>Describe the goal</Button>}
+          title="Build a result from a goal"
+          action={<Button variant="primary" onClick={() => navigate(routes.build(projectId))}>Open Build</Button>}
         >
-          Say what you need in your words. The model asks what it cannot assume, proposes a blueprint — datasets,
-          pipelines and contracts — and, once you approve it, writes the code. Nothing is written until you apply.
+          Say the result you want in your words. Build shows it on your real data, proposes the pipelines and steps,
+          runs them and checks the result. You approve each step.
         </Action>
         <Action
           icon={IconBrain}
@@ -203,7 +204,7 @@ function BuildTab({ projectId }: { projectId: string }) {
             </div>
           }
         >
-          Declare what one dataset must be — its grain, columns, rules and examples. The model writes its code and
+          Declare what one dataset must be: its grain, columns, rules and examples. The model writes its code and
           Ducta proves it against the examples, with no model.
         </Action>
       </ul>
@@ -246,7 +247,7 @@ function BuildTab({ projectId }: { projectId: string }) {
           title="Past drafts"
           action={<Button variant="ghost" onClick={() => navigate(routes.ai(projectId, "drafts"))}>See drafts</Button>}
         >
-          Everything the model proposed in this project — applied, waiting or discarded.
+          Everything the model proposed in this project: applied, waiting or discarded.
         </Action>
       </ul>
 
@@ -325,7 +326,7 @@ function DraftsTab({ projectId }: { projectId: string }) {
             icon={IconSparkles}
             title="No drafts yet"
             description="What the model proposes appears here, to review and apply when you choose."
-            action={<Button variant="primary" onClick={() => navigate(routes.ai(projectId, "build"))}>Build with AI</Button>}
+            action={<Button variant="primary" onClick={() => navigate(routes.ai(projectId, "build"))}>Create with AI</Button>}
           />
         }
       />

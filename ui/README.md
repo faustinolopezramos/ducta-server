@@ -98,6 +98,15 @@ npm run spec:generate      # write the API's openapi.json (reference only)
 
 Served together with the backend: `ducta-server server start --port 8000` (or `ducta-server ui`) serves the built UI alongside the API on one origin. `npm run build` must run first: the `ducta-server` wheel packages what it wrote.
 
+### Wording
+Most UI text lives in the components, so these rules keep it consistent:
+- One word per thing: **run** (never "execution" on screen), **node**, **dataset**, **bottom panel**, and the panels by name: **Changes**, **Problems**, **Runs**.
+- Sentence case for titles, buttons and labels ("Run pipeline", "New schedule"). Product and agent names keep their capitals: Ducta, Sentinel, Architect.
+- No em dash (—) as a pause. Use a colon for a label and its detail, parentheses for an aside, a period for a second sentence, and `·` between compact facts. A lone `—` in an empty table cell is fine.
+- "Could not", not "Couldn't". US spelling (analyze, initialize).
+- An empty or error state says what happened and what to do next ("No run matches these filters. Clear the filters above to see every run."), not "Try again" alone.
+- Name the mechanism instead of praising it: "Ducta only reads: it never changes your data".
+
 ---
 
 ## 4. Code Quickstart

@@ -20,7 +20,7 @@ export const analystText = {
   empty: "Ask a question to start. For example: what were my sales this month?",
   nothingApproved: "No metric is approved yet, so there is nothing to answer with. Define and approve metrics in Data › Metrics.",
   noMetricsTitle: "Approve a metric to start asking",
-  noMetricsBody: "Ask answers only from the metrics your team approved, so every number can be traced. Define one — revenue, units sold, active customers — and approve it.",
+  noMetricsBody: "Ask answers only from the metrics your team approved, so every number can be traced. Define one, such as revenue, units sold or active customers, and approve it.",
   defineMetrics: "Define metrics",
 
   byModel: "Sentence written by the AI model from the result below",

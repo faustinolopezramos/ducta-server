@@ -265,7 +265,7 @@ describe("Ducta Architect in Build with AI", () => {
     renderDialog({ initialDraftId: "built" });
     const modules = await screen.findByText("Modules, in dependency order");
     const list = within(modules.parentElement as HTMLElement);
-    expect(list.getByText(/accepted on attempt 2 — attempt 1: reads a file itself/)).toBeInTheDocument();
+    expect(list.getByText(/accepted on attempt 2 \(attempt 1: reads a file itself/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /ask for changes/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /back to the blueprint/i }));
     expect(await screen.findByText(dataset("silver.sales.orders_by_store"))).toBeInTheDocument();

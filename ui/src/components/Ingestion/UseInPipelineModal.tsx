@@ -93,8 +93,8 @@ export function UseInPipelineModal({
     <Modal title={`Use '${connectionName}' in a pipeline`} onClose={onClose} width={560}>
       <div className="use-in-pipeline-modal__s1">
         <p className="use-in-pipeline-modal__s2">
-          Creates a declarative <code>type: ingestion</code> node — Ducta owns the JDBC
-          connection and Spark read, no Python needed. Wire its <code>output</code> dataset
+          Creates a declarative <code>type: ingestion</code> node. Ducta handles the JDBC
+          connection and the Spark read, so no Python is needed. Wire its <code>output</code> dataset
           later from the node's I/O tab if you want the result persisted.
         </p>
 

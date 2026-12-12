@@ -78,6 +78,8 @@ const fixDraft = {
 
 const calls: { method: string; url: string; body?: any }[] = [];
 let permissions: string[] = ["*"];
+let currentStatus: typeof status = status;
+let currentIncidents: IncidentModel[] = [retrying, escalated];
 
 vi.mock("../../api/client", () => ({
   default: {
@@ -85,10 +87,10 @@ vi.mock("../../api/client", () => ({
       calls.push({ method: "get", url });
       if (url === "/auth/me") return Promise.resolve({ data: { id: "u", username: "u", permissions } });
       if (url === "/ai/settings") return Promise.resolve({ data: { configured: true, model: "qwen", is_local: true } });
-      if (url.includes("/sentinel/status")) return Promise.resolve({ data: status });
+      if (url.includes("/sentinel/status")) return Promise.resolve({ data: currentStatus });
       if (url.endsWith("/sentinel/incidents/inc-prod")) return Promise.resolve({ data: escalated });
       if (url.endsWith("/sentinel/incidents/inc-dev")) return Promise.resolve({ data: retrying });
-      if (url.includes("/sentinel/incidents")) return Promise.resolve({ data: [retrying, escalated] });
+      if (url.includes("/sentinel/incidents")) return Promise.resolve({ data: currentIncidents });
       if (url.includes("/ai/drafts/draft-1")) return Promise.resolve({ data: fixDraft });
       if (url.includes("/ai/drafts")) return Promise.resolve({ data: [fixDraft] });
       if (url.includes("/ai/explanations/")) return Promise.reject({ response: { status: 404 } });
@@ -97,6 +99,7 @@ vi.mock("../../api/client", () => ({
     post: (url: string, body: unknown) => {
       calls.push({ method: "post", url, body });
       if (url.includes("/sentinel/pause")) return Promise.resolve({ data: { ...status, paused: true } });
+      if (url.includes("/sentinel/enable")) return Promise.resolve({ data: { ...status, enabled: true, active: 0, escalated: 0 } });
       if (url.includes("/resolve")) return Promise.resolve({ data: { ...retrying, status: "resolved" } });
       return Promise.resolve({ data: {} });
     },
@@ -117,6 +120,34 @@ const renderAt = (path = "/") =>
 beforeEach(() => {
   calls.length = 0;
   permissions = ["*"];
+  currentStatus = status;
+  currentIncidents = [retrying, escalated];
+});
+
+describe("Reliability page with Sentinel off", () => {
+  it("hides the counters and filters, and turns Sentinel on from the page", async () => {
+    currentStatus = { ...status, enabled: false, active: 0, escalated: 0 };
+    currentIncidents = [];
+    renderAt();
+    expect(await screen.findByText("Sentinel is off, so no runs are watched.")).toBeTruthy();
+    expect(screen.queryByText(/Every watched run is fine/)).toBeNull();
+    expect(screen.queryByRole("group", { name: "Show incidents" })).toBeNull();
+    const turnOn = screen.getByRole("button", { name: "Turn on Sentinel" });
+    await waitFor(() => expect((turnOn as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(turnOn);
+    await waitFor(() => expect(calls.some((c) => c.method === "post" && c.url.endsWith("/sentinel/enable"))).toBe(true));
+    expect(await screen.findByText(/Every watched run is fine/)).toBeTruthy();
+  });
+
+  it("keeps Turn on Sentinel disabled without sentinel.manage", async () => {
+    currentStatus = { ...status, enabled: false };
+    currentIncidents = [];
+    permissions = ["project.read"];
+    renderAt();
+    const turnOn = await screen.findByRole("button", { name: "Turn on Sentinel" });
+    await waitFor(() => expect(calls.some((c) => c.url === "/auth/me")).toBe(true));
+    expect((turnOn as HTMLButtonElement).disabled).toBe(true);
+  });
 });
 
 describe("how incidents read", () => {

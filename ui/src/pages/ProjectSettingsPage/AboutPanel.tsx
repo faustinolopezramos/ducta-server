@@ -19,11 +19,14 @@ export function AboutPanel() {
   const { data: platform, isLoading, isError } = usePlatformInfo();
 
   const rows: Row[] = [{ label: "Ducta", value: `v${__APP_VERSION__}` }];
+  // The server gives the interpreter, Java and PySpark only to a browser on its
+  // own machine; elsewhere those fields come back empty, so their rows are left out.
+  const withheld = Boolean(platform) && !platform?.python;
   if (platform) {
     const os = shortOsVersion(platform.os_version);
     rows.push(
       { label: "OS", value: `${platform.os} ${platform.arch}${os ? ` · ${os}` : ""}`, title: platform.os_version || undefined },
-      { label: "Python", value: platform.python },
+      ...(withheld ? [] : [{ label: "Python", value: platform.python }]),
       {
         label: "Git",
         value: platform.git_available ? platform.git_version ?? "available" : "Not found on PATH",
@@ -32,7 +35,7 @@ export function AboutPanel() {
       },
     );
     // What breaks a local run most often; only callers on this machine get these fields.
-    if ("pyspark" in platform) {
+    if (!withheld) {
       rows.push(
         {
           label: "Java",
@@ -60,6 +63,7 @@ export function AboutPanel() {
       </dl>
       {isLoading && <SkeletonText lines={4} />}
       {isError && <p role="alert" className="about-note">Could not reach the server to read its runtime.</p>}
+      {withheld && <p className="about-note">Some details, such as the Python version, are shown only on the server's own machine.</p>}
       {problems.length > 0 && (
         <div role="note" className="about-note">
           <strong>Spark may not run as installed.</strong>

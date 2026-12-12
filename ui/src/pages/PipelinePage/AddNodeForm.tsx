@@ -171,14 +171,14 @@ export function AddNodeForm({
                 onChange={(e) => setNode({ ...node, template: e.target.value || undefined, with: {} })}
                 className="add-node-form__s6"
               >
-                <option value="">None — runs a function</option>
+                <option value="">None: runs a function</option>
                 <optgroup label="Node templates">
                   {templates.filter((t) => !t.error && !t.name.startsWith("pipeline:")).map((t) => (
                     <option key={t.name} value={t.name}>{t.name}</option>
                   ))}
                 </optgroup>
                 {templates.some((t) => t.name.startsWith("pipeline:")) && (
-                  <optgroup label="Subpipelines — several nodes">
+                  <optgroup label="Subpipelines (several nodes)">
                     {templates.filter((t) => !t.error && t.name.startsWith("pipeline:")).map((t) => (
                       <option key={t.name} value={t.name}>{t.name.slice("pipeline:".length)}</option>
                     ))}
@@ -204,7 +204,7 @@ export function AddNodeForm({
               </Field>
             ))
           ) : (
-            <Field label="Runs" error={fnError ?? undefined} help="module.path:function — leave empty for an ingest node">
+            <Field label="Runs" error={fnError ?? undefined} help="module.path:function. Leave empty for an ingest node.">
               <input value={node.run} onChange={set("run")} placeholder="src.silver:clean_orders" list="add-node-functions" onKeyDown={keys} className="add-node-form__s6" />
             </Field>
           )}
@@ -304,7 +304,7 @@ export function AddNodeForm({
                         </div>
                         {isNew && (
                           <span className="add-node-form__s5">
-                            New dataset — will be added to the catalog
+                            New dataset, added to the catalog
                           </span>
                         )}
                       </div>

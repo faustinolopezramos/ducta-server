@@ -16,8 +16,7 @@
 .select-label {
   font-size: var(--text-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: normal;
   color: var(--text-muted);
 }
 

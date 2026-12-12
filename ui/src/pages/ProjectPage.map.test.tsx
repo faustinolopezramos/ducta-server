@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { useUIStore } from "../store/uiStore";
 
 /**
  * Project map behaviour. The map is the screen's subject, so what is asserted
@@ -159,35 +160,60 @@ describe("Project map", () => {
     expect(await screen.findByText("pipeline workspace")).toBeTruthy();
   });
 
-  it("states each pipeline's data boundary rather than listing its node names", async () => {
-    // What you need to know about a pipeline at project altitude is its
-    // interface with the rest of the project: what it reads from outside and
-    // what it publishes. The card used to list up to six truncated node names,
-    // which says nothing about how the pipelines fit together.
-    const { container } = renderMap();
-    const card = await screen.findByRole("button", {
-      name: "Open pipeline ingest, 2 nodes",
-    });
-
-    // Scoped to the card: `bronze.raw` also labels the edge between the two
-    // pipelines, which is a different (and correct) mention of the same name.
-    const sides = [...card.querySelectorAll(".supernode-boundary-side")].map((el) => ({
+  const sidesOf = (root: Element) =>
+    [...root.querySelectorAll(".supernode-boundary-side")].map((el) => ({
       label: el.querySelector(".supernode-boundary-label")!.textContent,
       // The glyph is its own span, so read the name without it — what the
       // glyph encodes is asserted in DatasetChip.test.tsx.
-      datasets: [...el.querySelectorAll(".supernode-dataset")].map((d) =>
-        d.lastChild?.textContent?.trim()
-      ),
+      datasets: [...el.querySelectorAll(".supernode-dataset")].map((d) => d.lastChild?.textContent?.trim()),
     }));
-    expect(sides).toEqual([
-      { label: "Consumes", datasets: ["bronze.raw"] },
+
+  it("lists each pipeline's inputs and outputs on its card in a small project", async () => {
+    // What you need to know about a pipeline at project altitude is its
+    // interface with the rest of the project: what it reads from outside and
+    // what it publishes. Two pipelines leave room to say it on the card.
+    useUIStore.setState({ mapDensity: "auto" });
+    renderMap();
+    const card = await screen.findByRole("button", { name: "Open pipeline ingest, 2 nodes" });
+    expect(sidesOf(card)).toEqual([
+      { label: "Reads", datasets: ["bronze.raw"] },
       { label: "Publishes", datasets: ["silver.clean"] },
     ]);
-
-    // enrich publishes gold.report, which nothing else reads.
-    expect(container.textContent).toContain("gold.report");
-    // The node names are no longer on the cards.
+    // The node names are not on the map.
     expect(screen.queryByText("read_csv")).toBeNull();
+    // The card already says it all: no focus panel.
+    fireEvent.focus(card);
+    expect(screen.queryByRole("complementary", { name: "Pipeline ingest" })).toBeNull();
+  });
+
+  it("counts them on compact cards and lists them in full on focus", async () => {
+    // Compact is what a large project gets on auto; chosen here directly.
+    useUIStore.setState({ mapDensity: "compact" });
+    renderMap();
+    const card = await screen.findByRole("button", { name: "Open pipeline ingest, 2 nodes" });
+    expect(card.textContent).toContain("1 in · 1 out");
+    expect(card.querySelector(".supernode-boundary")).toBeNull();
+
+    fireEvent.focus(card);
+    const panel = await screen.findByRole("complementary", { name: "Pipeline ingest" });
+    expect(sidesOf(panel)).toEqual([
+      { label: "Reads", datasets: ["bronze.raw"] },
+      { label: "Publishes", datasets: ["silver.clean"] },
+    ]);
+    fireEvent.blur(card);
+    expect(screen.queryByRole("complementary", { name: "Pipeline ingest" })).toBeNull();
+    useUIStore.setState({ mapDensity: "auto" });
+  });
+
+  it("switches between datasets on cards and counts from the map's controls", async () => {
+    useUIStore.setState({ mapDensity: "auto" });
+    renderMap();
+    const toggle = await screen.findByRole("button", { name: "Hide datasets on cards" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toggle);
+    expect(useUIStore.getState().mapDensity).toBe("compact");
+    expect(await screen.findByRole("button", { name: "Show datasets on cards" })).toBeTruthy();
+    useUIStore.setState({ mapDensity: "auto" });
   });
 
   it("spends no vertical room on page chrome above the map", async () => {

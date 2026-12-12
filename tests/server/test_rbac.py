@@ -167,6 +167,8 @@ _OPEN = {"/api/auth/login", "/api/auth/logout", "/api/auth/refresh", "/api/certi
 _READ_ONLY_POSTS = {
     "/api/projects/{project_id}/stages/preview": "runs declarative steps on a sample in memory "
     "(Ducta's query service); nothing is written; rows need the row-reading checks",
+    "/api/projects/{project_id}/goals/{goal_id}/try": "computes a goal's result in memory; "
+    "nothing is written; rows need the row-reading checks, hidden columns are refused",
     "/api/projects/{project_id}/data-products/{product_id}/query": "answers a plan over a "
     "certified data product, like the analyst; writes nothing",
     "/api/projects/{project_id}/data-products/{product_id}/ask": "a question in words over a "

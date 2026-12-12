@@ -216,8 +216,7 @@
   font-weight: 500;
   color: var(--text-muted);
   margin-bottom: 5px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: normal;
 }
 
 .projects-modal__select,

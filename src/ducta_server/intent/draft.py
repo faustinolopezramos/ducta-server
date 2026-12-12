@@ -63,7 +63,7 @@ Answer with ONE fenced block, then at most three short lines:
 ```yaml file=intents/<name>.intent.yaml
 intent: 1
 want: >
-  What one row is, which rows count, and every rule of the request in words.
+  <in your words: what one row is, which rows count, and every rule of the request>
 from: [<input dataset>, ...]
 produces: <output dataset>
 grain: [<columns that identify one row>]
@@ -95,8 +95,12 @@ boolean, date, timestamp or decimal(p,s). Add not_null/min/max only when the \
 request implies them.
 - `examples`: two or three. `given` rows use ONLY the input's columns listed \
 for it (a subset is fine). `expect` holds the EXACT output rows, every \
-column declared. Cover each rule of the request: a row that is filtered out, \
-a group that adds up, an edge case. `expect: []` means no row.
+column declared, one row per `grain`. Each example stands alone: work out \
+every `expect` row from THAT example's `given` rows only (count them, add \
+them up), and check the arithmetic before you answer. Every condition the \
+request states needs an example that shows it: for "without duplicates" the \
+`given` rows repeat one record and the `expect` row counts it once; for a \
+filter, a row that is left out. `expect: []` means no row.
 - `requires_dates: true` only when the request is about a date range of each \
 run; then every example also has start_date and end_date ('YYYY-MM-DD').
 - `rules` is optional: Ducta check names (row_count, null_rate, range, \
@@ -291,39 +295,20 @@ def _given_column_problems(intent: Any, columns: Dict[str, Optional[Dict[str, st
 
 
 def _catalog_entry(
-    answer: ParsedAnswer, produces: str, catalog: Dict[str, Any]
-) -> Tuple[Dict[str, Any], List[str]]:
-    """The new output's catalog entry from the answer's catalog block, if it needs one."""
+    answer: ParsedAnswer, produces: str, catalog: Dict[str, Any], want: str
+) -> Dict[str, Any]:
+    """The new output's catalog entry, if it needs one. Only its description is the
+    model's: the name is the one settled here, and its format and location come from the
+    catalog's defaults. Without a usable block, what the intent wants describes it."""
     if produces in catalog:
-        return {}, []
-    if not answer.catalog:
-        return {}, [
-            f"`produces` '{produces}' is new: add a ```yaml catalog block with " "its description"
-        ]
+        return {}
     try:
-        entries = yaml.safe_load(answer.catalog)
-    except yaml.YAMLError as e:
-        return {}, [f"The catalog block is not valid YAML: {e}"]
-    if not isinstance(entries, dict):
-        return {}, ["The catalog block maps the output dataset to {description: ...}"]
-    problems = [
-        f"The catalog block may only declare '{produces}' (not {name})"
-        for name in entries
-        if name != produces
-    ]
-    entry = entries.get(produces)
-    if not isinstance(entry, dict) or not str(entry.get("description") or "").strip():
-        problems.append(f"The catalog block gives '{produces}' a description")
-        return {}, problems
-    extra = sorted(set(entry) - {"description"})
-    if extra:
-        problems.append(
-            f"'{produces}' in the catalog block: only `description` (its format and "
-            f"location come from the catalog defaults; leave out {', '.join(extra)})"
-        )
-    if len(produces.split(".")) != 3:
-        problems.append(f"'{produces}': a new dataset is named <layer>.<schema>.<table>")
-    return {produces: {"description": str(entry["description"]).strip()}}, problems
+        entries = yaml.safe_load(answer.catalog or "")
+    except yaml.YAMLError:
+        entries = None
+    said = [e for e in entries.values() if isinstance(e, dict)] if isinstance(entries, dict) else []
+    described = str(said[0].get("description") or "").strip() if len(said) == 1 else ""
+    return {produces: {"description": described or " ".join(str(want).split())[:200]}}
 
 
 def _with_format(root: Path, entry: Dict[str, Any]) -> Dict[str, Any]:
@@ -334,6 +319,117 @@ def _with_format(root: Path, entry: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def free_output(produces: str, name: str, taken: Any) -> str:
+    """A new output for intent *name*, in the schema *produces* asked for, nobody's yet:
+    not in *taken* (the catalog's datasets and every output a pipeline writes)."""
+    parts = str(produces).split(".")
+    schema = parts[1] if len(parts) >= 3 and valid_name(parts[1]) else "analytics"
+    candidate, n = f"gold.{schema}.{name}", 2
+    while candidate in taken:
+        candidate, n = f"gold.{schema}.{name}_{n}", n + 1
+    return candidate
+
+
+def _with_free_output(
+    text: str, name: str, catalog: Dict[str, Any], writers: Dict[str, Any]
+) -> str:
+    """The drafted intent *text* writing a dataset it may write: one a pipeline writes
+    already, or a name that is not ``<layer>.<schema>.<table>``, is replaced."""
+    import re
+
+    found = re.search(r"(?m)^produces:[ \t]*[\"']?([^\s\"'#]+)[\"']?", text)
+    if not found:
+        return text
+    produces = found.group(1)
+    parts = produces.split(".")
+    usable = produces in catalog or (len(parts) == 3 and all(valid_name(p) for p in parts))
+    if usable and produces not in writers:
+        return text
+    free = free_output(produces, name, set(catalog) | set(writers))
+    return text[: found.start()] + f"produces: {free}" + text[found.end() :]
+
+
+def _grain_problems(intent: Any) -> List[str]:
+    """An example whose expected rows repeat a grain: the grain says one row each."""
+    grain = list(getattr(intent, "grain", None) or [])
+    if not grain:
+        return []
+    out: List[str] = []
+    for example in intent.examples:
+        seen: set = set()
+        for row in example.expect:
+            if not all(g in row for g in grain):
+                continue
+            key = tuple(str(row[g]) for g in grain)
+            if key in seen:
+                out.append(
+                    f"Example '{example.name}': two expected rows have the same "
+                    f"{', '.join(grain)} ({', '.join(key)}), but the grain says one row each: "
+                    "merge them, computed from that example's given rows"
+                )
+                break
+            seen.add(key)
+    return out
+
+
+#: The template's words for ``want``: an answer that repeats them says nothing.
+_WANT_TEMPLATE = ("what one row is", "which rows count", "every rule of the request")
+
+
+def _want_problems(intent: Any) -> List[str]:
+    """A ``want`` that repeats the template instead of saying what this result is."""
+    want = " ".join(str(intent.want or "").lower().split())
+    if not want or sum(phrase in want for phrase in _WANT_TEMPLATE) >= 2:
+        return [
+            "`want` repeats the template: say in a sentence or two what one row of THIS "
+            "result is, which rows count and every rule of the request"
+        ]
+    return []
+
+
+#: A period and the word for it as an adjective ("monthly").
+_PERIODS = {"day": "daily", "week": "weekly", "month": "monthly", "quarter": "quarterly",
+            "year": "yearly|annual"}  # fmt: skip
+
+
+def _asks_per(text: str, period: str) -> bool:
+    """Whether *text* groups by *period*: "per month", "by store and month", "monthly"."""
+    import re
+
+    grouped = rf"\b(?:per|by|each|every)\s+(?:[\w-]+\s*(?:,|and|&)?\s+)*?{period}s?\b"
+    # "monthly revenue" groups; "the monthly file" names a source and does not.
+    adjective = (
+        rf"\b(?:{_PERIODS[period]})\b(?!\s+(?:files?|exports?|extracts?|data|tables?|dumps?)\b)"
+    )
+    return bool(re.search(grouped, text) or re.search(adjective, text))
+
+
+def _period_problems(request: str, intent: Any) -> List[str]:
+    """The request groups by a period (per month) but the grain keeps a full date."""
+    # The person's words only: what follows them (the data, the feedback of earlier
+    # attempts) may quote periods the person did not ask for.
+    text = " ".join(request.strip().split("\n\n")[0].lower().split())
+    asked = [p for p in _PERIODS if _asks_per(text, p)]
+    if not asked or "day" in asked:
+        return []
+    columns = getattr(intent, "columns", None) or {}
+    grain = list(getattr(intent, "grain", None) or [])
+    has_period = any(any(p in g.lower() for p in asked) for g in grain)
+    dated = [
+        g
+        for g in grain
+        if str(getattr(columns.get(g), "type", "") or "").lower() in ("date", "timestamp")
+    ]
+    if has_period or not dated:
+        return []
+    period = asked[0]
+    return [
+        f"The request asks for one row per {period}, but the grain keeps the full date "
+        f"{', '.join(dated)}: replace it in the grain with a `{period}` column derived from "
+        "the date, and use that column in every expected row"
+    ]
+
+
 def spec_assembler(
     root: Path, request: str, env: str = "dev"
 ) -> Callable[[ParsedAnswer], Assembled]:
@@ -341,7 +437,7 @@ def spec_assembler(
     from ducta_server.engine.edit import load_yaml
 
     root = Path(root)
-    catalog, _writers = _catalog(root)
+    catalog, writers = _catalog(root)
     columns = readable_datasets(root, env)
     taken = set(taken_names(root))
 
@@ -356,8 +452,13 @@ def spec_assembler(
             out.rejected.append(f"'{name}' cannot name an intent: use letters, digits and _")
             return out
         if name in taken:
-            out.rejected.append(f"'{name}' is taken (an intent or pipeline): choose another name")
-            return out
+            # A free name is the code's to find: a model sent back for it often answers
+            # with the same one.
+            base, n = name, 2
+            while name in taken:
+                name, n = f"{base}_{n}", n + 1
+            rel = str(PurePosixPath(rel).with_name(name + INTENT_SUFFIX))
+        text = _with_free_output(text, name, catalog, writers)
         # The intent is kept even when it has problems (the draft is then not ok):
         # a person may write it anyway (--force) and finish it by hand.
         out.files = {rel: text if text.lstrip().startswith("#") else _header(request, name) + text}
@@ -371,12 +472,12 @@ def spec_assembler(
         if intent is None:
             out.rejected += problems
             return out
-        entry, problems = _catalog_entry(answer, intent.produces, catalog)
-        out.rejected += problems
-        if problems:
-            entry = {}
+        entry = _catalog_entry(answer, intent.produces, catalog, intent.want)
         out.rejected += project_problems(root, intent, also_in_catalog=list(entry))
         out.rejected += _given_column_problems(intent, columns)
+        out.rejected += _grain_problems(intent)
+        out.rejected += _want_problems(intent)
+        out.rejected += _period_problems(request, intent)
         if entry:
             crel, ctext, cbase = catalog_with(root, _with_format(root, entry), name)
             out.files[crel] = ctext

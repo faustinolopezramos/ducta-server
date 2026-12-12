@@ -22,7 +22,7 @@ import type { Strata } from "../../utils/strata";
 import { DuctaNode, type DuctaNodeData } from "./DuctaNode";
 import { RoutedEdge, type RoutedEdgeData } from "./RoutedEdge";
 import { useCanvasViewport, type CanvasViewport } from "./useCanvasViewport";
-import { FIT_BAND_LABEL_PX, FIT_MAX_ZOOM, FIT_PADDING, FIT_TOP_PX, topAnchoredViewport } from "./canvasFit";
+import { FIT_BAND_LABEL_PX, FIT_MAX_ZOOM, FIT_PADDING, FIT_TOP_PX, acrossZoom, startSpan, topAnchoredViewport } from "./canvasFit";
 import { BandLabelNode } from "./BandLabelNode";
 import {
   ExternalNode,
@@ -120,8 +120,29 @@ interface DagCanvasProps {
   onOpenPipeline?: (pipeline: string) => void;
   /** Publish the zoom for the toolbar's readout (the pipeline page's canvas only). */
   reportZoom?: boolean;
+  /**
+   * Pointing at a card brings forward the edges it reads and writes and steps
+   * the rest back, while nothing else (a selection, a search) is shaping the
+   * view. On a wide graph a dataset read by many nodes fans out across the
+   * whole canvas; this is how its lines stay followable.
+   */
+  traceOnHover?: boolean;
+  /**
+   * Space between layers, along the flow. Defaults to room for the dataset
+   * chips; a drawing without chips (the project map) packs tighter.
+   */
+  layerGap?: number;
+  /**
+   * `compact` (a large pipeline, see utils/graphDensity): no layer wider than
+   * a few cards, dataset chips at their name only, Input/Output tags on one
+   * line. `detailed` draws every input and output in full.
+   */
+  density?: "detailed" | "compact";
 }
 
+
+/** Compact drawing: at most this many cards side by side in one layer. */
+const COMPACT_MAX_PER_LAYER = { vertical: 5, horizontal: 8 } as const;
 
 const nodeTypes = { ducta: DuctaNode, bandLabel: BandLabelNode, external: ExternalNode };
 const edgeTypes = { routed: RoutedEdge };
@@ -153,7 +174,13 @@ function DagCanvasInner({
   fitPadding = FIT_PADDING,
   externals,
   onOpenPipeline,
+  traceOnHover = false,
+  layerGap,
+  density = "detailed",
 }: DagCanvasProps) {
+  const compact = density === "compact";
+  /** The card under the pointer, for `traceOnHover`. */
+  const [hovered, setHovered] = useState<string | null>(null);
   /**
    * Card sizes, fed back from React Flow's own measurement into the layout.
    * React Flow already measures every node and reports it on the change event,
@@ -202,11 +229,13 @@ function DagCanvasInner({
       })),
       graphEdges,
       {
-        layerGap: layerGapFor(orientation, chipStack),
+        layerGap: layerGap ?? layerGapFor(orientation, chipStack),
         nodeGap: NODE_GAP_X,
         padding: CANVAS_PADDING,
         direction,
         bandOf: strata?.bandOf,
+        maxPerLayer: compact ? COMPACT_MAX_PER_LAYER[orientation] : undefined,
+        packAcross: compact,
       }
     );
     // Down the page the band labels get a gutter of their own on the left, so
@@ -220,7 +249,7 @@ function DagCanvasInner({
       edges: laid.edges.map((e) => ({ ...e, points: e.points.map((pt) => ({ x: pt.x + shift, y: pt.y })) })),
       width: laid.width + shift,
     };
-  }, [allItems, graphEdges, sizes, orientation, direction, strata, chipStack]);
+  }, [allItems, graphEdges, sizes, orientation, direction, strata, chipStack, layerGap, compact]);
 
   /** Null only when the graph has a cycle — see the fallback at the bottom. */
   const isCycle = rawLayout === null && dedupedItems.length > 0;
@@ -305,6 +334,7 @@ function DagCanvasInner({
             dimmed: !(externalNeighbours.get(it.id) ?? []).some(isLit),
             onSelectDataset: selectDataset,
             onOpenPipeline,
+            compact,
           };
           return {
             id: it.id,
@@ -317,7 +347,7 @@ function DagCanvasInner({
             selectable: false,
           };
         }),
-    [allItems, layout, sizes, orientation, selectedDataset, externalNeighbours, isLit, selectDataset, onOpenPipeline]
+    [allItems, layout, sizes, orientation, selectedDataset, externalNeighbours, isLit, selectDataset, onOpenPipeline, compact]
   );
 
   const rfNodes = useMemo<Node[]>(
@@ -436,7 +466,12 @@ function DagCanvasInner({
         (highlight != null && !highlight.has(from) && !highlight.has(to))
       );
     };
-    const dimmedById = new Map(layout.edges.map((e) => [e.id, dimmedOf(e.from, e.to)]));
+    // The hover trace applies only while nothing else is shaping the view.
+    const trace = traceOnHover && hovered && !lineage && !datasetLens && highlight == null ? hovered : null;
+    const touches = (from: string, to: string) => from === trace || to === trace;
+    const dimmedById = new Map(
+      layout.edges.map((e) => [e.id, trace ? !touches(e.from, e.to) : dimmedOf(e.from, e.to)]),
+    );
 
     return layout.edges.map((e) => {
       const graphEdge = edgeById.get(e.id);
@@ -475,6 +510,7 @@ function DagCanvasInner({
         : null;
       const lensClass = lensOf(e.from, e.to);
       const dimmed = dimmedById.get(e.id) ?? false;
+      const traced = Boolean(trace) && touches(e.from, e.to);
       const merged = graphEdge?.names;
 
       const data: RoutedEdgeData = {
@@ -485,7 +521,8 @@ function DagCanvasInner({
         datasetDimmed: slot ? slot.members.every((id) => dimmedById.get(id)) : dimmed,
         datasetReaders: slot?.members.length,
         chipAt,
-        tier,
+        // Compact: the chip says its name only (format and readers are in its inspector).
+        tier: compact && tier === "detail" ? "flow" : tier,
         onSelectDataset: selectDataset,
         label: dataset
           ? null
@@ -507,6 +544,7 @@ function DagCanvasInner({
           lensClass,
           !lensClass ? (running ? "dag-edge-running" : streamClass) : null,
           dimmed && lensClass !== "dag-edge-dimmed" ? "dag-edge-dimmed" : null,
+          traced ? "dag-edge-traced" : null,
         ]
           .filter(Boolean)
           .join(" "),
@@ -532,6 +570,9 @@ function DagCanvasInner({
     tier,
     selectDataset,
     direction,
+    traceOnHover,
+    hovered,
+    compact,
   ]);
 
   /**
@@ -572,10 +613,14 @@ function DagCanvasInner({
       }
       // Too small to read whole: show it from the top, centred across.
       const { width } = flowStore.getState();
-      setViewport(topAnchoredViewport(getNodesBounds(getNodes()), width, fitMinZoom, FIT_TOP_PX + bandRoom));
+      const nodes = getNodes();
+      const bounds = getNodesBounds(nodes);
+      const zoom = acrossZoom(bounds.width, width, fitMinZoom);
+      const start = startSpan(nodes, bounds, width, zoom, orientation);
+      setViewport(topAnchoredViewport(bounds, width, zoom, FIT_TOP_PX + bandRoom, start));
       fitting.current = false;
     });
-  }, [fitView, fitMinZoom, fitPadding, getViewport, setViewport, getNodesBounds, getNodes, flowStore, strata?.bands.length]);
+  }, [fitView, fitMinZoom, fitPadding, getViewport, setViewport, getNodesBounds, getNodes, flowStore, strata?.bands.length, orientation]);
   useEffect(() => {
     if (!measured) return;
     if (fittedFor.current !== fitKey) {
@@ -684,6 +729,8 @@ function DagCanvasInner({
         onMoveStart={() => {
           if (!fitting.current) userMoved.current = true;
         }}
+        onNodeMouseEnter={traceOnHover ? (_e, node) => node.type === "ducta" && setHovered(node.id) : undefined}
+        onNodeMouseLeave={traceOnHover ? () => setHovered(null) : undefined}
         onNodeDoubleClick={onOpenNode ? (_e, node) => node.type === "ducta" && onOpenNode(node.id) : undefined}
         zoomOnDoubleClick={!onOpenNode}
         fitView
@@ -778,7 +825,7 @@ function StrataBands({
 export function DagCanvas({ onViewportReady, reportZoom = false, ...props }: DagCanvasProps) {
   return (
     <ReactFlowProvider>
-      <ViewportBridge onReady={onViewportReady} fitMinZoom={props.fitMinZoom} />
+      <ViewportBridge onReady={onViewportReady} fitMinZoom={props.fitMinZoom} orientation={props.orientation} />
       {reportZoom && <ZoomReporter />}
       <DagCanvasInner {...props} />
     </ReactFlowProvider>
@@ -794,8 +841,16 @@ export function DagCanvas({ onViewportReady, reportZoom = false, ...props }: Dag
  * in `builderStore`, which React Flow never read — so the HUD's zoom buttons
  * and "centre this node" did nothing at all.
  */
-function ViewportBridge({ onReady, fitMinZoom }: { onReady?: (v: CanvasViewport) => void; fitMinZoom?: number }) {
-  const viewport = useCanvasViewport(fitMinZoom);
+function ViewportBridge({
+  onReady,
+  fitMinZoom,
+  orientation,
+}: {
+  onReady?: (v: CanvasViewport) => void;
+  fitMinZoom?: number;
+  orientation?: "vertical" | "horizontal";
+}) {
+  const viewport = useCanvasViewport(fitMinZoom, orientation);
   useEffect(() => {
     onReady?.(viewport);
   }, [onReady, viewport]);

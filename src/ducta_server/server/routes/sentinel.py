@@ -298,6 +298,18 @@ def _retry(root: Path, incident_id: str, who: str, user_id: str, project_id: str
 
 
 @router.post(
+    "/projects/{project_id}/sentinel/enable",
+    response_model=SentinelStatus,
+    summary="Turn Sentinel on for this project (sets sentinel.enabled in ducta.yaml)",
+    dependencies=[Depends(require_permission("sentinel.manage"))],
+)
+async def enable_sentinel(project_id: str, svc: ProjectServiceDep) -> SentinelStatus:
+    store = svc.store(project_id)
+    await asyncio.to_thread(store.enable_sentinel)
+    return await asyncio.to_thread(_status, Path(store.root))
+
+
+@router.post(
     "/projects/{project_id}/sentinel/{action}",
     response_model=SentinelStatus,
     summary="Pause Sentinel's actions on this project, or resume them",

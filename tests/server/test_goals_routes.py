@@ -175,3 +175,131 @@ def test_a_daily_quota_refuses_more_goals_and_says_why(app, project, monkeypatch
             ).status_code
             == 201
         )
+
+
+# ── "Try with real data", and whose model each step uses ────────────────────
+
+TRY_INTENT = """\
+intent: 1
+want: Amount per store.
+from: [sales]
+produces: gold.shop.per_store
+grain: [store]
+columns:
+  store: {type: string, not_null: true}
+  total_amount: {type: double, max: 25, tolerance: 0.01}
+examples:
+  - name: amounts add up
+    given:
+      sales:
+        - {sale_id: 1, store: A, clerk: ann, amount: 5.0}
+        - {sale_id: 2, store: A, clerk: bob, amount: 2.0}
+        - {sale_id: 3, store: B, clerk: ann, amount: 1.0}
+    expect:
+      - {store: A, total_amount: 7.0}
+      - {store: B, total_amount: 1.0}
+"""
+
+
+def _with_sales(project, goals, monkeypatch, intent, pii="clerk"):
+    root = project
+    (root / "data").mkdir(exist_ok=True)
+    (root / "data" / "sales.csv").write_text(
+        "sale_id,store,clerk,amount\n1,N,ann,10\n2,N,bob,20\n3,S,ann,4\n4,,ann,1\n"
+    )
+    catalog = root / "catalog.yaml"
+    before = catalog.read_text() if catalog.is_file() else ""
+    catalog.write_text(
+        before + "\nsales:\n  format: csv\n  path: data/sales.csv\n"
+        f"  options: {{header: true, inferSchema: true}}\n  metadata: {{pii: [{pii}]}}\n"
+    )
+    fakes = dict(goals.SPECIALIST_REGISTRY)
+    fakes["interpreter"] = Fake(
+        "interpreter", {"ok": True, "problems": [], "files": {"intents/per_store.intent.yaml": intent}}
+    )  # fmt: skip
+    monkeypatch.setattr(goals, "SPECIALIST_REGISTRY", fakes)
+
+
+def _goal_at_the_first_gate(client, src):
+    gid = client.post("/api/projects/proj/goals", params=src,
+                      json={"request": "amount per store"}).json()["id"]  # fmt: skip
+    client.post(f"/api/projects/proj/goals/{gid}/advance", params=src)
+    return gid
+
+
+def test_the_result_wanted_is_shown_on_the_real_rows(app, project, monkeypatch):
+    from ducta_server.server.routes import goals
+
+    _with_sales(project, goals, monkeypatch, TRY_INTENT)
+    src = {"source": str(project)}
+    with _client(app) as client:
+        gid = _goal_at_the_first_gate(client, src)
+        tried = client.post(f"/api/projects/proj/goals/{gid}/try", params=src, json={})
+        assert tried.status_code == 200, tried.text
+        body = tried.json()
+        assert body["ok"] and body["total"] == 3 and not body["sampled"]
+        assert {r["store"]: r["total_amount"] for r in body["rows"]} == {
+            "N": 30.0,
+            "S": 4.0,
+            None: 1.0,
+        }
+        assert body["sources"] == [{"dataset": "sales", "rows": 4, "total": 4}]
+        assert body["concerns"] == [
+            "store is empty in 1 row(s), and the result says it never is",
+            "total_amount is above 25 in 1 row(s)",
+        ]
+        # Nothing was built, and the goal still waits for the person.
+        assert not list(project.rglob("*per_store*"))
+        timeline = client.get(f"/api/projects/proj/goals/{gid}", params=src).json()
+        assert timeline["waiting_for"]["gate"] == "intent_accepted"
+
+
+def test_a_result_made_of_personal_data_is_not_shown_to_who_may_not_see_it(
+    app, project, monkeypatch
+):
+    from ducta_server.server.routes import goals
+
+    _with_sales(project, goals, monkeypatch, TRY_INTENT, pii="store")
+    src = {"source": str(project)}
+    with _client(app, "developer") as client:
+        gid = _goal_at_the_first_gate(client, src)
+        assert (
+            client.post(f"/api/projects/proj/goals/{gid}/try", params=src, json={}).status_code
+            == 200
+        )
+    with _client(app, "viewer") as client:
+        refused = client.post(f"/api/projects/proj/goals/{gid}/try", params=src, json={})
+        assert refused.status_code == 403 and "store hold(s) personal data" in refused.text
+
+
+def test_a_result_the_examples_do_not_settle_says_so(app, project, monkeypatch):
+    from ducta_server.server.routes import goals
+
+    odd = TRY_INTENT.replace("total_amount: 7.0}", "total_amount: 123.0}")
+    _with_sales(project, goals, monkeypatch, odd)
+    src = {"source": str(project)}
+    with _client(app) as client:
+        gid = _goal_at_the_first_gate(client, src)
+        body = client.post(f"/api/projects/proj/goals/{gid}/try", params=src, json={}).json()
+        assert body["ok"] is False and "do not say how to compute" in body["reason"]
+
+
+def test_each_step_uses_its_own_model_and_the_director_obeys_the_project(tmp_path, monkeypatch):
+    from ducta_server.server.routes import goals
+
+    monkeypatch.setenv("DUCTA_HOME", str(tmp_path / "home"))
+    (tmp_path / "home").mkdir()
+    for var in ("DUCTA_AI_PROVIDER", "DUCTA_AI_MODEL", "DUCTA_AI_BASE_URL"):
+        monkeypatch.delenv(var, raising=False)
+    from ducta_server.ai.config import config_path
+
+    config_path().parent.mkdir(parents=True, exist_ok=True)
+    config_path().write_text(
+        'provider = "ollama"\nmodel = "small"\n[steps.configure]\nmodel = "large"\n'
+    )
+    assert goals._provider_for("interpret", tmp_path).config.model == "small"
+    assert goals._provider_for("configure", tmp_path).config.model == "large"
+    (tmp_path / "ducta.yaml").write_text("name: x\n")
+    assert goals._director_provider(tmp_path) is not None
+    (tmp_path / "ducta.yaml").write_text("name: x\nai: {enabled: false}\n")
+    assert goals._director_provider(tmp_path) is None

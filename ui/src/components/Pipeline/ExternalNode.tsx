@@ -24,6 +24,12 @@ export interface ExternalNodeData extends Record<string, unknown> {
   dimmed: boolean;
   onSelectDataset?: (name: string) => void;
   onOpenPipeline?: (pipeline: string) => void;
+  /**
+   * Compact drawing (a large pipeline): one line, "In"/"Out" and the name; the
+   * note moves to the tooltip, and the dataset's inspector still says where
+   * it comes from or goes.
+   */
+  compact?: boolean;
 }
 
 /**
@@ -42,10 +48,15 @@ export const ExternalNode = memo(function ExternalNode({ data }: NodeProps) {
       {end.side === "out" && (
         <Handle type="target" id="target-0" position={horizontal ? Position.Left : Position.Top} isConnectable={false} className="ext-node__handle" />
       )}
+      {/* The node keeps the cards' width so its edge lands in the column's
+          middle; the visible tag inside is only as wide as its words, so it
+          reads as the end of a pipe, not as one more node. */}
       <div
-        className={`ext-node ext-node--${end.side}${d.selected ? " selected" : ""}${d.dimmed ? " dag-dimmed" : ""}`}
+        className={`ext-node ext-node--${end.side}${d.compact ? " ext-node--compact" : ""}${d.selected ? " selected" : ""}${d.dimmed ? " dag-dimmed" : ""}`}
         data-testid="external-dataset"
       >
+        <div className="ext-node__tag" title={d.compact ? `${end.dataset}: ${end.note}` : undefined}>
+        <span className="ext-node__side">{end.side === "in" ? (d.compact ? "In" : "Input") : d.compact ? "Out" : "Output"}</span>
         <button
           type="button"
           className="ext-node__name"
@@ -58,7 +69,7 @@ export const ExternalNode = memo(function ExternalNode({ data }: NodeProps) {
         >
           <MiddleTruncate text={end.dataset} />
         </button>
-        {end.pipeline && d.onOpenPipeline ? (
+        {d.compact ? null : end.pipeline && d.onOpenPipeline ? (
           <button
             type="button"
             className="ext-node__note ext-node__note--link"
@@ -72,6 +83,7 @@ export const ExternalNode = memo(function ExternalNode({ data }: NodeProps) {
         ) : (
           <span className="ext-node__note">{end.note}</span>
         )}
+        </div>
       </div>
       {end.side === "in" && (
         <Handle type="source" id="source-0" position={horizontal ? Position.Right : Position.Bottom} isConnectable={false} className="ext-node__handle" />

@@ -190,7 +190,7 @@ export function ScheduleFormModal({
         <div className="projects-modal__actions schedule-form-modal__s3" >
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={handleSubmit} loading={mutation.isPending} disabled={!canSubmit}>
-            {mutation.isPending ? (isEdit ? "Saving…" : "Creating…") : isEdit ? "Save changes" : "Schedule Pipeline"}
+            {mutation.isPending ? (isEdit ? "Saving…" : "Creating…") : isEdit ? "Save changes" : "Schedule pipeline"}
           </Button>
         </div>
       </div>

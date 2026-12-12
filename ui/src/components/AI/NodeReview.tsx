@@ -127,7 +127,7 @@ export function NodeReview({
           {modelReady ? (
             <>
               <b>Review with AI</b> also reads the code with {settings?.model}
-              {settings?.is_local ? " — local" : ` — sent to ${settings?.endpoint ?? "the provider"}`}.
+              {settings?.is_local ? " (local)" : `, sent to ${settings?.endpoint ?? "the provider"}`}.
             </>
           ) : (
             <>an AI review needs a model (Settings → AI).</>

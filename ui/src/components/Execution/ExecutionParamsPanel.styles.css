@@ -21,8 +21,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
+  letter-spacing: normal;
 }
 
 .execution-params-panel__s3 {

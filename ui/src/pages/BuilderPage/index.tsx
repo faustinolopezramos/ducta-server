@@ -4,8 +4,8 @@
  * gate. Steps are reviewed as cards in business language with sample rows before and
  * after, never as code.
  */
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { PageContainer, PageHeader } from "../../components/ui";
 import { Button } from "../../components/ui/Button";
 import { PermittedButton } from "../../components/ui/PermittedButton";
@@ -18,10 +18,13 @@ import {
   useStagePreview,
   useStartGoal,
   useStopGoal,
+  useTryGoal,
   type GoalArtifact,
   type GoalStatus,
 } from "../../api/goalsApi";
 import { useAsk, useCreateConversation } from "../../api/analystApi";
+import { useAISettings } from "../../api/aiApi";
+import { IntentSummary, readIntent } from "../../components/AI/IntentDraftSummary";
 import { routes } from "../../utils/routes";
 import { builderText as t } from "../../i18n/builder.en";
 import "./builder.css";
@@ -130,16 +133,72 @@ function AskBox({ projectId, env }: { projectId: string; env: string }) {
   );
 }
 
+/** At the first gate: the result wanted on the project's own rows, to decide on figures. */
+function TryReal({ projectId, goalId }: { projectId: string; goalId: string }) {
+  const attempt = useTryGoal(projectId);
+  const data = attempt.data;
+  return (
+    <div className="bld-try">
+      <div className="bld-actions bld-try__ask">
+        <Button variant="secondary" loading={attempt.isPending} onClick={() => attempt.mutate(goalId)}>{t.tryReal}</Button>
+        <span className="bld-muted">{t.tryHint}</span>
+      </div>
+      {attempt.isError && <p role="alert" className="bld-error">{apiErrorMessage(attempt.error)}</p>}
+      {data && !data.ok && <p role="status" className="bld-muted">{data.reason}</p>}
+      {data?.ok && (
+        <section className="bld-try__result" aria-labelledby="bld-try">
+          <h4 id="bld-try" className="bld-h4">
+            {t.tryTitle} <span className="bld-muted">{t.tryShown(data.rows?.length ?? 0, data.total ?? 0)}</span>
+          </h4>
+          {data.total ? <Table columns={data.columns ?? []} rows={data.rows ?? []} /> : <p className="bld-muted">{t.tryNone}</p>}
+          {data.sampled && <p className="bld-muted">{t.trySampled(data.sources ?? [])}</p>}
+          <Notes title={t.tryConcerns} items={data.concerns} />
+          <Notes title={t.assumptions} items={data.assumptions} />
+          <details>
+            <summary className="bld-muted">{t.tryHow}</summary>
+            <ol className="bld-steps">{(data.steps ?? []).map((s) => <li key={s}>{s}</li>)}</ol>
+          </details>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Notes({ title, items }: { title: string; items?: string[] }) {
+  if (!items?.length) return null;
+  return (
+    <div className="bld-notes">
+      <strong>{title}</strong>
+      <ul className="bld-list">{items.map((i) => <li key={i}>{i}</li>)}</ul>
+    </div>
+  );
+}
+
 function Gate({ projectId, status }: { projectId: string; status: GoalStatus }) {
   const decide = useDecideGate(projectId);
+  const advance = useAdvanceGoal(projectId);
   const [note, setNote] = useState("");
   const [rejecting, setRejecting] = useState(false);
   const gate = status.waiting_for!;
+  // A decision is the go-ahead: the agents take the next step without a second click
+  // (approved: the next move; sent back: the step again, with the note).
   const go = (decision: "approved" | "rejected") =>
-    decide.mutate({ goalId: status.goal.id, gate: gate.gate, decision, note });
+    decide.mutate(
+      { goalId: status.goal.id, gate: gate.gate, decision, note },
+      {
+        onSuccess: (data: { goal?: { state?: string } }) => {
+          const state = data?.goal?.state;
+          if (state && state !== "done" && state !== "stopped") advance.mutate(status.goal.id);
+        },
+      },
+    );
   return (
     <section className="bld-gate" aria-labelledby="bld-gate">
       <h3 id="bld-gate" className="bld-h3">{t.waiting(gate.question)}</h3>
+      {gate.gate === "intent_accepted" && <TryReal projectId={projectId} goalId={status.goal.id} />}
+      {gate.gate === "design_approved" && (
+        <Notes title={t.assumptions} items={latest(status.artifacts, "blueprint")?.body?.blueprint?.assumptions} />
+      )}
       <div className="bld-actions">
         <PermittedButton permission={gate.permission} variant="primary" loading={decide.isPending} onClick={() => go("approved")}>
           {t.approve}
@@ -179,15 +238,21 @@ function Timeline({ projectId, goalId }: { projectId: string; goalId: string }) 
     (acc: Record<string, any>, p: any) => ({ ...acc, ...(p?.nodes ?? {}) }), {},
   );
   const certification = data.decisions.find((d) => d.gate === "certified" && d.decision === "approved");
+  const needsData = goal.state === "new" && !data.running && data.tasks.at(-1)?.outcome === "needs_person";
   const final = goal.state === "done" || goal.state === "stopped";
   return (
     <div className="bld-goal">
       <Journey state={goal.state} />
       <div className="bld-status">
         <strong>{t.state[goal.state] ?? goal.state}</strong>
-        {goal.note && <span className="bld-muted"> — {goal.note}</span>}
         <span className="bld-muted bld-usage">{t.usage(goal.usage.tasks, goal.usage.model_calls)}</span>
       </div>
+      {goal.note && <p className="bld-note">{goal.note}</p>}
+      {needsData && (
+        <p role="status" className="bld-notice">
+          {t.needsData} <Link to={routes.data(projectId, "sources", { add: "new" })}>{t.addData}</Link>
+        </p>
+      )}
       {data.running && <p className="bld-muted" role="status">{t.working}</p>}
       {data.waiting_for && !data.running && <Gate projectId={projectId} status={data} />}
       {!data.waiting_for && !data.running && !final && (
@@ -213,9 +278,21 @@ function Timeline({ projectId, goalId }: { projectId: string; goalId: string }) 
       {intent && (
         <section className="bld-card" aria-labelledby="bld-intent">
           <h3 id="bld-intent" className="bld-h3">{t.intent}</h3>
-          {Object.entries(intent.body.files ?? {}).map(([path, text]) => (
-            <pre key={path} className="bld-pre">{String(text)}</pre>
-          ))}
+          <Notes title={t.corrections} items={intent.body.corrections} />
+          {Object.entries(intent.body.files ?? {}).map(([path, text]) => {
+            const read = readIntent(path, String(text));
+            return (
+              <div key={path}>
+                {read ? <IntentSummary intent={read} /> : <pre className="bld-pre">{String(text)}</pre>}
+                {read && (
+                  <details className="intent-draft__yaml">
+                    <summary>{t.showYaml}</summary>
+                    <pre className="bld-pre">{String(text)}</pre>
+                  </details>
+                )}
+              </div>
+            );
+          })}
         </section>
       )}
       {review && (
@@ -257,7 +334,7 @@ function Timeline({ projectId, goalId }: { projectId: string; goalId: string }) 
             </li>
           ))}
           {data.decisions.map((d) => (
-            <li key={d.id}><span>{d.person.username}: {d.gate} {d.decision}</span>{d.note && <span className="bld-muted"> — {d.note}</span>}</li>
+            <li key={d.id}><span>{d.person.username}: {d.gate} {d.decision}</span>{d.note && <span className="bld-muted">: {d.note}</span>}</li>
           ))}
         </ol>
       </section>
@@ -271,7 +348,15 @@ export function BuilderPage() {
   const goals = useGoals(projectId);
   const start = useStartGoal(projectId);
   const advance = useAdvanceGoal(projectId);
-  const [want, setWant] = useState("");
+  const [params, setParams] = useSearchParams();
+  const [want, setWant] = useState(() => params.get("want") ?? "");
+  // Once in the field, the request leaves the address: reload does not bring it back.
+  useEffect(() => {
+    if (params.has("want")) setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the arrival matters
+  }, []);
+  const { data: ai } = useAISettings();
+  const noModel = ai !== undefined && !ai.configured;
   const begin = async () => {
     const goal = await start.mutateAsync({ request: want });
     setWant("");
@@ -281,6 +366,11 @@ export function BuilderPage() {
   return (
     <PageContainer>
       <PageHeader title={t.title} description={t.description} />
+      {noModel && (
+        <p role="status" className="bld-notice">
+          {t.noModel} <Link to={routes.ai(projectId, "settings")}>{t.chooseModel}</Link>
+        </p>
+      )}
       <div className="bld-layout">
         <aside className="bld-side">
           <form className="bld-card" onSubmit={(e) => { e.preventDefault(); void begin(); }}>
@@ -288,7 +378,7 @@ export function BuilderPage() {
               {t.wantLabel}
               <textarea value={want} onChange={(e) => setWant(e.target.value)} rows={4} placeholder={t.wantPlaceholder} />
             </label>
-            <PermittedButton permission="ai.use" type="submit" variant="primary" loading={start.isPending} disabled={want.trim().length < 3}>
+            <PermittedButton permission="ai.use" type="submit" variant="primary" loading={start.isPending} disabled={noModel || want.trim().length < 3}>
               {t.start}
             </PermittedButton>
             {start.isError && <p role="alert" className="bld-error">{apiErrorMessage(start.error)}</p>}

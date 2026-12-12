@@ -133,7 +133,7 @@ export function AIDraftDialog({
                     ? "Document the project with AI"
                     : mode.kind === "intent"
                       ? `Compile ${mode.intent}`
-                      : "Build with AI";
+                      : "Create with AI";
 
   return (
     // Closing while the model works (×, Esc, the backdrop) keeps the job going and says when it ends.

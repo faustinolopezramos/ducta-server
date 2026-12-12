@@ -15,6 +15,8 @@ export const understandText = {
   search: "Search tables or columns",
   noTables: "No datasets yet. Bring data in from Sources first.",
   notReadable: "Not readable here",
+  notWrittenYet: "Not written yet in this environment",
+  someNotWritten: (n: number) => `${n} tables are not written in this environment yet. Run the pipelines that write them, then profile them.`,
   notProfiled: "Not profiled yet",
   profiledAgo: (rows: string, ago: string) => `${rows} rows · profiled ${ago}`,
   changedSince: (rows: string) => `${rows} rows · data changed, profile again`,
@@ -138,7 +140,7 @@ export const understandText = {
   exportApply: "Write to the project",
   exportDone: "Written to the project.",
   dropped: (n: number) => `${n} proposal(s) did not fit the data and were left out.`,
-  suggested: (n: number, r: number) => `${n} definition(s) and ${r} relationship(s) proposed — review them.`,
+  suggested: (n: number, r: number) => `${n} definition(s) and ${r} relationship(s) proposed. Review them.`,
   download: "Download",
   dictionary: "Data dictionary",
 };

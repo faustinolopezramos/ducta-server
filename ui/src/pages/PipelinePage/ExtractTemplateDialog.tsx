@@ -36,7 +36,7 @@ export function ExtractTemplateDialog({
             {/* eslint-disable-next-line jsx-a11y/no-autofocus -- focus belongs in the dialog the user just opened. */}
             <input className="mono-input" value={name} onChange={(e) => setName(e.target.value)} autoFocus onKeyDown={(e) => e.key === "Enter" && submit()} />
           </Field>
-          <Field label="Parameters" help="Node keys that differ per use, comma-separated (e.g. run, timeout_seconds) — optional">
+          <Field label="Parameters" help="Node keys that differ per use, comma-separated (e.g. run, timeout_seconds), optional">
             <input className="mono-input" value={params} onChange={(e) => setParams(e.target.value)} placeholder="run" onKeyDown={(e) => e.key === "Enter" && submit()} />
           </Field>
           {error && <p className="add-node-error" role="alert">{error}</p>}

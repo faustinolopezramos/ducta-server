@@ -25,7 +25,7 @@ Applying is the runtime's (a gate's action, after a person approved), never a mo
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import yaml
 
@@ -70,7 +70,12 @@ def check_plan(
     try:
         order = plan_order(nodes, list(known))
     except ValueError as e:
-        return [str(e)], known
+        # Say what may be read, not only what may not: a model answers with the same
+        # names again when it is only told they are wrong.
+        sources = ", ".join(sorted(known)) or "none"
+        return [
+            f"{e}. Read only the source datasets ({sources}) or a dataset an earlier node writes"
+        ], known
     for name in order:
         spec = nodes[name]
         inputs = spec.get("inputs") or {}
@@ -81,15 +86,68 @@ def check_plan(
         if len(outputs) != 1:
             problems.append(f"node {name}: a node writes exactly one output")
             continue
+        unknown = [d for d in inputs.values() if d not in known]
+        if unknown:
+            # Written by a node whose steps did not compile: its columns are not known,
+            # so this node cannot be checked until that one is fixed.
+            problems.append(
+                f"node {name}: reads {', '.join(unknown)}, which a node with problems writes; "
+                "fix that node first"
+            )
+            continue
         try:
             compiled = compile_stages(
                 spec.get("steps") or [], {p: known[d] for p, d in inputs.items()}
             )
         except StageError as e:
-            problems.append(f"node {name}: {e.message}")
+            problems.append(f"node {name}: {readable(e.message)}")
             continue
         known[outputs[0]] = compiled.columns
     return problems, known
+
+
+#: Ducta names a refused function by its SQL parser's name; the model wrote another.
+_PARSER_NAMES = {
+    "TIME_STR_TO_TIME": (
+        "date_format",
+        "for a 'YYYY-MM' month use substr(col, 1, 7) or date_trunc('month', col)",
+    ),
+    "TS_OR_DS_TO_DATE": (
+        "to_date, year() or month()",
+        "use cast(col as date), date_trunc('month', col) or substr(col, 1, 7)",
+    ),
+    "PAD": ("lpad or rpad", "use substr or concat"),
+}
+
+
+def readable(message: str) -> str:
+    """Ducta's *message*, with a parser's function name said as the model wrote it."""
+    for internal, (written, instead) in _PARSER_NAMES.items():
+        if f"function {internal} is not allowed" in message:
+            return message.replace(
+                f"the function {internal} is not allowed",
+                f"the function {internal} ({written}) is not allowed: {instead}",
+            )
+    return message
+
+
+def with_read_datasets(
+    project_root: Path, env: str, plan: Dict[str, Any], columns: Dict[str, List[str]]
+) -> Dict[str, List[str]]:
+    """*columns* plus those of every project dataset the plan reads but neither has
+    nor writes (a design may read what earlier pipelines wrote). One that cannot be
+    read is left out: the check then says it does not exist."""
+    nodes = all_nodes(plan)
+    written = {d for n in nodes.values() for d in (n.get("outputs") or [])}
+    read = {d for n in nodes.values() for d in ((n.get("inputs") or {}).values()
+            if isinstance(n.get("inputs"), dict) else [])}  # fmt: skip
+    out = dict(columns)
+    for dataset in sorted(read - written - set(columns)):
+        try:
+            out[dataset] = dataset_columns(project_root, env, dataset)
+        except Exception:  # noqa: BLE001 — not written yet, or not readable: said by the check
+            continue
+    return out
 
 
 def all_nodes(plan: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
@@ -165,6 +223,24 @@ def apply_plan(project_root: Path, plan: Dict[str, Any], quality: Dict[str, Any]
         store.write_text(path, "# Designed by the DUCTA agents and approved by a person.\n" + text)
         written.append(str(path.relative_to(root)))
     return written
+
+
+def names_in_use(project_root: Path) -> Dict[str, Set[str]]:
+    """The names of the project's nodes, pipelines and datasets: a new one is none of them."""
+    from ducta_server.engine.edit import V2ProjectStore
+
+    store = V2ProjectStore.detect(Path(project_root))
+    if store is None:
+        return {"nodes": set(), "pipelines": set(), "datasets": set()}
+    project = store.project()
+    pipelines = project.pipelines or {}
+    nodes = [p.nodes or {} for p in pipelines.values()]
+    outputs = {str(o) for ns in nodes for n in ns.values() for o in (n.outputs or [])}
+    return {
+        "nodes": {str(n) for ns in nodes for n in ns},
+        "pipelines": {str(p) for p in pipelines},
+        "datasets": {str(d) for d in (project.catalog or {})} | outputs,
+    }
 
 
 def latest_certificate(project_root: Path, env: str) -> Optional[Dict[str, Any]]:

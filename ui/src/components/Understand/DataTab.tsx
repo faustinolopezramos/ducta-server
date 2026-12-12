@@ -17,8 +17,13 @@ import { PermittedButton } from "../ui/PermittedButton";
 import { understandText as t } from "../../i18n/understand.en";
 import { Chip, ago, distributionOf, num, pct, rangeOf } from "./bits";
 
+function notWritten(d: UnderstandDataset): boolean {
+  return /has not been written/.test(d.reason ?? "");
+}
+
 function sub(d: UnderstandDataset): string {
-  if (!d.readable) return `${t.notReadable}: ${d.reason ?? ""}`;
+  // The full reason is on the row's title and in the detail pane; the list stays short.
+  if (!d.readable) return notWritten(d) ? t.notWrittenYet : t.notReadable;
   if (!d.profile) return t.notProfiled;
   return d.profile.current ? t.profiledAgo(num(d.profile.rows), ago(d.profile.created_at)) : t.changedSince(num(d.profile.rows));
 }
@@ -179,6 +184,9 @@ export function DataTab({ projectId, selected, onSelect }: { projectId: string; 
       <aside className="und-side" aria-label={t.tables}>
         <label htmlFor="und-q" className="und-label">{t.tables}</label>
         <input id="und-q" type="search" className="und-search" placeholder={t.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+        {datasets.filter(notWritten).length > 1 && (
+          <p className="und-muted und-side__note">{t.someNotWritten(datasets.filter(notWritten).length)}</p>
+        )}
         {shown.map((d) => (
           <button
             key={d.name}
@@ -186,6 +194,7 @@ export function DataTab({ projectId, selected, onSelect }: { projectId: string; 
             className={`und-item${current?.name === d.name ? " is-active" : ""}`}
             aria-current={current?.name === d.name ? "true" : undefined}
             onClick={() => onSelect(d.name)}
+            title={d.readable ? undefined : d.reason ?? undefined}
           >
             <span className="und-item__name">{d.name}</span>
             <span className="und-item__sub">{sub(d)}</span>

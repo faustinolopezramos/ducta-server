@@ -267,7 +267,7 @@ describe("Project listing failure", () => {
         <ProjectsList projects={[]} error={new Error("Invalid project_id: '.claude'")} onRetry={onRetry} />
       </MemoryRouter>
     );
-    expect(screen.getByText("Couldn't load the projects")).toBeInTheDocument();
+    expect(screen.getByText("Could not load the projects")).toBeInTheDocument();
     expect(screen.queryByText("No projects yet")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalled();

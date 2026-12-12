@@ -13,8 +13,14 @@ vi.mock("../api/mutations", () => ({
   useGitCommitChanges: () => ({ mutate: vi.fn(), isPending: false }),
   useGitPull: () => ({ mutate: vi.fn(), isPending: false }),
   useGitPush: () => ({ mutate: vi.fn(), isPending: false }),
+  useGitInit: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("../components/FileTree", () => ({ FileTree: () => null }));
+vi.mock("../hooks/usePermission", () => ({
+  usePermission: () => true,
+  usePermissions: () => ({ isLoading: false, can: () => true }),
+  requiresPermission: (p: string) => p,
+}));
 
 describe("GitPage outside a repository", () => {
   it("says the workspace is not a repository instead of 'Working tree clean'", () => {

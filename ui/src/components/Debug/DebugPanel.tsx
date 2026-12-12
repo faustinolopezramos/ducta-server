@@ -39,7 +39,7 @@ export function DebugPanel({ projectId, executionId, onClose }: { projectId: str
   const label = {
     idle: "Starting…",
     connecting: "Waiting for the run to start…",
-    running: "Running — it stops at your breakpoints",
+    running: "Running. It stops at your breakpoints.",
     stopped: "Stopped",
     ended: "The debug run ended",
     error: s.error ?? "The debugger could not attach",
@@ -59,7 +59,7 @@ export function DebugPanel({ projectId, executionId, onClose }: { projectId: str
       </header>
 
       {s.status === "running" && !anyBreakpoint && (
-        <p className="debug-panel__text">No breakpoints yet — click in the margin beside a line of the node's code to add one.</p>
+        <p className="debug-panel__text">No breakpoints yet. Click in the margin beside a line of the node's code to add one.</p>
       )}
 
       <div className="debug-panel__controls" role="toolbar" aria-label="Debug controls">

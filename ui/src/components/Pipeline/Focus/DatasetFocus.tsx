@@ -72,7 +72,7 @@ export function DatasetFocus({
         {producers.length > 0 ? (
           endpoints(producers)
         ) : (
-          <p className="focus-empty">No node in this project writes it — it comes from outside.</p>
+          <p className="focus-empty">No node in this project writes it: it comes from outside.</p>
         )}
       </FocusColumn>
 
@@ -102,7 +102,7 @@ export function DatasetFocus({
             <span>
               No entry for <code>{name}</code> in <code>input_config</code> or{" "}
               <code>output_config</code>. Nodes reference it, but nothing declares its format or
-              where it lives — add it to the registry.
+              where it lives. Add it to the registry.
             </span>
           </div>
         )}
@@ -153,7 +153,7 @@ export function DatasetFocus({
         {consumers.length > 0 ? (
           endpoints(consumers)
         ) : (
-          <p className="focus-empty">Nothing in this project reads it — it is a final output.</p>
+          <p className="focus-empty">Nothing in this project reads it: it is a final output.</p>
         )}
       </FocusColumn>
     </FocusPanel>

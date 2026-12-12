@@ -62,21 +62,21 @@ function heroFromVerify(verify: CertificateVerifyResult | null): { tone: ProofTo
   if (!verify) return { tone: "pending", title: "Not yet verified" };
   const sig = verify.signature;
   if (!verify.ok) {
-    if (sig === "invalid") return { tone: "fail", title: "Tampered — signature invalid", next: "The signature does not match the key: do not trust this certificate." };
-    if (sig === "stripped") return { tone: "fail", title: "Tampered — signature was removed", next: "It declares a signature that is no longer there." };
-    if (sig === "unverifiable") return { tone: "partial", title: "Cannot verify authenticity — pre-1.3 certificate", next: "Older certificates cannot tell “never signed” from “signature removed”." };
-    return { tone: "fail", title: "Hash mismatch — certificate was modified", next: "Its content changed after it was written." };
+    if (sig === "invalid") return { tone: "fail", title: "Tampered: signature invalid", next: "The signature does not match the key: do not trust this certificate." };
+    if (sig === "stripped") return { tone: "fail", title: "Tampered: signature was removed", next: "It declares a signature that is no longer there." };
+    if (sig === "unverifiable") return { tone: "partial", title: "Cannot verify authenticity (pre-1.3 certificate)", next: "Older certificates cannot tell “never signed” from “signature removed”." };
+    return { tone: "fail", title: "Hash mismatch: the certificate was modified", next: "Its content changed after it was written." };
   }
-  if (sig === "valid") return { tone: "pass", title: "Verified — signed and untampered", next: "The hash matches and the signature matches the key." };
+  if (sig === "valid") return { tone: "pass", title: "Verified: signed and untampered", next: "The hash matches and the signature matches the key." };
   // Without a checked signature the self-hash only rules out corruption:
   // anyone who edits a field can recompute it. "Untampered" is reserved for
   // the signed-and-checked case above.
   if (verify.policy_satisfied === false)
-    return { tone: "partial", title: "Incomplete — this certificate's policy requires a checked signature", next: "Add the signing key to complete the check." };
+    return { tone: "partial", title: "Incomplete: this certificate's policy requires a checked signature", next: "Add the signing key to complete the check." };
   // Signed with no key at hand is the normal case for most certificates: the
   // integrity check passed, so it reads as a pass, not a warning.
   if (sig === "present (no key)") return { tone: "pass", title: "Integrity verified", next: "Signed. Add the signing key to also prove who produced it." };
-  return { tone: "partial", title: "Integrity OK — unsigned, not proof against deliberate edits", next: "Sign certificates to make deliberate edits detectable." };
+  return { tone: "partial", title: "Integrity OK, but unsigned: deliberate edits would go undetected", next: "Sign certificates to make deliberate edits detectable." };
 }
 
 // Integrity is checked first, unconditionally, inside the same backend call —
@@ -87,16 +87,16 @@ function integrityFromVerify(verify: CertificateVerifyResult | null): { tone: Pr
   const failedIntegrity =
     !verify.ok && (verify.signature === "unsigned") && /hash mismatch|could not read|no certificate_hash/.test(verify.reason);
   if (failedIntegrity) return { tone: "fail", label: verify.reason };
-  return { tone: "pass", label: "Hash matches — no corruption." };
+  return { tone: "pass", label: "Hash matches: no corruption." };
 }
 
 const AUTHENTICITY_COPY: Record<CertificateSignatureState, { tone: ProofTone; label: string }> = {
   unsigned: { tone: "neutral", label: "This certificate was never signed." },
   valid: { tone: "pass", label: "Signed, and the signature matches the supplied key." },
-  "present (no key)": { tone: "neutral", label: "Not checked yet — this server has no signing key." },
+  "present (no key)": { tone: "neutral", label: "Not checked yet: this server has no signing key." },
   invalid: { tone: "fail", label: "Signature does not match the supplied key." },
   stripped: { tone: "fail", label: "Declares signed=true, but the signature was removed." },
-  unverifiable: { tone: "partial", label: "Pre-1.3 certificate — can't tell “never signed” from “removed”." },
+  unverifiable: { tone: "partial", label: "Pre-1.3 certificate: it cannot tell “never signed” from “removed”." },
 };
 
 function outputsSummary(diff: CertificateDiffResult): { tone: ProofTone; label: string } {
@@ -112,7 +112,7 @@ function outputsSummary(diff: CertificateDiffResult): { tone: ProofTone; label: 
       label: `${comparable.length} of ${total} output${total === 1 ? "" : "s"} comparable; those match.`,
     };
   }
-  return { tone: "pass", label: total === 0 ? "No outputs to compare." : "Reproduced — fresh outputs match." };
+  return { tone: "pass", label: total === 0 ? "No outputs to compare." : "Reproduced: fresh outputs match." };
 }
 
 function ProofNode({
@@ -166,13 +166,13 @@ export function ProofLadder({
   const authenticity = verify ? AUTHENTICITY_COPY[verify.signature] : { tone: "pending" as ProofTone, label: "Not yet checked." };
 
   let reproTone: ProofTone = "pending";
-  let reproLabel = "Not checked yet — re-running the pipeline proves the data itself reproduces.";
+  let reproLabel = "Not checked yet. Re-running the pipeline proves the data itself reproduces.";
   if (reproduce.status === "unavailable") {
     reproTone = "neutral";
-    reproLabel = "Not available — no local execution to re-run.";
+    reproLabel = "Not available: there is no local run to repeat.";
   } else if (reproduce.status === "running" || reproducing) {
     reproTone = "pending";
-    reproLabel = "Reproducing — re-running the pipeline now…";
+    reproLabel = "Reproducing: re-running the pipeline now…";
   } else if (reproduce.status === "done" && reproduce.diff) {
     const summary = outputsSummary(reproduce.diff);
     reproTone = summary.tone;

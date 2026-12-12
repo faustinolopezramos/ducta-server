@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { getViewportForBounds, useReactFlow, useStoreApi } from "@xyflow/react";
-import { FIT_MAX_ZOOM, FIT_PADDING, topAnchoredViewport } from "./canvasFit";
+import { FIT_MAX_ZOOM, FIT_PADDING, acrossZoom, startSpan, topAnchoredViewport } from "./canvasFit";
 
 /** How long a programmatic viewport move takes, in ms. */
 const PAN_DURATION = 220;
@@ -11,8 +11,12 @@ export interface CanvasViewport {
    * a positive `offsetX` moves it left, a positive `offsetY` moves it up.
    */
   centerOnNode: (id: string, offsetX?: number, offsetY?: number) => void;
-  /** Frame the whole graph. */
-  fitCanvas: () => void;
+  /**
+   * Frame the graph. By default never below the canvas' readable minimum (it
+   * then shows the graph from the top); `whole` frames all of it regardless,
+   * for overviews whose cards still read when small (the project map).
+   */
+  fitCanvas: (opts?: { whole?: boolean }) => void;
   zoomIn: () => void;
   zoomOut: () => void;
   /** Back to 100%, around the middle of the view. */
@@ -29,7 +33,10 @@ export interface CanvasViewport {
  * cards by `[data-node-id]` when React Flow renders `data-id` — so centring a
  * node, fitting the graph and the HUD's zoom buttons were all silent no-ops.
  */
-export function useCanvasViewport(fitMinZoom?: number): CanvasViewport {
+export function useCanvasViewport(
+  fitMinZoom?: number,
+  orientation: "vertical" | "horizontal" = "vertical",
+): CanvasViewport {
   const flow = useReactFlow();
   const store = useStoreApi();
 
@@ -51,20 +58,22 @@ export function useCanvasViewport(fitMinZoom?: number): CanvasViewport {
     [flow]
   );
 
-  const fitCanvas = useCallback(() => {
+  const fitCanvas = useCallback((opts?: { whole?: boolean }) => {
     // The Fit button frames like the first view does: never below the canvas'
     // readable minimum (it used to ignore it and shrink the graph to fit whole).
-    if (fitMinZoom) {
+    if (fitMinZoom && !opts?.whole) {
       const { width, height } = store.getState();
       const bounds = flow.getNodesBounds(flow.getNodes());
       const whole = getViewportForBounds(bounds, width, height, 0.2, FIT_MAX_ZOOM, FIT_PADDING);
       if (whole.zoom < fitMinZoom) {
-        void flow.setViewport(topAnchoredViewport(bounds, width, fitMinZoom), { duration: PAN_DURATION });
+        const zoom = acrossZoom(bounds.width, width, fitMinZoom);
+        const start = startSpan(flow.getNodes(), bounds, width, zoom, orientation);
+        void flow.setViewport(topAnchoredViewport(bounds, width, zoom, undefined, start), { duration: PAN_DURATION });
         return;
       }
     }
     flow.fitView({ padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, duration: PAN_DURATION });
-  }, [flow, store, fitMinZoom]);
+  }, [flow, store, fitMinZoom, orientation]);
 
   const zoomIn = useCallback(() => flow.zoomIn({ duration: PAN_DURATION }), [flow]);
   const zoomOut = useCallback(() => flow.zoomOut({ duration: PAN_DURATION }), [flow]);

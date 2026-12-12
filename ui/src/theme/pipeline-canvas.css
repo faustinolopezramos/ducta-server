@@ -114,12 +114,15 @@
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  color: var(--on-accent);
+  background: var(--surface);
+  border: 1px solid currentColor;
   pointer-events: none;
 }
 
-.lens-tag-up { background: var(--lens-up); }
-.lens-tag-down { background: var(--lens-down); }
+/* Outlined, not filled: a solid pill on every neighbour outshouted the
+   selected node itself. The card's border already carries the colour. */
+.lens-tag-up { color: var(--lens-up); }
+.lens-tag-down { color: var(--lens-down); }
 
 /* ── Card contents ──────────────────────────────────────────────────────── */
 .node-card-head {
@@ -175,9 +178,26 @@
 .node-card-title {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   min-width: 0;
+}
+
+/* The name takes the room and reads from the left; the run state sits at the
+   end. With space-between and a swatch first, the name floated mid-card. */
+.node-card-title > .node-card-name {
+  flex: 1;
+}
+
+/* A node's layer as a stripe down its left edge: tied to the card, not a
+   loose dot that read like a status. */
+.node-card .node-card-swatch {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: -1px;
+  width: 3px;
+  height: auto;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 
 .node-card-name {
@@ -474,21 +494,45 @@
    this pipeline's; its note leads to the pipeline on the other side. */
 .ext-node {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  justify-content: center;
   width: 240px;
   box-sizing: border-box;
-  padding: 4px 8px 5px;
-  background: var(--surface);
+}
+.ext-node__tag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px 12px 6px;
+  background: var(--bg);
   border: 1px dashed var(--border-hover);
   border-radius: var(--tag-radius);
+  text-align: center;
 }
-.ext-node.selected {
+/* Input or output of this drawing: said in a word, above the dataset. */
+.ext-node__side {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+.ext-node.selected .ext-node__tag {
   border-style: solid;
   border-color: var(--primary);
+  background: var(--surface);
   box-shadow: 0 0 0 3px var(--accent-a20);
 }
 .ext-node.dag-dimmed { opacity: 0.3; }
+/* Compact drawing: one line, the side as a short word before the name. */
+.ext-node--compact .ext-node__tag {
+  flex-direction: row;
+  gap: 6px;
+  padding: 3px 10px;
+}
+.ext-node--compact .ext-node__side { flex: none; }
 .ext-node__name {
   display: flex;
   min-width: 0;
@@ -500,7 +544,7 @@
   font-size: var(--text-2xs);
   font-weight: var(--weight-medium);
   line-height: 1.35;
-  text-align: left;
+  max-width: 100%;
   cursor: pointer;
 }
 .ext-node__note {
@@ -510,7 +554,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-align: left;
+  max-width: 100%;
 }
 .ext-node__note--link {
   padding: 0;
@@ -523,6 +567,12 @@
 .ext-node__name:focus-visible,
 .ext-node__note--link:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
 .ext-node__handle { opacity: 0; width: 1px; height: 1px; min-width: 0; min-height: 0; border: 0; }
+
+/* The detail tier spells the format out under the name ("parquet"), so the
+   glyph would only repeat it: one marker, the layer swatch, is enough. */
+.ds-chip--detail .ds-chip-glyph {
+  display: none;
+}
 
 .ds-chip-glyph {
   flex: none;
@@ -664,6 +714,12 @@
   stroke-width: 2;
 }
 
+/* The hover trace (DagCanvas `traceOnHover`): the pointed card's own edges. */
+.dag-canvas-root .react-flow__edge.dag-edge-traced .react-flow__edge-path {
+  stroke: var(--edge-strong);
+  stroke-width: 1.75;
+}
+
 .dag-canvas-root .react-flow__edge.dag-edge-dimmed .react-flow__edge-path {
   opacity: var(--edge-dim-op);
 }
@@ -704,14 +760,21 @@
 }
 
 /* Plain text label, used by the project map for its shared-dataset summary. */
+/* Drawn only on the path in focus (the project map), so it can say the whole
+   name; past the column gap it is cut, with the name on hover. */
 .dag-edge-label {
+  display: block;
+  max-width: 156px;
   padding: 2px 6px;
+  border: 1px solid var(--border);
   border-radius: var(--tag-radius);
-  background: var(--bg);
+  background: var(--surface);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: var(--text-muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ── Nodes ──────────────────────────────────────────────────────────────────
@@ -867,9 +930,13 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: 300px;
-  padding: 14px 16px;
+  justify-content: center;
+  gap: 6px;
+  /* One size for every card (the dataset lists live in the focus panel), so
+     the layers of a large project line up as columns and rows. */
+  width: 248px;
+  min-height: 76px;
+  padding: 12px 16px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--node-radius);
@@ -879,6 +946,28 @@
     box-shadow var(--dur-fast) var(--ease-out),
     opacity var(--dur-fast) var(--ease-out);
 }
+
+/* Detailed (a small project): the card lists what it reads and publishes. */
+.pipeline-supernode--detailed {
+  justify-content: flex-start;
+  gap: 10px;
+  width: 280px;
+  padding: 14px 16px;
+}
+
+/* The medallion layer it lands its data in, as the node cards show theirs. */
+.pipeline-supernode[data-layer]::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: -1px;
+  width: 3px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.pipeline-supernode[data-layer="bronze"]::before { background: var(--layer-bronze); }
+.pipeline-supernode[data-layer="silver"]::before { background: var(--layer-silver); }
+.pipeline-supernode[data-layer="gold"]::before { background: var(--layer-gold); }
 
 .pipeline-supernode.lens-up {
   border-color: var(--lens-up);
@@ -947,6 +1036,33 @@
   color: var(--primary);
 }
 
+/* Zoomed out (Fit on a large project): the lists are unreadable at that
+   scale, so the card keeps its size (the layout does not move) and shows only
+   its name, drawn large enough to read. */
+[data-zoom-tier="shape"] > .pipeline-supernode .supernode-meta,
+[data-zoom-tier="shape"] > .pipeline-supernode .lens-tag {
+  visibility: hidden;
+}
+
+[data-zoom-tier="shape"] > .pipeline-supernode .supernode-head {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  padding: var(--space-2) var(--space-3);
+}
+
+[data-zoom-tier="shape"] > .pipeline-supernode .supernode-name {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+[data-zoom-tier="shape"] > .pipeline-supernode .supernode-go {
+  display: none;
+}
+
 .supernode-meta {
   display: flex;
   align-items: center;
@@ -961,6 +1077,11 @@
 
 .supernode-count {
   font-variant-numeric: tabular-nums;
+}
+
+.supernode-io {
+  margin-left: auto;
+  color: var(--text-dim);
 }
 
 .supernode-boundary {
@@ -1013,10 +1134,49 @@
   color: var(--text-dim);
 }
 
-@media (max-width: 900px) {
-  .pipeline-supernode {
-    width: 250px;
-  }
+/* The pipeline in focus, in full (DependenciesMap's FocusPanel). It follows
+   the pointer, so it never takes it: hovering it would end the focus. */
+.project-map-focus {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: var(--z-chrome);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 300px;
+  max-height: calc(100% - 120px);
+  overflow: hidden;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+}
+
+.project-map-focus--left {
+  right: auto;
+  left: var(--space-4);
+}
+
+.project-map-focus-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.project-map-focus-name {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.project-map-focus-empty {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
 }
 
 /* A name cut in the middle (MiddleTruncate): the head shrinks with an

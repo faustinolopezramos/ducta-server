@@ -292,11 +292,17 @@ class OllamaProvider(OpenAICompatibleProvider):
     one takes ``num_ctx``.
     """
 
+    def _native(self) -> str:
+        """The server's address, whether or not the base URL was written with ``/v1``."""
+        return (self.config.base_url or "").rstrip("/").removesuffix("/v1")
+
+    def list_models(self) -> List[str]:
+        data = self._request("GET", f"{self._native()}/v1/models")
+        return sorted(str(m.get("id")) for m in data.get("data") or [] if m.get("id"))
+
     def complete(self, system: str, messages: List[ChatMessage]) -> Completion:
         model = self.config.require_model()
-        native = (self.config.base_url or "").rstrip("/")
-        if native.endswith("/v1"):
-            native = native[: -len("/v1")]
+        native = self._native()
         body = {
             "model": model,
             "stream": False,

@@ -216,7 +216,7 @@ export function RunChecksModal({
             <div className="run-checks-modal__s6">
               {builderChecks.length === 0 && (
                 <p className="run-checks-modal__s7">
-                  Pick checks from the registered catalog — parameters are optional for most checks.
+                  Pick checks from the registered catalog. Most checks need no parameters.
                 </p>
               )}
               {builderChecks.map((c) => (

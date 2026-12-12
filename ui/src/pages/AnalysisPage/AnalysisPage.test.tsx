@@ -64,10 +64,13 @@ describe("AnalysisPage", () => {
 
   it("publishes a certified dataset as a data product", async () => {
     renderPage();
-    fireEvent.change(await screen.findByLabelText("Certified dataset"), { target: { value: "gold.orders" } });
+    const open = await screen.findByRole("button", { name: "Publish a data product" });
+    await waitFor(() => expect((open as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(open);
+    fireEvent.change(await screen.findByLabelText(/Certified dataset/), { target: { value: "gold.orders" } });
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Orders" } });
     fireEvent.change(screen.getByLabelText(/Approved metrics/), { target: { value: "Orders, Revenue" } });
-    fireEvent.click(screen.getByRole("button", { name: "Publish a data product" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/data-products"))).toBe(true));
     expect(calls.find((c) => c.url.endsWith("/data-products"))!.body).toMatchObject({ dataset: "gold.orders", metrics: ["Orders", "Revenue"] });
   });

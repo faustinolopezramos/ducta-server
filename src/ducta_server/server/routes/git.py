@@ -275,6 +275,20 @@ async def get_git_status(git_sync: GitSyncManagerDep) -> GitSyncStatus:
 
 
 @router.post(
+    "/init",
+    response_model=GitSyncStatus,
+    summary="Make the workspace a Git repository (git init)",
+    dependencies=[Depends(require_permission("git.write"))],
+)
+async def init_repository(git_sync: GitSyncManagerDep) -> GitSyncStatus:
+    from ducta_server.server.core.git_sync import GitSyncError
+
+    with http_error_on(409, GitSyncError):
+        await run_in_threadpool(git_sync.init)
+    return _build_git_status(git_sync.status())
+
+
+@router.post(
     "/stage",
     response_model=GitStageResponse,
     dependencies=[Depends(require_permission("git.write"))],

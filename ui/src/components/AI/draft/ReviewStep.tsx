@@ -82,7 +82,7 @@ export function ReviewStep({
 
   return (
     <div className="ai-step">
-      {built && <ArchitectStepLine step={3} detail="Build — Ducta wrote the YAML; the model wrote the code" />}
+      {built && <ArchitectStepLine step={3} detail="Build: Ducta wrote the YAML; the model wrote the code" />}
       <p className="ai-request">
         <button type="button" className="ai-link" onClick={onBack} aria-label="All drafts">
           <IconArrowLeft size={13} aria-hidden="true" />
@@ -175,7 +175,7 @@ export function ReviewStep({
           {applied ? (
             <>
               <p className="ai-dim ai-diff__applied">
-                Applied {formatRelative(draft.applied_at)} — this is what was written.
+                Applied {formatRelative(draft.applied_at)}. This is what was written.
               </p>
               <pre className="ai-diff__pre">
                 {(draft.file_contents.find((f) => f.path === current)?.content ?? "").split("\n").map((l, i) => (
@@ -229,7 +229,7 @@ export function ReviewStep({
         </p>
       )}
       {draft.kind === "fix" && draft.ok && (
-        <p className="ai-dim ai-fine">Checked without running it — run the pipeline in dev to confirm.</p>
+        <p className="ai-dim ai-fine">Checked without running it. Run the pipeline in dev to confirm.</p>
       )}
       {stale && (
         <p className="dash-form-error" role="alert">

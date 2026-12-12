@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { IconAlertTriangle, IconPackage, IconPlus, IconX } from "@tabler/icons-react";
+import { IconAlertTriangle, IconPackage, IconPlus, IconTrash } from "@tabler/icons-react";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { StatusBadge } from "../ui/StatusBadge";
@@ -47,7 +47,7 @@ export function ProjectsBoard({ projects, loading, error, onRetry, activity, onD
     return (
       <EmptyState
         icon={IconAlertTriangle}
-        title="Couldn't load the projects"
+        title="Could not load the projects"
         description={apiErrorMessage(error, "Check that the Ducta server is running and try again.")}
         action={onRetry && <Button variant="ghost" onClick={onRetry}>Try again</Button>}
       />
@@ -61,7 +61,7 @@ export function ProjectsBoard({ projects, loading, error, onRetry, activity, onD
       <EmptyState
         icon={IconPackage}
         title="No projects yet"
-        description="Create a project to start building pipelines — empty, or from a template with a medallion layout ready to run."
+        description="Create a project to start building pipelines. Start empty, or from a template with a medallion layout ready to run."
         action={
           onCreate && (
             <Button variant="primary" onClick={onCreate} leftIcon={<IconPlus size={16} stroke={1.75} />}>
@@ -76,7 +76,7 @@ export function ProjectsBoard({ projects, loading, error, onRetry, activity, onD
   return (
     <section className="dash-projects" aria-labelledby="dash-projects-title">
       <h2 id="dash-projects-title" className="dash-section-title">
-        Projects
+        All projects
       </h2>
       <ul className="dash-project-grid">
         {rows.map((project) => {
@@ -99,7 +99,7 @@ export function ProjectsBoard({ projects, loading, error, onRetry, activity, onD
                 <div className="dash-project-card-foot">
                   {project.configError ? (
                     <span className="dash-project-card-invalid" title={project.configError}>
-                      Configuration errors — open to fix
+                      Configuration errors: open to fix
                     </span>
                   ) : lastRun ? (
                     <>
@@ -118,7 +118,7 @@ export function ProjectsBoard({ projects, loading, error, onRetry, activity, onD
                   aria-label={`Delete ${project.name}`}
                   onClick={() => onDelete(project.id)}
                 >
-                  <IconX size={14} stroke={1.8} />
+                  <IconTrash size={14} stroke={1.8} />
                 </button>
               )}
             </li>

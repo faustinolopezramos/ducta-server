@@ -68,6 +68,9 @@ def test_the_project_of_a_request_is_read_from_its_path_query_or_file_path():
     assert project_of_request(Req(query={"project": "finance"})) == "finance"
     assert project_of_request(Req(query={"path": "projects/sales/pipelines/etl.yaml"})) == "sales"
     assert project_of_request(Req(query={"path": "README.md"})) is None
+    # Read as the file API resolves it: authorized where the file really is.
+    assert project_of_request(Req(query={"path": "projects/A/../B/data.txt"})) == "B"
+    assert project_of_request(Req(query={"path": "projects/A/.."})) is None
 
 
 def test_a_member_sees_and_works_on_their_project_only(app, workspace):

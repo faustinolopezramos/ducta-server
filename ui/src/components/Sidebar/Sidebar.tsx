@@ -22,7 +22,7 @@ import { DuctaMark } from "./DuctaMark";
 import { useUIStore } from "../../store/uiStore";
 import { projectIdFromPath, rememberedProject, routes } from "../../utils/routes";
 import { useServerProjectPipelines, useServerProjects } from "../../api/queries";
-import { usePermission } from "../../hooks/usePermission";
+import { usePermissions } from "../../hooks/usePermission";
 
 export interface RailItem {
   label: string;
@@ -174,8 +174,11 @@ export function Sidebar() {
   const onModels = Boolean(projectId) && location.pathname.startsWith(routes.section(projectId ?? "", "models"));
   const workMode = useUIStore((s) => s.workMode);
   const setWorkMode = useUIStore((s) => s.setWorkMode);
-  const canEngineer = usePermission("pipeline.write");
-  const mode = canEngineer ? workMode : "builder";
+  const { can, isLoading: permsLoading } = usePermissions();
+  const canEngineer = can("pipeline.write");
+  // While the user's permissions load, keep the chosen mode: falling back to
+  // builder for that moment made Code and Git blink out of the menu.
+  const mode = canEngineer || permsLoading ? workMode : "builder";
   const items = railItems(projectId, { hasModels: onModels || specs.some((p) => p?.type === "ml"), mode });
 
   const render = (item: RailItem) => {
@@ -189,7 +192,7 @@ export function Sidebar() {
     );
     if (item.disabled) {
       return (
-        <span key={item.label} className="rail-item is-disabled" aria-disabled="true" title={`${item.label} — open a project first`}>
+        <span key={item.label} className="rail-item is-disabled" aria-disabled="true" title={`${item.label}: open a project first`}>
           {body}
         </span>
       );
@@ -231,11 +234,14 @@ export function Sidebar() {
             type="button"
             className="rail-item rail-mode"
             onClick={() => setWorkMode(mode === "builder" ? "engineering" : "builder")}
-            aria-pressed={mode === "engineering"}
-            title={mode === "builder" ? "Switch to Engineering mode (code, Git, YAML)" : "Switch to Builder mode (guided, no code)"}
+            role="switch"
+            aria-checked={mode === "engineering"}
+            aria-label="Engineering mode"
+            title={mode === "builder" ? "Turn on to see code, Git and YAML" : "Turn off for the guided view, with no code"}
           >
             <IconTool size={18} stroke={1.6} aria-hidden="true" />
-            <span className="rail-item__label">{mode === "builder" ? "Builder mode" : "Engineering mode"}</span>
+            <span className="rail-item__label">Engineering</span>
+            <span className={`rail-mode__switch${mode === "engineering" ? " is-on" : ""}`} aria-hidden="true" />
           </button>
         )}
         <button

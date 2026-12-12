@@ -92,7 +92,7 @@ export function NodeCodePane({ projectId, nodeId, onClose, onSelectNode, onShowI
       <EmptyState
         icon={IconCode}
         title="No project code"
-        description="This node runs no function of the project — an ingestion or a built-in step is configured, not coded."
+        description="This node runs no function of the project. It is an ingestion or a built-in step, configured rather than coded."
       />
     );
   } else if (!entry.exists || !file) {
@@ -131,7 +131,7 @@ export function NodeCodePane({ projectId, nodeId, onClose, onSelectNode, onShowI
       <div className="code-pane__body">{body}</div>
       {entry && entry.line == null && entry.exists && (
         <p className="code-pane__warn" role="status">
-          {entry.function}() is not defined in {entry.file} — the node cannot run until it is.
+          {entry.function}() is not defined in {entry.file}, so the node cannot run until it is.
         </p>
       )}
     </section>

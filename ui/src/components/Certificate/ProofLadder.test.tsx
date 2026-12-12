@@ -15,12 +15,12 @@ describe("ProofLadder", () => {
 
   it("reads as verified when signed and valid", () => {
     render(<ProofLadder verify={verify({ signature: "valid", reason: "hash matches and signature valid" })} reproduce={{ status: "idle" }} />);
-    expect(screen.getByText("Verified — signed and untampered")).toBeInTheDocument();
+    expect(screen.getByText("Verified: signed and untampered")).toBeInTheDocument();
   });
 
   it("treats unsigned as integrity-only: not a failure, not a claim of untampered", () => {
     render(<ProofLadder verify={verify({ signature: "unsigned" })} reproduce={{ status: "idle" }} />);
-    expect(screen.getByText("Integrity OK — unsigned, not proof against deliberate edits")).toBeInTheDocument();
+    expect(screen.getByText("Integrity OK, but unsigned: deliberate edits would go undetected")).toBeInTheDocument();
     expect(screen.getByText("This certificate was never signed.")).toBeInTheDocument();
   });
 
@@ -32,7 +32,7 @@ describe("ProofLadder", () => {
       />,
     );
     expect(
-      screen.getByText("Incomplete — this certificate's policy requires a checked signature"),
+      screen.getByText("Incomplete: this certificate's policy requires a checked signature"),
     ).toBeInTheDocument();
   });
 
@@ -63,7 +63,7 @@ describe("ProofLadder", () => {
         reproduce={{ status: "idle" }}
       />
     );
-    expect(screen.getByText("Tampered — signature was removed")).toBeInTheDocument();
+    expect(screen.getByText("Tampered: signature was removed")).toBeInTheDocument();
   });
 
   it("reports a hash mismatch as tampering, distinct from a signature failure", () => {
@@ -73,17 +73,17 @@ describe("ProofLadder", () => {
         reproduce={{ status: "idle" }}
       />
     );
-    expect(screen.getByText("Hash mismatch — certificate was modified")).toBeInTheDocument();
+    expect(screen.getByText("Hash mismatch: the certificate was modified")).toBeInTheDocument();
   });
 
   it("shows reproducibility as unavailable in standalone mode", () => {
     render(<ProofLadder verify={verify({})} reproduce={{ status: "unavailable" }} />);
-    expect(screen.getByText("Not available — no local execution to re-run.")).toBeInTheDocument();
+    expect(screen.getByText("Not available: there is no local run to repeat.")).toBeInTheDocument();
   });
 
   it("compact mode omits the hero and inline actions", () => {
     render(<ProofLadder compact verify={verify({ signature: "valid" })} reproduce={{ status: "idle" }} onVerify={() => {}} />);
-    expect(screen.queryByText("Verified — signed and untampered")).not.toBeInTheDocument();
+    expect(screen.queryByText("Verified: signed and untampered")).not.toBeInTheDocument();
     expect(screen.queryByText("Check again")).not.toBeInTheDocument();
   });
 });

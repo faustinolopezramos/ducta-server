@@ -243,7 +243,7 @@ export function PipelineReview({
               {modelReady ? (
                 <>
                   <b>Review with AI</b> also reads every node's code with {settings?.model}
-                  {settings?.is_local ? " — local" : ` — sent to ${settings?.endpoint ?? "the provider"}`}.
+                  {settings?.is_local ? " (local)" : `, sent to ${settings?.endpoint ?? "the provider"}`}.
                 </>
               ) : (
                 <>an AI review needs a model (Settings → AI).</>
@@ -270,7 +270,7 @@ export function PipelineReview({
                         <b>{f.title}</b>
                         {f.file && (
                           <>
-                            {" — "}
+                            {" · "}
                             <Link className="ai-link mono" to={routes.code(projectId, f.file, f.line ?? undefined)}>
                               {f.file.split("/").pop()}
                               {f.line ? `:${f.line}` : ""}

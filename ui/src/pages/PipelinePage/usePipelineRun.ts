@@ -213,7 +213,7 @@ export function usePipelineRun({
       { projectId, pipelineName: pipelineId, env: activeEnv, pauseAfter: [node] },
       {
         onSuccess: (data: any) => {
-          showToast(`Running ${pipelineId} in ${activeEnv} — it will pause after ${node}`, "success");
+          showToast(`Running ${pipelineId} in ${activeEnv}. It will pause after ${node}.`, "success");
           setNodeExecId(data?.id ?? null);
           setBreakpoint({ node, execId: data?.id ?? null });
           useLogsStore.getState().setLogsOpen(true);

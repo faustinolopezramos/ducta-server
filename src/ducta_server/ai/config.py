@@ -70,6 +70,10 @@ PRESETS: Dict[str, Preset] = {
 
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
+#: The steps of a build that may have a model of their own (``[steps.<name>]``), as the
+#: agents' journey names them: writing the result wanted, the design, its steps, a diagnosis.
+STEPS = ("interpret", "design", "configure", "diagnose")
+
 #: Upper bounds, far above any real use: a typo (a request that never times out, a window
 #: of a trillion tokens sent as ``num_ctx``, a hundred paid attempts) is an error, not a setting.
 MAX_ATTEMPTS = 20
@@ -113,6 +117,9 @@ class AIConfig:
     #: ``None``: the server's own default (Anthropic: 64000) — a reasoning model
     #: behind an OpenAI-compatible server often stops at 4096, cut off mid-answer.
     max_output_tokens: Optional[int] = None
+    #: ``{step: {provider, model, base_url, api_key_env, effort}}``: what a step of
+    #: :data:`STEPS` uses instead; what it leaves out is as above.
+    steps: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     extra: Dict[str, Any] = field(default_factory=dict, repr=False)
 
     @property
@@ -184,8 +191,7 @@ class AIConfig:
             MIN_OUTPUT_TOKENS <= self.max_output_tokens <= MAX_OUTPUT_TOKENS
         ):
             raise AIConfigError(
-                f"max_output_tokens must be between {MIN_OUTPUT_TOKENS} and "
-                f"{MAX_OUTPUT_TOKENS:,}"
+                f"max_output_tokens must be between {MIN_OUTPUT_TOKENS} and {MAX_OUTPUT_TOKENS:,}"
             )
         return self
 
@@ -211,7 +217,52 @@ class AIConfig:
         ):
             if key in data and data[key] == default:
                 del data[key]
+        if not data.get("steps"):
+            data.pop("steps", None)
         return {**self.extra, **data}
+
+
+def _steps(value: Any) -> Dict[str, Dict[str, Any]]:
+    """The models of the steps, checked by name; an empty one is the server's model."""
+    if value is None:
+        return {}
+    if not isinstance(value, Mapping) or not all(
+        v is None or isinstance(v, Mapping) for v in value.values()
+    ):
+        raise AIConfigError("`steps` is a table per step: [steps.configure] model = ...")
+    strange = sorted(set(value) - set(STEPS))
+    if strange:
+        raise AIConfigError(f"Unknown step(s) {', '.join(strange)} (one of: {', '.join(STEPS)})")
+    out: Dict[str, Dict[str, Any]] = {}
+    for step, own in value.items():
+        extra = sorted(set(own or {}) - {"provider", *_PER_PROVIDER})
+        if extra:
+            raise AIConfigError(f"steps.{step}: unknown setting(s) {', '.join(extra)}")
+        kept = {k: str(v) for k, v in (own or {}).items() if v not in (None, "")}
+        if kept:
+            out[step] = kept
+    return out
+
+
+def _for_step(data: Dict[str, Any], step: str) -> Dict[str, Any]:
+    """*data* with what *step* has of its own over it."""
+    own = _steps(data.get("steps")).get(step)
+    data = {k: v for k, v in data.items() if k != "steps"}
+    if not own:
+        return data
+    if own.get("provider", data.get("provider")) != data.get("provider"):
+        # Another provider: the server's model, URL, key variable and effort are not its own.
+        data = {k: v for k, v in data.items() if k not in _PER_PROVIDER}
+    return {**data, **own}
+
+
+def _without_old_steps(data: Dict[str, Any]) -> Dict[str, Any]:
+    """*data* once its provider changed: a step that named only a model named the old one's."""
+    steps = {s: own for s, own in _steps(data.get("steps")).items() if own.get("provider")}
+    return {
+        **{k: v for k, v in data.items() if k != "steps"},
+        **({"steps": steps} if steps else {}),
+    }
 
 
 def _from_mapping(data: Dict[str, Any]) -> AIConfig:
@@ -235,6 +286,7 @@ def _from_mapping(data: Dict[str, Any]) -> AIConfig:
                 if data.get("max_output_tokens") is not None
                 else None
             ),
+            steps=_steps(data.get("steps")),
             extra={k: v for k, v in data.items() if k not in known},
         )
     except (TypeError, ValueError) as e:
@@ -254,9 +306,13 @@ def _read_file(path: Path) -> Dict[str, Any]:
 
 
 def load_config(
-    path: Optional[Path] = None, *, env: Optional[Mapping[str, str]] = None
+    path: Optional[Path] = None,
+    *,
+    env: Optional[Mapping[str, str]] = None,
+    step: Optional[str] = None,
 ) -> AIConfig:
-    """The configured provider, with ``DUCTA_AI_*`` overrides applied."""
+    """The configured provider, with ``DUCTA_AI_*`` overrides applied; with *step* (one of
+    :data:`STEPS`), what that step uses instead."""
     env = os.environ if env is None else env
     path = path or config_path()
     data = _read_file(path)
@@ -265,7 +321,7 @@ def load_config(
             # Another provider: the file's model, URL, key variable and effort
             # belong to the old one; timeouts and limits still apply.
             data = {k: v for k, v in data.items() if k not in _PER_PROVIDER}
-            data["provider"] = env["DUCTA_AI_PROVIDER"]
+            data = {**_without_old_steps(data), "provider": env["DUCTA_AI_PROVIDER"]}
     if env.get("DUCTA_AI_MODEL"):
         data["model"] = env["DUCTA_AI_MODEL"]
     if env.get("DUCTA_AI_BASE_URL"):
@@ -276,7 +332,7 @@ def load_config(
             "`ducta-server setup --provider ollama`; with an API key: "
             "`ducta-server setup --provider anthropic` (or openai)."
         )
-    return _from_mapping(data)
+    return _from_mapping(_for_step(data, step) if step else data)
 
 
 def save_config(config: AIConfig, path: Optional[Path] = None) -> Path:
@@ -296,6 +352,7 @@ _FIELDS = (
     "max_attempts",
     "context_tokens",
     "max_output_tokens",
+    "steps",
 )
 
 
@@ -308,14 +365,22 @@ def update_config(
         raise AIConfigError(f"Unknown AI setting(s): {', '.join(sorted(unknown))}")
     data = _read_file(path or config_path())
     if data.get("provider") != provider:
-        data = {k: v for k, v in data.items() if k not in _PER_PROVIDER}
+        data = _without_old_steps({k: v for k, v in data.items() if k not in _PER_PROVIDER})
     data["provider"] = provider
     for key, value in changes.items():
         if value is None or value == "":
             data.pop(key, None)
         else:
             data[key] = value
-    return _from_mapping(data)
+    config = _from_mapping(data)
+    for step in config.steps:
+        step_config(config, step)  # raises when a step could not be used
+    return config
+
+
+def step_config(config: AIConfig, step: str) -> AIConfig:
+    """What *step* uses, given the server's *config*."""
+    return _from_mapping(_for_step(asdict(config), step))
 
 
 def build_config(

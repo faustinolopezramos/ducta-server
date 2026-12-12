@@ -75,6 +75,22 @@ export interface StagePreview {
   steps: { sentence: string; columns?: string[]; rows?: Record<string, unknown>[]; total?: number; error?: string }[];
 }
 
+/** The result wanted, computed on the project's rows before it is approved. */
+export interface GoalTry {
+  ok: boolean;
+  /** Why it could not be computed. */
+  reason?: string;
+  columns?: string[];
+  rows?: Record<string, unknown>[];
+  total?: number;
+  sources?: { dataset: string; rows: number; total: number }[];
+  /** A source was larger than what is read: the figures are partial. */
+  sampled?: boolean;
+  steps?: string[];
+  assumptions?: string[];
+  concerns?: string[];
+}
+
 const base = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/goals`;
 const keys = {
   list: (p: string) => ["goals", p] as const,
@@ -126,6 +142,12 @@ export const useDecideGate = (projectId: string) => {
     onSettled: (_d, _e, vars) => qc.invalidateQueries({ queryKey: keys.one(projectId, vars.goalId) }),
   });
 };
+
+export const useTryGoal = (projectId: string) =>
+  useMutation({
+    mutationFn: async (goalId: string) =>
+      (await executionClient.post<GoalTry>(`${base(projectId)}/${encodeURIComponent(goalId)}/try`, {})).data,
+  });
 
 export const useStopGoal = (projectId: string) => {
   const qc = useQueryClient();

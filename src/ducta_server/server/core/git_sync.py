@@ -79,6 +79,17 @@ class GitSyncManager:
         with self._lock:
             return self._repo is not None
 
+    def init(self) -> None:
+        """Make the workspace a Git repository (``git init``); refuses when it already is one."""
+        if not GIT_AVAILABLE:
+            raise GitSyncError("Git is not installed on the server")
+        with self._lock:
+            if self._repo is not None:
+                raise GitSyncError("The workspace is already a Git repository")
+            Repo.init(str(self.workspace_root))
+            self._repo = Repo(str(self.workspace_root))
+        logger.info("GitSyncManager: initialized a repository at {root}", root=self.workspace_root)
+
     def _require_repo(self) -> Repo:
         if not GIT_AVAILABLE:
             raise GitSyncError("Git not available")
@@ -180,7 +191,14 @@ class GitSyncManager:
         repo = self._require_repo()
         with self._lock:
             try:
-                staged = [item.a_path for item in repo.index.diff("HEAD")]
+                # A repository with no commit yet has no HEAD to diff against:
+                # everything in the index is staged, and there is no head yet.
+                born = repo.head.is_valid()
+                staged = (
+                    [item.a_path for item in repo.index.diff("HEAD")]
+                    if born
+                    else [str(path) for path, _stage in repo.index.entries]
+                )
                 unstaged = [item.a_path for item in repo.index.diff(None)]
                 # Every untracked file: a new pipeline or source file is a change
                 # to commit as much as an edited one (format 2 has no config/).
@@ -196,7 +214,7 @@ class GitSyncManager:
                     "unstaged": unstaged,
                     "untracked": untracked,
                     "branch": branch,
-                    "head": repo.head.commit.hexsha[:7],
+                    "head": repo.head.commit.hexsha[:7] if born else "",
                     "available": True,
                 }
             except Exception as e:  # noqa: BLE001 — logged: bookkeeping is best-effort

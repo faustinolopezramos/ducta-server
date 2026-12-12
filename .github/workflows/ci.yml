@@ -70,7 +70,7 @@ jobs:
           python -m pip install --upgrade pip build
           python -m build --wheel --outdir ../ducta-dist ../ducta
           pip install "$(ls ../ducta-dist/ducta-*.whl)[spark,mlops,delta]"
-          pip install -e . pytest pytest-cov "mypy>=1.8,<2" "ruff>=0.4,<0.5" types-PyYAML types-toml
+          pip install -e . pytest pytest-cov "mypy>=1.8,<2" "ruff>=0.16,<0.17" types-PyYAML types-toml
           python -c "from ducta_server.ducta_check import check_ducta; print('Ducta', check_ducta())"
       - name: Ruff lint
         working-directory: ducta_server

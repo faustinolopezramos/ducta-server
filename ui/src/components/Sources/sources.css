@@ -34,7 +34,7 @@
 .src-stat .is-warn { color: var(--warning-strong); }
 .src-list { padding: 0; overflow-x: auto; margin-top: 12px; }
 .src-list table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: var(--text-base); }
-.src-list th { text-align: left; padding: 12px 20px; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); border-bottom: 1px solid var(--border); }
+.src-list th { text-align: left; padding: 12px 20px; font-size: var(--text-xs); letter-spacing: normal; color: var(--text-dim); border-bottom: 1px solid var(--border); }
 .src-list td { padding: 14px 20px; border-bottom: 1px solid var(--border); color: var(--text-muted); vertical-align: middle; }
 .src-list tr:last-child td { border-bottom: 0; }
 .src-list .is-num, .src-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }

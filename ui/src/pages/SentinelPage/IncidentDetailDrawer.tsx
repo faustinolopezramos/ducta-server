@@ -173,7 +173,7 @@ function Incident({
           </PermittedButton>
           {isProtected && (
             <span className="ai-dim rel-fine">
-              Re-run from the run page in {incident.env} — your permission applies there.
+              Re-run from the run page in {incident.env}, where your permissions apply.
             </span>
           )}
         </footer>
@@ -271,7 +271,7 @@ function ProposedFix({
             The model explains the failure and drafts a fix; nothing is applied.
             {model
               ? model.is_local
-                ? ` ${model.model}, local — nothing leaves this machine.`
+                ? ` ${model.model}, local: nothing leaves this machine.`
                 : ` ${model.model} receives the pipeline's code and the run's error.`
               : " No AI model is set up on this server."}
           </span>

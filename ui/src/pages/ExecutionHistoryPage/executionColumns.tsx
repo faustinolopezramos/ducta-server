@@ -170,7 +170,7 @@ export function executionColumns(
           {/* Success is the common case: a dot and a word. Anything else keeps its badge. */}
           <StatusBadge status={ex.status} size="sm" variant={ex.status === "success" ? "dot" : "subtle"} />
           {isStuckQueued(ex) && (
-            <span className="exec-stuck" title="Queued for more than 10 minutes — its worker may be gone. Cancel it and run again.">
+            <span className="exec-stuck" title="Queued for more than 10 minutes: its worker may be gone. Cancel it and run again.">
               stuck
             </span>
           )}
@@ -285,7 +285,7 @@ export function ExecutionRowDetail({
     >
       {stats && (
         <div className="execution-columns__s2">
-          Sweep {execution.sweep_id} — {stats.total} runs:{" "}
+          Sweep {execution.sweep_id} · {stats.total} runs:{" "}
           <span className="execution-columns__s3">{stats.success} success</span>,{" "}
           <span className="execution-columns__s4">{stats.failed} failed</span>
           {stats.running > 0 && (

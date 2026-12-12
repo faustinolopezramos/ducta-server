@@ -176,6 +176,7 @@ export default function QualityPage({ header }: { header?: SectionHeader } = {})
     <PageContainer>
       <PageHeader
         title={header?.title ?? "Quality"}
+        description="How each dataset scores on its checks, run by run."
         tabs={header?.tabs}
         actions={
           <>
@@ -187,14 +188,17 @@ export default function QualityPage({ header }: { header?: SectionHeader } = {})
             >
               Validate node config
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setShowRunModal(true)}
-              leftIcon={<IconPlayerPlay size={15} />}
-            >
-              Run checks
-            </Button>
+            {/* The empty state below offers the same action; one button is enough. */}
+            {(summary.isLoading || datasets.length > 0) && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setShowRunModal(true)}
+                leftIcon={<IconPlayerPlay size={15} />}
+              >
+                Run checks
+              </Button>
+            )}
           </>
         }
       />
@@ -272,7 +276,7 @@ export default function QualityPage({ header }: { header?: SectionHeader } = {})
           rows={datasets}
           rowKey={(r) => `${r.pipeline_name}/${r.dataset}`}
           loading={summary.isLoading}
-          error={summary.isError ? "Couldn't load quality reports. Check that the API is reachable." : undefined}
+          error={summary.isError ? "Could not load quality reports. Check that the API is reachable." : undefined}
           onRowClick={selectDataset}
           isRowSelected={(r) => r.pipeline_name === pipelineName && r.dataset === selectedDataset}
           empty={
@@ -281,11 +285,11 @@ export default function QualityPage({ header }: { header?: SectionHeader } = {})
               title={env ? "No quality reports in this environment" : "No quality reports yet"}
               description={
                 env
-                  ? "Switch the environment in the header, or run a pipeline with sanity_checks / data_quality enabled on its nodes."
-                  : "Run checks on a data file, or execute a pipeline with sanity_checks / data_quality enabled on its nodes."
+                  ? "Switch the environment in the header, or run a pipeline whose nodes have checks turned on."
+                  : "Run checks on a data file, or run a pipeline whose nodes have checks turned on."
               }
               action={
-                <Button variant="ghost" size="sm" onClick={() => setShowRunModal(true)}>
+                <Button variant="primary" size="sm" onClick={() => setShowRunModal(true)}>
                   <IconPlayerPlay size={14} /> Run your first checks
                 </Button>
               }

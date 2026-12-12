@@ -215,7 +215,7 @@ export function CodePage() {
             ))}
             {gitAvailable === false && (
               <span className="code-page__modes-note" title="Run git init in the workspace folder to compare with earlier versions">
-                No Git repository — comparisons need one
+                No Git repository (comparisons need one)
               </span>
             )}
           </div>
@@ -235,7 +235,7 @@ export function CodePage() {
             <EmptyState
               icon={IconCode}
               title="Open a file"
-              description="Pick a file on the left. Functions that a node runs show that node above them — click it to see the node on its pipeline."
+              description="Pick a file on the left. Functions that a node runs show that node above them. Click it to see the node on its pipeline."
             />
           ) : isLoading ? (
             <Skeleton variant="block" height="100%" />

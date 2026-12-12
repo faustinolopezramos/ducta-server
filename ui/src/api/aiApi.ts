@@ -28,6 +28,20 @@ export interface AIKeyInfo {
   masked: string;
 }
 
+/** The model one step of a build uses instead of the server's. */
+export interface AIStepModel {
+  provider: string | null;
+  model: string | null;
+  base_url: string | null;
+  api_key_env: string | null;
+  effort: string | null;
+  label?: string | null;
+  endpoint?: string | null;
+  is_local?: boolean;
+  key?: AIKeyInfo | null;
+  error?: string | null;
+}
+
 export interface AISettings {
   configured: boolean;
   provider: string | null;
@@ -39,6 +53,7 @@ export interface AISettings {
   effort: string | null;
   max_attempts: number | null;
   timeout_seconds: number | null;
+  steps?: Record<string, AIStepModel>;
   is_local: boolean;
   key: AIKeyInfo;
   keychain_available: boolean;
@@ -53,6 +68,8 @@ export interface AISettingsUpdate {
   api_key_env?: string | null;
   effort?: string | null;
   max_attempts?: number | null;
+  /** Every step with a model of its own; a step left out uses the server's. */
+  steps?: Record<string, Partial<AIStepModel>>;
 }
 
 export interface AIAttempt {

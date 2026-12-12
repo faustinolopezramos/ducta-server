@@ -13,6 +13,7 @@
   height: 100%;
   overflow: hidden;
   background: var(--bg);
+  container: page / inline-size;
 }
 
 /* ── Top bar: where you are, and what running it will do ───────────────── */
@@ -26,6 +27,9 @@
   padding: 0 var(--space-4);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+  /* The bar holds the lenses, the canvas tools and the actions: its own width,
+     not the window's, decides when they drop their words (rules at the end). */
+  container: topbar / inline-size;
 }
 
 /* Lenses and the pipeline's type lead the bar; the name is in the header trail. */
@@ -132,6 +136,28 @@
   border-radius: var(--radius);
 }
 
+/* In the top bar: the same controls, without the floating card around them. */
+.canvas-controls--inline {
+  position: static;
+  z-index: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.pipeline-topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-left: auto;
+}
+
+.pipeline-topbar-tools + .pipeline-topbar-actions {
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border);
+}
+
 .canvas-controls--top-left {
   top: 12px;
   left: 12px;
@@ -229,14 +255,12 @@
 
 /* ── YAML editor (Config view) ──────────────────────────────────────────── */
 
-/* The view switch floats over the top-left corner in every view; this band
-   keeps it clear of the editor's header. */
+/* The canvas tools live in the top bar, so nothing floats over the editor. */
 .pipeline-yaml-editor {
   flex: 1;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-top: 52px;
   background: var(--bg);
 }
 
@@ -584,7 +608,7 @@
   justify-content: center;
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
-  color: var(--rail-ink-strong);
+  color: var(--scrim-ink);
 }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
@@ -603,7 +627,8 @@
     display: none;
   }
 
-  .canvas-controls--top-right > .canvas-text-btn {
+  .canvas-controls--top-right > .canvas-text-btn,
+  .canvas-controls--edit > .canvas-text-btn {
     width: 28px;
     padding: 0;
   }
@@ -613,20 +638,9 @@
   }
 }
 
-@media (max-width: 1200px) {
-  /* "Projects" is one rail click away; the trail keeps the project and pipeline. */
-  .pipeline-topbar-lead .canvas-segment span { display: none; }
-}
-
 /* The AI menu's trigger: a Menu button styled as a ghost Button, which gets
    its spacing from Button's own markup — given here instead. */
 .pipeline-ai-trigger { gap: var(--space-1); }
-
-@media (max-width: 1024px) {
-  /* The secondary actions go icon-only (each keeps its name as a tooltip and
-     aria-label) so Run, the page's main action, is never pushed off screen. */
-  .pipeline-action-label { display: none; }
-}
 
 @media (max-width: 640px) {
   .pipeline-topbar {
@@ -658,4 +672,48 @@
   .canvas-view__colon { display: none; }
   .canvas-controls--top-right > .canvas-text-btn { width: 28px; padding: 0; }
   .canvas-search__field input { width: 90px; }
+}
+
+/* The top bar sheds words before anything overlaps, least useful first: the
+   lens names, then Add node's, then the secondary actions'. Every control keeps
+   its icon, with its name as tooltip and aria-label; Run keeps its word. */
+@container topbar (max-width: 1200px) {
+  .canvas-controls--edit > .canvas-text-btn > span { display: none; }
+  .canvas-controls--edit > .canvas-text-btn { width: 28px; padding: 0; }
+  .pipeline-topbar .canvas-search__field input { width: 140px; }
+}
+
+@container topbar (max-width: 1120px) {
+  .pipeline-topbar-lead .canvas-segment span { display: none; }
+}
+
+@container topbar (max-width: 980px) {
+  .pipeline-action-label,
+  .pipeline-type-tag,
+  .pipeline-topbar .canvas-view__summary,
+  .pipeline-topbar .canvas-view__colon { display: none; }
+  .pipeline-topbar .canvas-search__field input { width: 80px; }
+}
+
+/* Too narrow for one row: lenses and Run stay on top, the canvas tools take a
+   second row of their own instead of squeezing under the actions. The query
+   reads the page, not the bar, because the bar's own height changes here. */
+@container page (max-width: 760px) {
+  .pipeline-topbar {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+  .pipeline-topbar-tools {
+    order: 3;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .pipeline-topbar-tools + .pipeline-topbar-actions {
+    margin-left: auto;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .pipeline-topbar .canvas-search__field input { width: 140px; }
 }

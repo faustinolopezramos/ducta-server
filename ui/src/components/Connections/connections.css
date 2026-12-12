@@ -2,13 +2,21 @@
 .cn-layout { display: grid; grid-template-columns: 1fr minmax(260px, 360px); gap: var(--space-5, 20px); align-items: start; }
 @media (max-width: 900px) { .cn-layout { grid-template-columns: 1fr; } }
 .cn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3, 12px); }
-.cn-card { border: 1px solid var(--border-subtle, var(--color-border)); border-radius: var(--radius-md); padding: var(--space-4, 16px); display: grid; gap: var(--space-2, 8px); }
+.cn-card { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-4, 16px); display: grid; gap: var(--space-2, 8px); }
 .cn-row { display: flex; gap: var(--space-2, 8px); align-items: baseline; flex-wrap: wrap; }
 .cn-inline { display: flex; gap: var(--space-2, 8px); flex-wrap: wrap; align-items: center; border: 0; padding: 0; margin: 0; }
 .cn-label { display: grid; gap: var(--space-1, 4px); }
-.cn-h3 { margin: 0; font-size: var(--text-md, 15px); }
+.cn-h3 { margin: 0; font-size: var(--text-lg); }
 .cn-h4 { margin: 0; font-size: var(--text-sm, 14px); }
-.cn-muted { color: var(--text-muted, var(--color-text-muted)); font-size: var(--text-sm, 13px); margin: 0; }
+.cn-muted { color: var(--text-muted); font-size: var(--text-sm, 13px); margin: 0; }
 .cn-error { color: var(--danger); margin: 0; }
 .cn-grants ul { margin: 0; padding-left: 1rem; display: grid; gap: var(--space-1, 4px); }
-.cn-bind { display: grid; gap: var(--space-2, 8px); border-top: 1px solid var(--border-subtle, var(--color-border)); padding-top: var(--space-2, 8px); }
+.cn-bind { display: grid; gap: var(--space-2, 8px); border-top: 1px solid var(--border); padding-top: var(--space-2, 8px); }
+
+/* Fields: the same look as every other form in the app. */
+.cn-label input, .cn-label select, .cn-label textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; font-size: var(--text-base); outline: none; transition: border-color var(--dur-fast) ease-out; }
+.cn-label input:focus, .cn-label select:focus, .cn-label textarea:focus { border-color: var(--primary); box-shadow: var(--glow-xs); }
+.cn-label textarea { resize: vertical; min-height: 88px; }
+.cn-choice { display: grid; gap: var(--space-2); border: 0; padding: 0; margin: 0; }
+.cn-choice legend { padding: 0; margin-bottom: var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.cn-choice label { display: flex; align-items: center; gap: var(--space-2); }

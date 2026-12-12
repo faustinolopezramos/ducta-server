@@ -44,7 +44,7 @@ export function BreakpointBanner({
         ) : status === "failed" || status === "cancelled" ? (
           <>The run {status === "failed" ? "failed" : "was stopped"}{status === "failed" ? <> before or after <strong>{breakpoint.node}</strong></> : null}.</>
         ) : (
-          <>Running — it will pause after <strong>{breakpoint.node}</strong>…</>
+          <>Running. It will pause after <strong>{breakpoint.node}</strong>…</>
         )}
       </span>
       {status === "paused" && (

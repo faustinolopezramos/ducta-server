@@ -1,12 +1,12 @@
 .run-page__facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0 0 var(--space-4); }
 .run-page__facts div { display: flex; flex-direction: column; gap: 2px; }
-.run-page__facts dt { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wider); color: var(--text-dim); }
+.run-page__facts dt { font-size: var(--text-xs); letter-spacing: normal; color: var(--text-dim); }
 .run-page__facts dd { margin: 0; font-size: var(--text-sm); }
 .run-page__facts .mono, .diagnose .mono { font-family: var(--font-mono); }
 .run-page__open { font-size: var(--text-sm); color: var(--primary); text-decoration: none; }
 .run-page__open:hover { text-decoration: underline; }
 .run-page__section { margin-top: var(--space-5); }
-.run-page__h { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-wider); color: var(--text-muted); margin: 0 0 var(--space-2); }
+.run-page__h { font-size: var(--text-xs); letter-spacing: normal; color: var(--text-muted); margin: 0 0 var(--space-2); }
 
 /* Diagnose */
 .diagnose { border: 1px solid var(--danger); border-radius: var(--radius); background: var(--surface); padding: var(--space-4); display: grid; gap: var(--space-3); }

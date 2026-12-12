@@ -43,6 +43,11 @@ class Move:
     permission: str
     #: Where an unsuccessful outcome leads (a failed run), when it is not a retry.
     on_failure: Optional[str] = None
+    #: What this step is for, in the person's words: the Director judges the step's
+    #: result against it, not against the finished goal, which later steps build.
+    purpose: str = ""
+    #: The step as the person reads it in a note ("Reading the sources").
+    label: str = ""
 
 
 @dataclass(frozen=True)
@@ -57,34 +62,56 @@ class Gate:
     question: str
     #: What the runtime does on approval (applied by code, never by a model).
     action: Optional[str] = None
+    #: What the person decides on, as a note names it ("The design was approved.").
+    subject: str = ""
 
 
 MOVES: Tuple[Move, ...] = (
     Move("explore", "explorer", ("new",), "explored", ("request",), "source_facts",
-         "understand.run"),
+         "understand.run",
+         purpose="read the project's sources: their tables, columns and row counts. It builds "
+                 "nothing yet; later steps use these facts to write and build the result.",
+         label="Reading the sources"),
     Move("interpret", "interpreter", ("explored",), "intent_drafted",
-         ("request", "source_facts"), "intent", "ai.use"),
+         ("request", "source_facts"), "intent", "ai.use",
+         purpose="write the result wanted as an intent: its grain, columns, rules and examples, "
+                 "from the sources read. Nothing is built or run yet.",
+         label="Writing the result wanted"),
     Move("design", "architect", ("intent_accepted",), "designed",
-         ("request", "intent", "source_facts"), "blueprint", "ai.use"),
+         ("request", "intent", "source_facts"), "blueprint", "ai.use",
+         purpose="design the datasets and pipelines that produce the accepted intent from the "
+                 "sources. The steps are configured and run later.",
+         label="Designing the pipelines"),
     Move("configure", "stage_configurator", ("designed", "diagnosed"), "configured",
-         ("intent", "blueprint", "source_facts"), "stage_plan", "ai.use"),
+         ("intent", "blueprint", "source_facts"), "stage_plan", "ai.use",
+         purpose="configure each step of the designed pipelines so that, once run, they "
+                 "produce the intent. Nothing has run yet.",
+         label="Configuring the steps"),
     Move("review", "reviewer", ("configured",), "reviewed", ("stage_plan", "intent"), "review",
-         "pipeline.read"),
+         "pipeline.read",
+         purpose="summarise each configured step for the person who approves the design.",
+         label="Reviewing the steps"),
     Move("run", "runner", ("approved",), "ran", ("stage_plan",), "run_report",
-         "pipeline.execute", on_failure="run_failed"),
+         "pipeline.execute", on_failure="run_failed",
+         purpose="run the approved pipelines.", label="Running the pipelines"),
     Move("diagnose", "sentinel", ("run_failed",), "diagnosed", ("run_report", "stage_plan"),
-         "diagnosis", "ai.use"),
+         "diagnosis", "ai.use",
+         purpose="say why the run failed, so the steps can be configured again.",
+         label="Diagnosing the failed run"),
     Move("validate", "validator", ("ran",), "validated", ("run_report", "intent", "stage_plan"),
-         "validation_report", "quality.read", on_failure="validation_failed"),
+         "validation_report", "quality.read", on_failure="validation_failed",
+         purpose="check the results of the run against the intent.",
+         label="Checking the results"),
 )  # fmt: skip
 
 GATES: Tuple[Gate, ...] = (
     Gate("intent_accepted", "intent_drafted", "intent_accepted", "explored", "pipeline.write",
-         "Is this the result you want?", action="apply_intent"),
+         "Is this the result you want?", action="apply_intent", subject="The result wanted"),
     Gate("design_approved", "reviewed", "approved", "designed", "pipeline.write",
-         "Do these steps build it the way you want?", action="apply_stage_plan"),
+         "Do these steps build it the way you want?", action="apply_stage_plan",
+         subject="The design"),
     Gate("certified", "validated", "done", "designed", "run.certify",
-         "Do you certify these results?", action="certify_run"),
+         "Do you certify these results?", action="certify_run", subject="The results"),
 )  # fmt: skip
 
 #: States in journey order, for timelines.
@@ -138,7 +165,7 @@ def describe() -> Dict[str, object]:
         "moves": [
             {"name": m.name, "specialist": m.specialist, "from": list(m.starts), "to": m.leads_to,
              "needs": list(m.needs), "produces": m.produces, "permission": m.permission,
-             "on_failure": m.on_failure}
+             "on_failure": m.on_failure, "purpose": m.purpose, "label": m.label}
             for m in MOVES
         ],
         "gates": [
