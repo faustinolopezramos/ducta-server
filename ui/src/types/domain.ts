@@ -27,6 +27,8 @@ export interface Node {
   id: string;
   name: string;
   type: 'source' | 'transform' | 'ml' | 'sink' | 'custom';
+  /** How it runs: to its end, until stopped, or as a step of an ML pipeline. */
+  kind?: 'batch' | 'stream' | 'ml';
   module: string;
   fn?: string;
   description?: string;
@@ -53,6 +55,8 @@ export interface ProjectSummary {
   description?: string;
   /** The server's own count, so a card does not fetch a project's pipelines to count them. */
   pipelineCount?: number;
+  /** Pipeline name → batch, streaming, ml or hybrid. */
+  pipelineTypes?: Record<string, string>;
   createdAt?: string;
   updatedAt?: string;
   /** Why the configuration does not load, when it does not. */

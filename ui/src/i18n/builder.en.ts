@@ -1,4 +1,4 @@
-/** Builder mode (ADR 0007): the guided journey's words, one catalogue for translation. */
+/** Builder mode: the guided journey's words, one catalogue for translation. */
 export const builderText = {
   title: "Build",
   description: "Say the result you want. Ducta's agents explore your sources, propose the steps and run them; you approve each step.",
@@ -29,13 +29,16 @@ export const builderText = {
   goals: "Your goals",
   noGoals: "No goal yet: say the result you want above.",
   continue: "Let the agents continue",
-  working: "The agents are working…",
+  working: (move?: string) => `${(move && builderText.moving[move]) ?? "The agents are working"}…`,
+  untitled: "Pick a goal to follow it, or say a new result.",
   stop: "Stop this goal",
   approve: "Approve",
   reject: "Ask for changes",
   rejectNote: "What should change?",
   sendBack: "Send back",
   waiting: (q: string) => `Your decision: ${q}`,
+  decisionBelow: "The agents wait for your decision, under what it is about.",
+  toDecision: "Go to the decision",
   noteRequired: "Say what to change: the agents read it on their next attempt.",
   state: {
     new: "Starting", explored: "Sources understood", intent_drafted: "Result drafted",
@@ -50,13 +53,29 @@ export const builderText = {
     review: "Reviewer described the steps", run: "Runner ran the pipelines",
     diagnose: "Sentinel diagnosed the failure", validate: "Validator checked the results",
   } as Record<string, string>,
+  /** The same moves while they happen. */
+  moving: {
+    explore: "Explorer is reading the sources", interpret: "Interpreter is drafting the result",
+    design: "Architect is proposing the design", configure: "Stage configurator is setting the steps",
+    review: "Reviewer is describing the steps", run: "Runner is running the pipelines",
+    diagnose: "Sentinel is diagnosing the failure", validate: "Validator is checking the results",
+  } as Record<string, string>,
+  /** What a person decided at a gate: `ana approved the design`. */
+  decided: (who: string, gate: string, decision: string) =>
+    `${who || "Someone"} ${decision === "approved" ? "approved" : "sent back"} ${
+      ({ intent_accepted: "the result wanted", design_approved: "the design", certified: "the checked results" } as Record<string, string>)[gate] ?? gate.replace(/_/g, " ")
+    }`,
   outcome: {
     done: "done", unsuccessful: "did not succeed", rejected_by_code: "sent back by the checks",
     rejected_by_director: "sent back by the Director", failed: "failed", needs_person: "needs you",
     running: "running",
   } as Record<string, string>,
   timeline: "What happened",
-  sources: "Sources",
+  sources: "Sources the agents read",
+  built: "Already built by this project's pipelines",
+  builtHelp: "Tables, models and figures your pipelines write. The agents can read them too.",
+  columns: (n: number) => `${n} column${n === 1 ? "" : "s"}`,
+  usedByResult: "used by this result",
   rows: (n: number | null | undefined) => (n == null ? "" : `${n.toLocaleString()} rows`),
   intent: "The result wanted",
   design: "The steps, node by node",

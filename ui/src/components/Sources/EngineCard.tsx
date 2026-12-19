@@ -1,5 +1,5 @@
 /**
- * The engine the project runs on, and the one its data calls for (ADR 0003 §7):
+ * The engine the project runs on, and the one its data calls for:
  * pandas (no Java) for small local files, Spark otherwise. Advice only: switching is the
  * person's choice, and needs `config.write`.
  */
@@ -17,7 +17,7 @@ export function EngineCard({ projectId }: { projectId: string }) {
 
   return (
     <section className="src-card src-engine" aria-labelledby="src-engine">
-      <h3 id="src-engine" className="src-h3">{t.engineTitle}</h3>
+      <h2 id="src-engine" className="src-h3">{t.engineTitle}</h2>
       <p>{t.engineNow(a.current)}</p>
       {differs && (
         <>

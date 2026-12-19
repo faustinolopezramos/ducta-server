@@ -11,6 +11,10 @@ export interface PipelineDialogsProps {
   activeEnv: string;
   pipelineNodes: Array<{ id: string }>;
   selectedInThisPipeline?: string | null;
+  pipelineType?: string;
+  requiresDates?: boolean;
+  hyperparams?: Record<string, unknown>;
+  upstream?: string[];
   onCloseRunOptions: () => void;
   onRunWithOptions: (options: RunOptions) => void;
   confirmRun: (() => void) | null;
@@ -30,6 +34,10 @@ export function PipelineDialogs({
   activeEnv,
   pipelineNodes,
   selectedInThisPipeline,
+  pipelineType,
+  requiresDates,
+  hyperparams,
+  upstream,
   onCloseRunOptions,
   onRunWithOptions,
   confirmRun,
@@ -49,6 +57,10 @@ export function PipelineDialogs({
           env={activeEnv ?? ""}
           nodes={pipelineNodes.map((n) => n.id)}
           initialNode={selectedInThisPipeline ?? null}
+          type={pipelineType}
+          requiresDates={requiresDates}
+          hyperparams={hyperparams}
+          upstream={upstream}
           onCancel={onCloseRunOptions}
           onRun={onRunWithOptions}
         />

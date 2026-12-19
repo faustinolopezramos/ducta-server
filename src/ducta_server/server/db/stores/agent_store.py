@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The task ledger in the server's database (ADR 0006 §3). :class:`AgentStore` is async,
+The task ledger in the server's database. :class:`AgentStore` is async,
 like every store; :class:`DatabaseLedger` gives the runtime — which runs in a worker
 thread — the synchronous :class:`ducta_server.agents.ledger.Ledger` it writes to, by handing
 each call to the server's event loop.

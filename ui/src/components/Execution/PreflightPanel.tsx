@@ -18,7 +18,7 @@ export function PreflightPanel({
   return (
     <div
       role="status"
-      aria-label={`Resultado del preflight de ${result.pipeline}`}
+      aria-label={`Preflight result of ${result.pipeline}`}
       className="preflight-panel__s5" style={{ border: `1px solid ${result.ok ? "var(--border)" : "var(--danger)"}` }}
     >
       <div className="preflight-panel__s6" style={{ marginBottom: ok ? 0 : 8 }}>
@@ -28,12 +28,11 @@ export function PreflightPanel({
           <IconAlertTriangle size={16} className="u-text-danger" />
         )}
         <strong className="preflight-panel__s1">
-          Preflight {result.ok ? "passed" : `found ${result.errors.length} error(s)`} —{" "}
-          {result.pipeline}
+          {result.pipeline}: preflight {result.ok ? "passed" : `found ${result.errors.length} error(s)`}
         </strong>
         <button
           onClick={onClose}
-          aria-label="Cerrar resultado de preflight"
+          aria-label="Close the preflight result"
           className="preflight-panel__s2"
         >
           <IconX size={14} />

@@ -59,7 +59,7 @@ interface UIState {
   zenMode: boolean;
   /**
    * Builder (the default): the guided journey, no code. Engineering: Code, Git, YAML
-   * and custom stages as well (ADR 0007). A setting per person.
+   * and custom stages as well. A setting per person.
    */
   workMode: WorkMode;
   setTheme: (theme: "light" | "dark") => void;
@@ -100,7 +100,7 @@ export const useUIStore = create<UIState>()(
       explorerOpen: true,
       explorerWidth: 240,
       inspectorWidth: 400,
-      bottomPanelHeight: 260,
+      bottomPanelHeight: 320,
       bottomPanelTab: "logs",
       codePaneWidth: 560,
       density: "compact",

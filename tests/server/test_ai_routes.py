@@ -17,7 +17,7 @@ from ducta_server.server.models.auth import User
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai"))
 from test_builder import FIXED_MODULE, GOOD, FakeProvider, _project  # noqa: E402
 
-#: `ducta-server new` (a "new" job) drafts an intent (ADR-0002): the model writes no code.
+#: `ducta-server new` (a "new" job) drafts an intent: the model writes no code.
 INTENT = """```yaml file=intents/order_totals.intent.yaml
 intent: 1
 want: Order totals per order.

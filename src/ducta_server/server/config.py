@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,11 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+The server's settings (:class:`Settings`): every field is read from the environment
+variable of the same name in capitals (or a ``.env`` file), validated, and refused at
+start when a production or exposed server keeps a published default
+(:func:`default_credentials`). :func:`get_settings` caches them.
 """
 
 from __future__ import annotations

@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import client from "../../api/client";
-import { useGitFileAt, useServerProject, useWorkspaceFileContent } from "../../api/queries";
+import { useGitFileAt, useProjectDatasets, useServerProject, useWorkspaceFileContent } from "../../api/queries";
 import { DagCanvas } from "../Pipeline/DagCanvas";
 import { Skeleton } from "../ui/Skeleton";
+import { canvasDatasets } from "../../utils/canvasDatasets";
+import { buildPhases } from "../../utils/strata";
 import { joinPath } from "../../pages/CodePage/paths";
 import { NOT_RUN } from "../Pipeline/NodeCard";
 import { itemsFromPipelineYaml } from "./pipelineGraph";
@@ -73,6 +75,8 @@ export function RunGraph({
     enabled: !!projectId,
     retry: false,
   });
+  const { data: registry } = useProjectDatasets(projectId);
+  const aliases = registry?.aliases;
   const rel = locations?.pipelines[pipeline]?.file ?? `pipelines/${pipeline}.yaml`;
   const path = project ? joinPath(project.root ?? "", rel) : "";
   const then = useGitFileAt(path, asOf === "run" ? commit : null);
@@ -85,11 +89,13 @@ export function RunGraph({
     if (!text) return null;
     const durations: Record<string, number> = JSON.parse(durationsKey);
     return (
-      itemsFromPipelineYaml(text, pipeline)?.map((it) =>
+      itemsFromPipelineYaml(text, pipeline, aliases)?.map((it) =>
         durations[it.id] != null ? { ...it, lastDuration: durations[it.id] } : it,
       ) ?? null
     );
-  }, [text, pipeline, durationsKey]);
+  }, [text, pipeline, durationsKey, aliases]);
+  const datasets = useMemo(() => canvasDatasets(registry?.datasets ?? [], items ?? []), [registry, items]);
+  const phases = useMemo(() => (items ? buildPhases(items) : null), [items]);
   const missingThen = asOf === "run" && then.data && !then.data.exists;
   const height = graphHeight(items);
   const ranStates = useMemo(() => {
@@ -132,6 +138,8 @@ export function RunGraph({
           <DagCanvas
             fitPadding={RUN_GRAPH_PADDING}
             items={items}
+            datasets={datasets}
+            strata={phases}
             executionStates={states}
             highlight={ranIds}
             onSelect={(sel) => sel?.kind === "node" && onSelectNode?.(sel.id)}

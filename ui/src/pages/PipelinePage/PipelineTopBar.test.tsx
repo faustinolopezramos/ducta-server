@@ -43,8 +43,8 @@ describe("PipelineTopBar", () => {
 
   it("shows the pipeline type as a tag, not a control", () => {
     renderBar({ pipelineType: "streaming" });
-    expect(screen.getByText("streaming")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "streaming" })).toBeNull();
+    expect(screen.getByText("Streaming")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Streaming" })).toBeNull();
   });
 
   it("keeps Run and Validate disabled until the pipeline has nodes", () => {
@@ -61,10 +61,10 @@ describe("PipelineTopBar", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves the environment to the header, naming it on Run only in production", () => {
+  it("names the environment on Run itself, with no second switch", () => {
     renderBar();
     const run = screen.getByRole("button", { name: /Run/ });
-    expect(run).not.toHaveTextContent("base");
+    expect(run).toHaveTextContent("base");
     expect(run).toHaveAttribute("title", "Run pipeline in base");
     expect(screen.queryByRole("combobox", { name: "Environment" })).toBeNull();
   });

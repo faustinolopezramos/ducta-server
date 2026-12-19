@@ -60,7 +60,7 @@ class Scope:
     vocabulary: Vocabulary
     today: date
     can_read_pii: bool = False
-    #: Horizon 2 (ADR 0008): when set, the only datasets a question may read — the data
+    #: Horizon 2: when set, the only datasets a question may read — the data
     #: products it is asked about. Checked after names resolve, before anything is read.
     allowed_datasets: Optional[FrozenSet[str]] = None
 
@@ -175,7 +175,7 @@ def _unique_keys(rd: reader.Reader, r: Resolved) -> List[str]:
             raise Unsupported(
                 f"{j.dataset}.{', '.join(keys)} no longer identifies one row ({rows - distinct} "
                 "rows repeat a key): joining it would count rows twice. Check the relationship "
-                "in Understand › Relationships."
+                "in Data › Relationships."
             )
         checks.append(f"{j.dataset}: {', '.join(keys)} is unique")
     return checks
@@ -199,7 +199,7 @@ def answer_plan(
         if outside:
             raise Refused(
                 f"This question reads {', '.join(outside)}, which is not a data product here: "
-                "analysis reads only certified data products (ADR 0008)."
+                "analysis reads only certified data products."
             )
     compiled = compile_plan(resolved)
     trace["sql"] = compiled.sql

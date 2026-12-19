@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,12 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+The project store: :class:`V2ProjectStore` reads and edits one project's pipelines,
+nodes, catalog and settings. YAML is edited round-trip (ruamel: comments, quoting, key
+order and the file's own indentation kept), every change is validated against every
+environment before it is written, and nothing is committed. :func:`workspace_stores`
+lists the projects of a workspace.
 """
 
 from __future__ import annotations
@@ -596,6 +602,27 @@ class V2ProjectStore:
         self._transaction(edits, message or f"catalog: update {', '.join(updates)}")
         return list(updates)
 
+    def remove_datasets(self, names: List[str], message: str = "") -> List[str]:
+        """Take datasets out of the catalog, in one validated transaction, from the file
+        that declares each.
+
+        A name the catalog does not declare is skipped. A dataset a node still reads
+        leaves the project invalid, so the transaction refuses it and nothing changes.
+        Returns the names removed (in order).
+        """
+        project = self.project()
+        known = [n for n in dict.fromkeys(names) if n in project.catalog]
+        if not known:
+            return []
+        located = read_project(self.root)
+        by_file: Dict[Path, List[str]] = {}
+        for name in known:
+            path = located.catalog_files.get(name) or catalog_location(self.root)
+            by_file.setdefault(path, []).append(name)
+        edits = {path: _drop_entries(group) for path, group in by_file.items()}
+        self._transaction(edits, message or f"catalog: remove {', '.join(known)}")
+        return known
+
     def set_setting(self, key: str, value: Any, message: str = "") -> None:
         """Set one key of the project file's ``settings`` block (``engine``, ``mode``, ...).
 
@@ -617,21 +644,16 @@ class V2ProjectStore:
         )
 
     def enable_sentinel(self, message: str = "") -> None:
-        """Turn on Sentinel: ``sentinel.enabled: true``, the rest of its block kept."""
+        """Turn on Sentinel: ``server.sentinel.enabled: true``, the rest of its block kept."""
 
         def edit(doc: Any) -> None:
-            from ruamel.yaml.comments import CommentedMap
-
-            block = doc.get("sentinel")
-            if not isinstance(block, dict):
-                block = CommentedMap()
-                doc["sentinel"] = block
+            block = _server_block(doc, "sentinel", dict)
             block["enabled"] = True
 
-        self._transaction({self.root / PROJECT_FILE: edit}, message or "sentinel: enabled")
+        self._transaction({self.root / PROJECT_FILE: edit}, message or "server.sentinel: enabled")
 
     def add_alert_rule(self, rule: Dict[str, Any], message: str = "") -> int:
-        """Append one rule to ``alerts:``; returns its index. The rule is checked first."""
+        """Append one rule to ``server.alerts``; returns its index. The rule is checked first."""
         from ducta_server.project_sections import AlertRule
 
         checked = AlertRule.model_validate(rule).model_dump(exclude_defaults=False)
@@ -645,18 +667,13 @@ class V2ProjectStore:
 
         def edit(doc: Any) -> None:
             nonlocal index
-            from ruamel.yaml.comments import CommentedSeq
-
             from ducta_server.ai.yaml_edit import mapping
 
-            rules = doc.get("alerts")
-            if not isinstance(rules, list):
-                rules = CommentedSeq()
-                doc["alerts"] = rules
+            rules = _server_block(doc, "alerts", list)
             index = len(rules)
             rules.append(mapping(clean))
 
-        self._transaction({self.root / PROJECT_FILE: edit}, message or "alerts: add a rule")
+        self._transaction({self.root / PROJECT_FILE: edit}, message or "server.alerts: add a rule")
         return index
 
     # ── node templates ───────────────────────────────────────────────────────
@@ -1095,6 +1112,17 @@ def _merge_entries(updates: Dict[str, Dict[str, Any]]) -> Callable[[Any], None]:
     return edit
 
 
+def _drop_entries(names: List[str]) -> Callable[[Any], None]:
+    """Delete top-level entries from a catalog document, leaving the rest as written."""
+
+    def edit(doc: Any) -> None:
+        for name in names:
+            if name in doc:
+                del doc[name]
+
+    return edit
+
+
 def _add_entries(entries: Dict[str, Dict[str, Any]]) -> Callable[[Any], None]:
     """Add top-level entries to a catalog document, leaving the rest as written."""
 
@@ -1175,6 +1203,21 @@ def _pipeline_sync(desired: Dict[str, Any]) -> Callable[[Any], None]:
         sync_mapping(doc, desired)
 
     return edit
+
+
+def _server_block(doc: Any, name: str, kind: type) -> Any:
+    """``doc.server.<name>`` of a round-trip project file, created when missing."""
+    from ruamel.yaml.comments import CommentedMap, CommentedSeq
+
+    server = doc.get("server")
+    if not isinstance(server, dict):
+        server = CommentedMap()
+        doc["server"] = server
+    block = server.get(name)
+    if not isinstance(block, kind):
+        block = CommentedSeq() if kind is list else CommentedMap()
+        server[name] = block
+    return block
 
 
 def workspace_stores(root: Path) -> List[V2ProjectStore]:

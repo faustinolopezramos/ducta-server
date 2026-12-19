@@ -27,6 +27,8 @@ export interface CodeIndexNode {
 }
 
 export interface CodeIndex {
+  /** The project's folder, relative to the workspace ("" at its root). */
+  root?: string;
   nodes: CodeIndexNode[];
   files: Record<string, CodeFunction[]>;
 }

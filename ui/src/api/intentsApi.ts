@@ -1,5 +1,5 @@
 /**
- * Intents (ADR-0002) — API hooks.
+ * Intents — API hooks.
  *
  * An intent says what one dataset must be; a model writes its code once and
  * Ducta proves that code without a model. These hooks list a project's intents

@@ -17,3 +17,5 @@
 
 .quality-page__run-picker { max-width: 320px; }
 .quality-page__project-picker { min-width: 160px; }
+.quality-page__cards { display: grid; gap: var(--space-4); }
+.quality-page__cards > * { min-width: 0; }

@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { routes } from "../../utils/routes";
+import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Button } from "../../components/ui/Button";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PageContainer } from "../../components/ui/PageContainer";
@@ -12,7 +14,8 @@ import { IconPlayerStop, IconClockHour4, IconSearch, IconArrowsLeftRight } from 
 import { CertificateModal } from "../../components/Execution/CertificateModal";
 import { QueueIndicator } from "./QueueIndicator";
 import { FilterBar } from "./FilterBar";
-import { useProjectName } from "../../hooks/useProjects";
+import { useProjectList, useProjectName } from "../../hooks/useProjects";
+import { isStreamType, pipelineType, type PipelineType } from "../../utils/pipelineType";
 import { LogsDrawer } from "./LogsDrawer";
 import { CompareDrawer } from "./CompareDrawer";
 import { PipelineHealthStrip } from "./PipelineHealthStrip";
@@ -54,6 +57,8 @@ export function ExecutionHistoryPage({ projectId, header }: { projectId?: string
   const [certModal, setCertModal] = useState<{ projectId: string; runId: string } | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [compareIds, setCompareIds] = useState<string[] | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const navigate = useNavigate();
 
   // A new filter/search invalidates whatever page depth was reached before —
   // start the incremental load over rather than asking for e.g. 200 rows of
@@ -65,17 +70,39 @@ export function ExecutionHistoryPage({ projectId, header }: { projectId?: string
     setLimit(PAGE_SIZE);
   }
 
-  const { data, isLoading, error } = useExecutionList({ ...filters, limit });
-  const executions: (Execution & { project_id?: string; node_name?: string })[] =
-    data?.executions ?? [];
-  const total = data?.total ?? executions.length;
+  // The kind is the pipeline's, not the run's: filtering by it asks for its pipelines' runs.
+  const { projects } = useProjectList();
+  const [type, setType] = useState<PipelineType | null>(null);
+  const typeOf = (ex: { project_id?: string; pipeline_name: string }) =>
+    projects.find((p) => p.id === ex.project_id)?.pipelineTypes?.[ex.pipeline_name];
+  const ofType = type
+    ? [...new Set(
+        projects
+          .filter((p) => !filters.project_id || p.id === filters.project_id)
+          .flatMap((p) => Object.entries(p.pipelineTypes ?? {}))
+          .filter(([, t]) => pipelineType(t) === type)
+          .map(([name]) => name),
+      )]
+    : null;
+  const { data, isLoading, error } = useExecutionList({
+    ...filters,
+    ...(ofType && !filters.pipeline_name ? { pipeline_name: ofType.join(",") || "," } : {}),
+    limit,
+  });
+  const executions: (Execution & { project_id?: string; node_name?: string })[] = (data?.executions ?? []).filter(
+    (e: ExecutionListItem) => !type || pipelineType(typeOf(e)) === type,
+  );
+  // The type filter is applied here, on the rows loaded: the server's total counts every type.
+  const loaded = data?.executions?.length ?? 0;
+  const serverTotal = data?.total ?? loaded;
+  const total = type ? executions.length : serverTotal;
   const { mutate: bulkCancel, isPending: isBulkCancelling } = useBulkCancelExecutions();
 
   // The page's own project scope is not a filter the user set: under a project,
   // an empty list said "no executions match these filters" with none chosen.
-  const hasFilters = Object.entries(filters).some(
-    ([key, v]) => v && !(key === "project_id" && projectId && v === projectId),
-  );
+  const hasFilters =
+    type !== null ||
+    Object.entries(filters).some(([key, v]) => v && !(key === "project_id" && projectId && v === projectId));
   const sweepStats = computeSweepStats(executions);
 
   // Derive unique pipeline names for the filter dropdown
@@ -91,14 +118,19 @@ export function ExecutionHistoryPage({ projectId, header }: { projectId?: string
 
   const handleBulkCancel = () => {
     if (checkedActive.length === 0) return;
-    bulkCancel(checkedActive, { onSuccess: () => setCheckedIds(new Set()) });
+    bulkCancel(checkedActive, {
+      onSuccess: () => {
+        setCheckedIds(new Set());
+        setConfirmCancel(false);
+      },
+    });
   };
 
   return (
     <PageContainer>
       <PageHeader
         title={header?.title ?? (projectId ? "Runs" : "All runs")}
-        description={header?.description ?? (projectId ? undefined : "Every project's runs. Click a row for its logs.")}
+        description={header?.description ?? (projectId ? undefined : "Every project's runs. Open one from its row.")}
         actions={<QueueIndicator />}
         tabs={header?.tabs}
       />
@@ -108,9 +140,13 @@ export function ExecutionHistoryPage({ projectId, header }: { projectId?: string
         onChange={setFilters}
         pipelines={pipelineNames}
         lockedProject={projectId}
+        type={type}
+        onTypeChange={setType}
       />
 
       {filters.pipeline_name && (
+        // How long a stream was left running is not a figure to take percentiles of.
+        executions.some((e) => isStreamType(typeOf(e))) ? null :
         <PipelineHealthStrip pipelineName={filters.pipeline_name} executions={executions} />
       )}
 
@@ -121,7 +157,7 @@ export function ExecutionHistoryPage({ projectId, header }: { projectId?: string
             <Button
               variant="danger"
               size="sm"
-              onClick={handleBulkCancel}
+              onClick={() => setConfirmCancel(true)}
               disabled={isBulkCancelling}
               loading={isBulkCancelling}
               leftIcon={<IconPlayerStop size={13} />}
@@ -154,18 +190,19 @@ export function ExecutionHistoryPage({ projectId, header }: { projectId?: string
           (id) => setExpandedId((prev) => (prev === id ? null : id)),
           expandedId,
           sweepStats,
-          { showProject: !projectId, projectName },
+          { showProject: !projectId, projectName, typeOf },
         )}
         rows={executions}
         rowKey={(ex) => ex.id}
         minWidth={720}
         stickyHeader
         loading={isLoading}
-        error={error ? "Failed to load executions." : undefined}
+        error={error ? "Could not load the runs." : undefined}
         onRowClick={(ex) =>
-          // A CLI run has no server logs: its record is its certificate.
-          ex.origin === "cli" && ex.project_id
-            ? setCertModal({ projectId: ex.project_id, runId: ex.certificate_run_id ?? ex.id })
+          // One destination per run: its page (a CLI run's record is its certificate).
+          // Without a project there is no page to open, so the logs drawer stays.
+          ex.project_id
+            ? navigate(routes.runOrCertificate(ex.project_id, ex))
             : selectExecution(selectedId === ex.id ? null : ex.id)
         }
         isRowSelected={(ex) => selectedId === ex.id}
@@ -203,9 +240,11 @@ export function ExecutionHistoryPage({ projectId, header }: { projectId?: string
           className="execution-history-page__s1"
         >
           <span>
-            Showing {executions.length} of {total}
+            {type
+              ? `Showing ${executions.length} ${type} run${executions.length === 1 ? "" : "s"} among the ${loaded} latest`
+              : `Showing ${executions.length} of ${total}`}
           </span>
-          {executions.length < total && (
+          {loaded < serverTotal && (
             <Button variant="ghost" size="sm" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
               Load more
             </Button>
@@ -223,6 +262,18 @@ export function ExecutionHistoryPage({ projectId, header }: { projectId?: string
           onClose={() => setCompareIds(null)}
         />
       )}
+
+      <ConfirmDialog
+        open={confirmCancel}
+        title={`Cancel ${checkedActive.length} run${checkedActive.length === 1 ? "" : "s"}?`}
+        description="Each stops where it is. What a node already wrote stays; nothing after it runs."
+        tone="danger"
+        confirmLabel="Cancel runs"
+        cancelLabel="Keep running"
+        pending={isBulkCancelling}
+        onConfirm={handleBulkCancel}
+        onCancel={() => setConfirmCancel(false)}
+      />
 
       {certModal && (
         <CertificateModal

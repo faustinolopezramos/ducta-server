@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { IconAlertTriangle, IconFileSpreadsheet } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCopy, IconFileSpreadsheet } from "@tabler/icons-react";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { useImportUpload, useUploadPreview, type FileOptions, type Source, type Upload } from "../../api/sourcesApi";
@@ -30,12 +30,15 @@ export function FileImport({
   onImported,
   onCancel,
   onAnother,
+  onOpenSource,
 }: {
   projectId: string;
   upload: Upload;
   onImported: (source: Source) => void;
   onCancel: () => void;
   onAnother: () => void;
+  /** Show a source of the project (the one this file duplicates). */
+  onOpenSource?: (id: string) => void;
 }) {
   const [options, setOptions] = useState<FileOptions>({});
   const { data, isFetching, error } = useUploadPreview(projectId, upload.upload_id, options);
@@ -45,6 +48,11 @@ export function FileImport({
   const [name, setName] = useState(nameFor(upload.filename));
   const [description, setDescription] = useState("");
   const [skip, setSkip] = useState(true);
+  const duplicate = upload.duplicate_of ?? null;
+  // null: not decided yet; a source id: replace it; "": a new source.
+  const [replace, setReplace] = useState<string | null>(duplicate ? null : "");
+  const [temporary, setTemporary] = useState(false);
+  const [days, setDays] = useState(7);
   const importing = useImportUpload(projectId);
   const csv = preview.kind === "csv";
   const effective = preview.options;
@@ -59,6 +67,8 @@ export function FileImport({
         description: description.trim(),
         options: effective,
         skipInvalidRows: skip,
+        ...(replace ? { replace } : {}),
+        ...(temporary ? { temporaryDays: days } : {}),
       },
       { onSuccess: onImported },
     );
@@ -107,7 +117,7 @@ export function FileImport({
                   {Object.entries(t.separators).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
-                      {detected.delimiter === value ? ` — ${t.detected}` : ""}
+                      {detected.delimiter === value ? ` (${t.detected})` : ""}
                     </option>
                   ))}
                 </select>
@@ -129,7 +139,7 @@ export function FileImport({
                     .map((enc) => (
                       <option key={enc} value={enc}>
                         {enc}
-                        {detected.encoding === enc ? ` — ${t.detected}` : ""}
+                        {detected.encoding === enc ? ` (${t.detected})` : ""}
                       </option>
                     ))}
                 </select>
@@ -177,6 +187,29 @@ export function FileImport({
               submit();
             }}
           >
+            {duplicate && replace === null && (
+              <div className="src-dup" role="status">
+                <IconCopy size={20} aria-hidden="true" />
+                <div>
+                  <strong>{t.duplicateTitle(duplicate.name)}</strong>
+                  <p>{t.duplicateHelp}</p>
+                  <div className="src-dup__actions">
+                    <Button type="button" variant="primary" size="sm" onClick={() => { setReplace(duplicate.id); setName(duplicate.name); }}>
+                      {t.replaceSource(duplicate.name)}
+                    </Button>
+                    {onOpenSource && (
+                      <Button type="button" variant="secondary" size="sm" onClick={() => onOpenSource(duplicate.id)}>
+                        {t.openSource(duplicate.name)}
+                      </Button>
+                    )}
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setReplace("")}>
+                      {t.importAsNew}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+            {duplicate && replace === duplicate.id && <p className="src-muted">{t.replacing(duplicate.name)}</p>}
             <div className="src-grid2">
               <Field label={t.name} required>
                 <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
@@ -191,6 +224,25 @@ export function FileImport({
                 {t.skipInvalid(preview.invalid_rows)}
               </label>
             )}
+            {!replace && (
+              <div className="src-temp-row">
+                <label className="src-check">
+                  <input type="checkbox" checked={temporary} onChange={(e) => setTemporary(e.target.checked)} />
+                  {t.temporaryLabel}
+                </label>
+                {temporary && (
+                  <label className="src-temp-row">
+                    {t.keepFor}
+                    <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+                      {Object.entries(t.temporaryDays).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+            )}
+            {temporary && !replace && <p className="src-muted">{t.temporaryHelp}</p>}
             {importing.isError && (
               <p role="alert" className="src-error">{apiErrorMessage(importing.error)}</p>
             )}
@@ -202,7 +254,7 @@ export function FileImport({
                 variant="primary"
                 type="submit"
                 loading={importing.isPending}
-                disabled={!name.trim() || !!error || (preview.invalid_rows > 0 && !skip)}
+                disabled={!name.trim() || !!error || (preview.invalid_rows > 0 && !skip) || replace === null}
               >
                 {t.importRows(rows)}
               </Button>

@@ -240,6 +240,7 @@ export function usePipelineRun({
         ...(o.hyperparams ? { hyperparams: o.hyperparams } : {}),
         ...(o.sampleRows ? { sampleRows: o.sampleRows } : {}),
         ...(o.pauseAfter ? { pauseAfter: [o.pauseAfter] } : {}),
+        ...(o.reuseUpstream ? { reuseUpstream: true } : {}),
       },
       {
         onSuccess: (data: any) => {

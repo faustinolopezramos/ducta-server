@@ -1,0 +1,168 @@
+/* ============================================================================
+   Ducta — capa de marca sobre Furo
+
+   Furo aporta el layout. La paleta (petróleo + melón) NO vive aquí ni en
+   conf.py: docs/_palette.py la lee de ui/src/theme/ducta-theme.css, el tema de la
+   app web. Claro y oscuro. (Copia de docs/_static/custom.css de Ducta.)
+
+   Tokens propios (los define conf.py a partir de ese CSS):
+     --ducta-accent        petróleo: acción (enlaces, foco, firmas de API)
+     --ducta-brand         melón: identidad (filete del h1, selección, hover)
+     --ducta-brand-strong  melón cuando tiene que ser texto o borde fino
+     --ducta-brand-ink     texto sobre un relleno melón
+   ========================================================================== */
+
+/* Inter (texto) + JetBrains Mono (código): las mismas familias que la UI.
+   Degrada con elegancia si el build no tiene red. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap");
+
+
+/* Selección de texto: la firma melón, como en la UI. */
+::selection {
+  background: color-mix(in srgb, var(--ducta-brand) 45%, transparent);
+}
+
+/* Ocultar título redundante del header */
+header .header-center .brand,
+.mobile-header .header-center .brand {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Encabezados
+   ------------------------------------------------------------------------- */
+article[role="main"] h1 {
+  font-weight: 600;
+  letter-spacing: -0.011em;
+  padding-bottom: 0.28em;
+  margin-bottom: 0.85em;
+  border-bottom: 3px solid var(--ducta-brand);
+}
+article[role="main"] h2 {
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  margin-top: 2.2rem;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--color-background-border);
+}
+article[role="main"] h3 { font-weight: 600; }
+article[role="main"] { line-height: 1.66; }
+
+/* ---------------------------------------------------------------------------
+   Código
+   ------------------------------------------------------------------------- */
+.highlight {
+  border: 1px solid var(--color-background-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+div.highlight pre { padding: 14px 16px; }
+
+code.literal {
+  border-radius: 5px;
+  padding: 0.1em 0.4em;
+  font-weight: 500;
+}
+
+button.copybtn { border-radius: 6px; }
+button.copybtn:hover {
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
+}
+
+/* ---------------------------------------------------------------------------
+   Admoniciones — acento armónico para note / tip / hint / seealso
+   ------------------------------------------------------------------------- */
+.admonition.note,
+.admonition.tip,
+.admonition.hint,
+.admonition.seealso {
+  border-left-color: var(--color-brand-primary) !important;
+}
+.admonition.note > .admonition-title::before,
+.admonition.tip > .admonition-title::before,
+.admonition.hint > .admonition-title::before,
+.admonition.seealso > .admonition-title::before {
+  color: var(--color-brand-primary);
+}
+
+/* ---------------------------------------------------------------------------
+   Cards de sphinx-design (landing)
+   ------------------------------------------------------------------------- */
+.sd-card {
+  border: 1px solid var(--color-background-border) !important;
+  border-radius: 12px !important;
+  background-color: var(--color-background-primary) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.sd-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--ducta-brand) !important;
+  box-shadow: 0 8px 24px rgba(15, 40, 50, 0.1);
+}
+body[data-theme="dark"] .sd-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.sd-card .sd-card-title { font-weight: 600; }
+.sd-btn, .btn { border-radius: 8px; }
+
+/* ---------------------------------------------------------------------------
+   Tablas
+   ------------------------------------------------------------------------- */
+article[role="main"] table.docutils {
+  border: 1px solid var(--color-background-border);
+  border-radius: 8px;
+  overflow: hidden;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Firmas de API (autodoc)
+   ------------------------------------------------------------------------- */
+dl.py > dt {
+  border-left: 3px solid var(--ducta-accent);
+  border-radius: 0 8px 8px 0;
+}
+
+/* Foco de teclado accesible. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--ducta-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   Sidebar: logo centrado
+   ------------------------------------------------------------------------- */
+.sidebar-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  text-align: center;
+}
+.sidebar-logo-container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.sidebar-logo {
+  margin: 0 auto;
+  /* The SVG is 512px and Furo scales it to the sidebar's full width, which
+     pushed the navigation below the fold. Same size class as the landing
+     page logo (55px). */
+  width: 64px;
+  height: auto;
+}
+.sidebar-brand-text {
+  text-align: center;
+  width: 100%;
+}
+
+/* Portada: el logo ya muestra el nombre; el h1 queda solo como título de la página. */
+section#ducta-server > h1 {
+  display: none;
+}

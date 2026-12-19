@@ -28,4 +28,21 @@ describe("ProblemsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Replace 'descripton'/ }));
     expect(onFix).toHaveBeenCalledWith(problem);
   });
+
+  it("shows a problem two checks found once, naming both", () => {
+    const base = { severity: "error" as const, message: "clean() is not defined in src/silver.py", code: "function_not_found", node: "silver.clean", pipeline: "silver" };
+    render(<ProblemsPanel problems={[{ ...base, source: "preflight" }, { ...base, source: "code", file: "src/silver.py" }]} />);
+    expect(screen.getAllByText(base.message)).toHaveLength(1);
+    expect(screen.getByText("preflight · code")).toBeInTheDocument();
+  });
+
+  it("puts this pipeline's problems first and folds the rest of the project's", () => {
+    const mine = { severity: "error" as const, message: "Mine", code: "x", source: "config", pipeline: "silver" };
+    const other = { severity: "info" as const, message: "Theirs", code: "y", source: "governance", pipeline: "gold" };
+    render(<ProblemsPanel problems={[other, mine]} isHere={(p) => p.pipeline === "silver"} />);
+    expect(screen.getByText("Mine")).toBeInTheDocument();
+    expect(screen.queryByText("Theirs")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Elsewhere in the project · 1/ }));
+    expect(screen.getByText("Theirs")).toBeInTheDocument();
+  });
 });

@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -63,6 +63,8 @@ _lock = threading.Lock()
 _dirs_cache: Dict[str, Tuple[float, List[Tuple[Optional[str], Path]]]] = {}
 #: runs_dir -> (signature, [record data])
 _runs_cache: Dict[str, Tuple[Tuple[float, int], List[Dict[str, Any]]]] = {}
+#: workspace::project -> (read at, {pipeline: upstream pipelines})
+_upstream_cache: Dict[str, Tuple[float, Dict[str, set[str]]]] = {}
 
 
 def _parse_time(value: Any) -> Optional[datetime]:
@@ -198,8 +200,83 @@ def workspace_cli_runs(workspace: Path, known_certificates: set[str]) -> List[Ex
     return runs
 
 
+def _upstream_of(workspace: Path, project_id: str) -> Dict[str, set[str]]:
+    """Pipeline -> every pipeline a run of it may run first. Cached: it loads the project."""
+    key = f"{workspace}::{project_id}"
+    now = time.monotonic()
+    with _lock:
+        cached = _upstream_cache.get(key)
+        if cached and now - cached[0] < _DIRS_TTL_SECONDS:
+            return cached[1]
+    from ducta_server.server.repositories.project_repository import ProjectRepository
+    from ducta_server.server.services.dependency_graph import pipeline_depends_on
+
+    try:
+        repo = ProjectRepository(Path(workspace))
+        direct = pipeline_depends_on(repo.get_pipelines(project_id), repo.store(project_id).nodes())
+    except Exception as exc:  # noqa: BLE001 — unknown chain: its runs stay unlinked
+        logger.debug("Chain of {p} unknown: {e}", p=project_id, e=exc)
+        direct = {}
+    out: Dict[str, set[str]] = {}
+    for name in direct:
+        seen: set[str] = set()
+        todo = list(direct[name])
+        while todo:
+            dep = todo.pop()
+            if dep not in seen and dep != name:
+                seen.add(dep)
+                todo.extend(direct.get(dep, []))
+        out[name] = seen
+    with _lock:
+        _upstream_cache[key] = (now, out)
+    return out
+
+
+def link_chain_runs(
+    runs: List[ExecutionResponse], server_runs: List[ExecutionResponse], workspace: Path
+) -> List[ExecutionResponse]:
+    """*runs*, with the ones a server run made marked ``origin="chain"``.
+
+    A server run of a pipeline runs its upstream pipelines first, and each leaves its own
+    certificate: with no record of their own they were listed as started from the CLI.
+    One is linked when exactly one server run of the same project and environment was going
+    on when it started and it depends on that pipeline; with two candidates it is left as it is.
+    """
+    parents = [r for r in server_runs if r.origin == "server" and r.started_at and r.project_id]
+    out: List[ExecutionResponse] = []
+    for run in runs:
+        started = run.started_at
+        found = [
+            p
+            for p in parents
+            if started
+            and p.project_id == run.project_id
+            and p.env == run.env
+            and p.started_at
+            and p.started_at <= started
+            # A run left unfinished by a stopped server has no end: it covers nothing.
+            and (
+                started <= p.finished_at
+                if p.finished_at
+                else p.status in (ExecutionStatus.RUNNING, ExecutionStatus.PAUSED)
+            )
+        ]
+        # The chain is read only for a run some server run overlaps.
+        found = [
+            p
+            for p in found
+            if run.pipeline_name
+            in _upstream_of(workspace, p.project_id or "").get(p.pipeline_name, set())
+        ]
+        if len(found) == 1:
+            run = run.model_copy(update={"origin": "chain", "parent_execution_id": found[0].id})
+        out.append(run)
+    return out
+
+
 def clear_cache() -> None:
     """Forget every cached directory (tests)."""
     with _lock:
         _dirs_cache.clear()
         _runs_cache.clear()
+        _upstream_cache.clear()

@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,145 +16,17 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+A project's execution context as the server runs it: Ducta's context for an
+environment (:func:`load_project_context`), stamped with the workspace it was loaded
+from. Its relative paths are the project root's, as for ``ducta run``: a run works in the
+root, and ``ducta.absolute_paths`` makes them absolute for Spark.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Iterable, Optional
-
-# URI scheme prefixes that should never be treated as local paths
-_URI_PREFIXES: tuple[str, ...] = (
-    "s3://",
-    "s3a://",
-    "s3n://",
-    "gs://",
-    "abfss://",
-    "abfs://",
-    "dbfs:/",
-    "file:/",
-    "http://",
-    "https://",
-)
-
-
-def _looks_like_uri(value: str) -> bool:
-    return value.strip().lower().startswith(_URI_PREFIXES)
-
-
-def _absolutize_path_value(value: Any, base_dir: Path) -> Optional[str]:
-    """Return an absolute string path for *value* resolved against *base_dir*.
-
-    Returns *None* when *value* is not a string or is a URI.
-    """
-    if not isinstance(value, str):
-        return None
-    raw_value = value.strip()
-    if not raw_value or _looks_like_uri(raw_value) or "${" in raw_value:
-        return value  # a URI, or a placeholder resolved later
-    candidate = Path(raw_value)
-    if candidate.is_absolute():
-        return str(candidate)
-    return str((base_dir / candidate).resolve())
-
-
-def _normalize_nested_paths(value: Any, path_keys: set[str], base_dir: Path) -> Any:
-    if isinstance(value, dict):
-        for key, nested_value in list(value.items()):
-            if key in path_keys:
-                normalized = _absolutize_path_value(nested_value, base_dir)
-                if normalized is not None:
-                    value[key] = normalized
-                    continue
-            _normalize_nested_paths(nested_value, path_keys, base_dir)
-        return value
-    if isinstance(value, list):
-        for item in value:
-            _normalize_nested_paths(item, path_keys, base_dir)
-    return value
-
-
-def _normalize_config_mapping(
-    config_mapping: Any,
-    *,
-    path_keys: Iterable[str],
-    base_dir: Path,
-) -> None:
-    if not isinstance(config_mapping, dict):
-        return
-    path_key_set = set(path_keys)
-    for config in config_mapping.values():
-        _normalize_nested_paths(config, path_key_set, base_dir)
-
-
-def normalize_execution_context_paths(ctx: Any, base_dir: Path) -> None:
-    """Absolutise all relative filesystem paths in the execution *ctx*."""
-    for path_attr in ("input_path", "output_path"):
-        value = getattr(ctx, path_attr, None)
-        normalized = _absolutize_path_value(value, base_dir)
-        if normalized is not None and normalized != value:
-            setattr(ctx, path_attr, normalized)
-
-    global_config = getattr(ctx, "global_config", None)
-    if isinstance(global_config, dict):
-        for path_key in ("input_path", "output_path", "model_registry_path", "mlops_path"):
-            value = global_config.get(path_key)
-            normalized = _absolutize_path_value(value, base_dir)
-            if normalized is not None and normalized != value:
-                global_config[path_key] = normalized
-
-    _normalize_config_mapping(
-        getattr(ctx, "input_config", None),
-        path_keys=("filepath", "path"),
-        base_dir=base_dir,
-    )
-    _normalize_config_mapping(
-        getattr(ctx, "output_config", None),
-        path_keys=("filepath", "path", "checkpointLocation", "schemaLocation"),
-        base_dir=base_dir,
-    )
-
-    nodes_config = getattr(ctx, "nodes_config", None)
-    if isinstance(nodes_config, dict):
-        _normalize_config_mapping(
-            {
-                name: node
-                for name, node in nodes_config.items()
-                if isinstance(node, dict) and node.get("type") == "streaming"
-            },
-            path_keys=(
-                "path",
-                "checkpoint_location",
-                "checkpointLocation",
-                "schemaLocation",
-            ),
-            base_dir=base_dir,
-        )
-
-
-def select_execution_cwd(source_path: Path, env_dir: Path, ctx: Any) -> Path:
-    """Choose the best working directory for the execution."""
-    global_config = getattr(ctx, "global_config", {}) or {}
-    candidate_paths = [
-        global_config.get("input_path"),
-        global_config.get("output_path"),
-    ]
-    relative_paths = [
-        Path(str(v))
-        for v in candidate_paths
-        if isinstance(v, str) and v.strip() and not Path(str(v)).is_absolute()
-    ]
-    if not relative_paths:
-        return source_path
-
-    root_matches = sum(1 for p in relative_paths if (source_path / p).exists())
-    env_matches = sum(1 for p in relative_paths if (env_dir / p).exists())
-
-    if root_matches > 0 and root_matches >= env_matches:
-        return source_path
-    if env_matches > root_matches:
-        return env_dir
-    return source_path
+from typing import Any
 
 
 def load_project_context(path: Path, env: str) -> Any:
@@ -162,9 +34,10 @@ def load_project_context(path: Path, env: str) -> Any:
     load it: never importing Python from configuration (``allow_python_config=False``),
     and stamped with the workspace it belongs to (see :func:`stamp_context`).
     """
-    from ducta import find_project_root, load_project_v2, normalize_workspace_path
+    from ducta import find_project_root, load_project_v2
 
     from ducta_server.projects.store.errors import ValidationError, WorkspaceNotFoundError
+    from ducta_server.projects.workspace import normalize_workspace_path
 
     original = Path(path).resolve()
     workspace = normalize_workspace_path(original)
@@ -189,14 +62,10 @@ def load_project_context(path: Path, env: str) -> Any:
 
 
 def stamp_context(ctx: Any, workspace: Path, env: str) -> None:
-    """Record on *ctx* the workspace it was loaded from and the directory its
-    relative paths resolve against (``<workspace>/<env>`` when that exists)."""
-    env_dir = workspace / env if (workspace / env).is_dir() else workspace
+    """Record on *ctx* the workspace it was loaded from."""
     for attr, value in (
         ("workspace_root", workspace),
         ("source_path", workspace),
-        ("env_dir", env_dir),
-        ("path_resolution_base", env_dir),
     ):
         try:
             setattr(ctx, attr, value)

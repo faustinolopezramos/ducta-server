@@ -98,6 +98,15 @@
   margin: var(--space-2) var(--space-2);
   flex-shrink: 0;
 }
+/* Which project the sections open, when no project page is in front. */
+.rail-project {
+  padding: 0 var(--space-3) var(--space-1);
+  overflow: hidden;
+  color: var(--rail-ink);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .rail-spacer { flex: 1; }
 
 .rail-item {
@@ -174,15 +183,16 @@
   padding: var(--space-2);
   border-top: 1px solid var(--rail-border);
 }
-.rail-toggle { width: 100%; }
+.rail-toggle-row { display: flex; align-items: center; gap: var(--space-2); }
+.rail-toggle { flex: 1 1 auto; min-width: 0; }
 .ducta-rail[data-collapsed] .rail-toggle { width: 40px; }
 
 .rail-version {
-  margin-left: auto;
+  flex-shrink: 0;
+  padding-right: var(--space-2);
   font-size: var(--text-2xs);
   color: var(--rail-ink);
   font-family: var(--font-mono);
-  opacity: 0.7;
 }
 
 /* Header */
@@ -201,10 +211,13 @@
 
 .header-context {
   display: flex;
+  flex: 1 1 0;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
+/* A long name gives way to what is on its right, never slides under it. */
+.header-context > .ducta-breadcrumbs { flex: 0 1 auto; }
 
 /* Workspace context reads as a subtle chip, so it's legibly the current scope */
 .context-item {
@@ -255,8 +268,30 @@ button.context-item svg { color: var(--text-dim); flex-shrink: 0; }
 .header-actions {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 8px;
 }
+
+/* ⌘K, for whoever does not know the shortcut. */
+.header-search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 180px;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.header-search:hover { border-color: var(--border-hover); color: var(--text); }
+.header-search:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.header-search .key-hint { margin-left: auto; }
 
 .icon-btn {
   background: none;
@@ -307,18 +342,26 @@ button.context-item svg { color: var(--text-dim); flex-shrink: 0; }
   .ducta-rail, .ducta-rail[data-collapsed] { width: 100%; height: 56px; border-right: 0; border-top: 1px solid var(--rail-border); flex-direction: row; justify-content: center; }
   .ducta-rail-logo, .ducta-rail-footer, .rail-spacer, .rail-item__label { display: none; }
   .ducta-rail-nav { flex-direction: row; justify-content: space-around; padding: 6px 8px; gap: 2px; overflow-x: auto; }
-  .rail-divider { width: 1px; height: 24px; margin: 0 4px; }
-  .rail-item { width: 40px; height: 40px; padding: 0; justify-content: center; flex: 0 0 auto; }
+  /* Every section fits without scrolling, Settings included; code tools are for a desk. */
+  .rail-divider, .rail-project, .rail-item[data-group="tools"] { display: none; }
+  .rail-item { width: auto; min-width: 32px; max-width: 56px; height: 40px; padding: 0; justify-content: center; flex: 1 1 0; }
   .rail-flyout { display: none; }
   .ducta-header { height: auto; min-height: var(--header-height); padding: 8px 12px; }
-  .header-context { min-width: 0; gap: 6px; }
+  .header-context { gap: 6px; }
   .context-item { min-width: 0; padding: 5px 8px; }
   .context-label { max-width: min(48vw, 220px); }
 }
 
+@media (max-width: 1100px) {
+  .header-search__word, .header-search .key-hint { display: none; }
+  .header-search { min-width: 34px; padding: 0; justify-content: center; }
+}
+
 @media (max-width: 560px) {
+  .context-item .context-label { max-width: 72px; }
   .env-badge { display: none; }
-  .ducta-header { padding: 8px; }
+  .ducta-header { padding: 8px; gap: var(--space-2); }
+  .header-actions { gap: 2px; }
 }
 
 /* ── Loading outlines (PageLoader / ShellLoader) ─────────────────────────── */
@@ -348,3 +391,20 @@ button.context-item svg { color: var(--text-dim); flex-shrink: 0; }
 .rail-mode__switch.is-on { background: var(--primary); }
 .rail-mode__switch.is-on::after { transform: translateX(11px); }
 .ducta-rail[data-collapsed] .rail-mode__switch { display: none; }
+
+/* ── Links and targets, everywhere ──────────────────────────────────────── */
+/* Inside a sentence colour alone does not tell a link from its text. */
+p > a:not([class]),
+.ai-hub__notice a,
+.empty-state__description a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* 24 px is the least a pointer can be asked to hit (WCAG 2.5.8). */
+.tui-table__sort,
+.mlops-run-link:not(p .mlops-run-link),
+.ilog__level-pill,
+.ai-model-chip,
+.env-switcher__select { min-height: 24px; }
+.stream-page__back,
+.stream-page__link,
+.run-page__open { display: inline-flex; align-items: center; min-height: 24px; }
+td > input[type="checkbox"] { width: 16px; height: 16px; margin: 4px; }

@@ -26,11 +26,12 @@ SALES = (
     Path(ducta.__file__).parent / "console" / "skills" / "ducta" / "assets" / "examples" / "sales"
 )
 POLICY = """
-sentinel:
-  enabled: true
-  environments: [dev]
-  retry_infra: {max_attempts: 2, backoff_seconds: [0]}
-  max_actions_per_day: 10
+server:
+  sentinel:
+    enabled: true
+    environments: [dev]
+    retry_infra: {max_attempts: 2, backoff_seconds: [0]}
+    max_actions_per_day: 10
 """
 INFRA = "py4j.protocol.Py4JJavaError: Connection refused (Connection refused)"
 
@@ -566,7 +567,8 @@ def test_a_remote_model_proposes_when_the_project_allows_it(sales):
         (sales / "ducta.yaml")
         .read_text()
         .replace(
-            "  max_actions_per_day: 10\n", "  max_actions_per_day: 10\n  propose: {remote: true}\n"
+            "    max_actions_per_day: 10\n",
+            "    max_actions_per_day: 10\n    propose: {remote: true}\n",
         )
     )
     incident = _code_failure(sales, _remote("**What happened** it broke.", "no blocks"))

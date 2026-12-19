@@ -11,6 +11,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { DagCanvas } from "../../components/Pipeline/DagCanvas";
 import { lensTitle } from "../../utils/lineage";
 import { formatGlyph } from "../../utils/nodePresentation";
+import { pipelineTypeLabel } from "../../utils/pipelineType";
 import { dependsOnFromEdges } from "../../utils/pipelineChain";
 import { useUIStore } from "../../store/uiStore";
 import { IconSitemap, IconArrowRight, IconArrowDown, IconZoomIn, IconZoomOut, IconListDetails } from "@tabler/icons-react";
@@ -96,6 +97,10 @@ export function ProjectDependenciesView({ projectId }: { projectId: string }) {
   const { items, labels, parents } = useMemo(() => {
     const pipelines = Object.keys(data?.pipelines ?? {});
     const dependsOn = dependsOnFromEdges(pipelines, data?.edges ?? []);
+    // A pipeline may wait for another with no dataset between them (`depends_on`).
+    for (const [p, deps] of Object.entries(data?.pipeline_depends_on ?? {})) {
+      for (const d of deps) if (d !== p) dependsOn.get(p)?.add(d);
+    }
     const edgeDatasets = new Map<string, Set<string>>();
     for (const edge of data?.edges ?? []) {
       if (edge.from_pipeline === edge.to_pipeline) continue;
@@ -239,9 +244,9 @@ export function ProjectDependenciesView({ projectId }: { projectId: string }) {
       </ul>
       <DagCanvas
         items={items}
-        // Compact cards are small, so a large project still opens whole down to
-        // 60%; past that it opens from the top, and Fit still shows it all.
-        fitMinZoom={detailed ? 0.85 : 0.6}
+        // An overview: it opens whole as long as its names can be read; a larger
+        // project opens from the top, and Fit still shows it all.
+        fitMinZoom={detailed ? 0.55 : 0.5}
         // No dataset chips sit between the columns here, only a label on the
         // path in focus, so the layers pack closer than on a pipeline canvas.
         layerGap={orientation === "horizontal" ? (detailed ? 220 : 176) : detailed ? 112 : 96}
@@ -299,7 +304,7 @@ export function ProjectDependenciesView({ projectId }: { projectId: string }) {
                 <IconArrowRight className="supernode-go" size={16} stroke={2} />
               </div>
               <div className="supernode-meta">
-                <span className="supernode-type">{pipelineType}</span>
+                <span className="supernode-type" data-type={pipelineType}>{pipelineTypeLabel(pipelineType)}</span>
                 <span className="supernode-count">
                   {item.nodeCount} node{item.nodeCount !== 1 ? "s" : ""}
                 </span>

@@ -34,6 +34,8 @@ export interface ProjectDependencies {
   project_id: string;
   pipelines: Record<string, string[]>;
   edges: ProjectDependencyEdge[];
+  /** Pipeline → the pipelines a run of it runs first (declared or inferred by the engine). */
+  pipeline_depends_on?: Record<string, string[]>;
 }
 
 /**

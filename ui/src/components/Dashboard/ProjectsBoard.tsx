@@ -8,6 +8,7 @@ import type { ProjectSummary } from "../../types";
 import { ACTIVITY_DAYS, runTimestamp, type ProjectActivity } from "../../utils/dashboardStats";
 import { FAILURE_STATUSES } from "../ui/statusMeta";
 import { formatRelative } from "../../utils/timeLabels";
+import { typeCounts } from "../../utils/pipelineType";
 import { routes } from "../../utils/routes";
 import { apiErrorMessage } from "../../api/mutations/errors";
 
@@ -96,6 +97,9 @@ export function ProjectsBoard({ projects, loading, error, onRetry, activity, onD
                     {pipelineCount} pipeline{pipelineCount === 1 ? "" : "s"}
                   </span>
                 </div>
+                {pipelineCount > 0 && typeCounts(project.pipelineTypes) && (
+                  <span className="dash-project-card-types">{typeCounts(project.pipelineTypes)}</span>
+                )}
                 <div className="dash-project-card-foot">
                   {project.configError ? (
                     <span className="dash-project-card-invalid" title={project.configError}>

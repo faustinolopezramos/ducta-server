@@ -86,7 +86,7 @@ export function MLOpsPage() {
               <PermittedButton
                 permission="pipeline.write"
                 variant="primary"
-                onClick={() => navigate(routes.ai(routeProject, "build", { start: "ml" }))}
+                onClick={() => navigate(routes.build(routeProject, undefined, { start: "ml" }))}
               >
                 Train an ML model
               </PermittedButton>

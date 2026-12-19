@@ -50,7 +50,7 @@ class Ambiguous(UnderstandError):
 
 
 class Refused(UnderstandError):
-    """A query broke the safe-query contract (ADR 0002 §2) and was not run."""
+    """A query broke the safe-query contract and was not run."""
 
     status = 422
 

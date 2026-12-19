@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Insights with their evidence (ADR 0008 §5): trends and anomalies of a data product's
+Insights with their evidence: trends and anomalies of a data product's
 approved metrics, computed by code from a certified answer — never guessed by a model.
 
 * **trend**: the least-squares slope over the periods, said as the change from the first

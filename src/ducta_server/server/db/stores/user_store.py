@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Accounts in the database (:class:`DatabaseUserStore`): create, list, change roles and
+passwords, disable; the admin seeded from ``DUCTA_ADMIN_PASSWORD`` on first start; the
+rules for user names, roles and passwords shared with ``ducta-server server user``.
 """
 
 from __future__ import annotations
@@ -208,14 +212,26 @@ class DatabaseUserStore:
             return _row_to_user(row)
 
     async def sign_in_sso(
-        self, username: str, email: Optional[str], roles: Optional[List[str]], default_role: str
+        self,
+        username: str,
+        email: Optional[str],
+        roles: Optional[List[str]],
+        default_role: str,
+        subject: str = "",
     ) -> User:
         """The account of a person who signed in with SSO: created on first sign-in (with
         *roles*, else *default_role*); its roles follow the provider when it maps them.
-        It has no usable password: it signs in only through the provider."""
+        It has no usable password: it signs in only through the provider.
+
+        *subject* is who the provider says it is (issuer and ``sub``), kept in the account:
+        the name alone is not proof. A local account (one with a password) is never taken
+        over, nor an SSO account of another subject that happens to have the same name.
+        """
+        import hashlib
         import secrets
 
         name = check_username(username)
+        bound = "!sso:sub:" + hashlib.sha256(subject.encode("utf-8")).hexdigest()
         factory = get_session_factory()
         if factory is None:
             raise UserAdminError("SSO needs the server's database.")
@@ -228,14 +244,24 @@ class DatabaseUserStore:
                 row = UserRow(
                     id=f"sso-{secrets.token_hex(8)}", username=name,
                     email=(email or f"{name}@sso.local").strip().lower(),
-                    password_hash="!sso:" + secrets.token_hex(16),
+                    password_hash=bound if subject else "!sso:" + secrets.token_hex(16),
                 )  # fmt: skip
                 row.roles = clean
                 session.add(row)
+            elif not row.password_hash.startswith("!sso:"):
+                raise UserAdminError(
+                    f"A local account is named {name}: the identity provider cannot sign in "
+                    "to it. An administrator can rename one of them."
+                )
+            elif row.password_hash.startswith("!sso:sub:") and row.password_hash != bound:
+                raise UserAdminError(f"{name} belongs to another person of the identity provider.")
             elif not row.is_active:
                 raise UserAdminError(f"{name} is disabled.")
             elif roles:
                 row.roles = check_roles(roles)
+            if subject and row.password_hash != bound:
+                # An account made before subjects were kept: bound on its next sign-in.
+                row.password_hash = bound
             await session.commit()
             return _row_to_user(row)
 

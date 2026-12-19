@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-AI ANALYST (ADR 0002, ADR 0006): questions in natural language, answered from the
+AI ANALYST: questions in natural language, answered from the
 approved semantic model with read-only, validated, bounded queries.
 
 Permissions:

@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-What every specialist is (ADR 0006 §1): a name, what it reads and writes, and
+What every specialist is: a name, what it reads and writes, and
 ``run(context) -> Result``. A specialist never calls another, never holds a database
 connection, and reaches data and project files only through Ducta's public API. What it
 returns is checked by code (:mod:`ducta_server.agents.audits`) before anyone sees it.
@@ -111,7 +111,7 @@ class Context:
 
         if self.provider is None:
             raise AIConfigError(
-                "This step needs a model: configure one with `ducta-server setup` or Settings → AI."
+                "This step needs a model: configure one with `ducta-server setup` or in AI › Settings."
             )
         return self.provider
 

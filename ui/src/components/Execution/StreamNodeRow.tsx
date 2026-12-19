@@ -3,6 +3,8 @@ import { IconChevronRight, IconRefresh } from "@tabler/icons-react";
 import { Button } from "../ui/Button";
 import { RateSpark } from "../ui/ThroughputChart";
 import { StreamNodeDetail } from "./StreamNodeDetail";
+import { FoldedError } from "./FoldedError";
+import { errorParts } from "../../utils/errorText";
 import type { StreamingNodeStatus } from "../../api/queries/executions";
 import {
   backpressureText,
@@ -22,13 +24,15 @@ export const needsLook = (n: StreamingNodeStatus) => n.state === "failed" || n.h
 /** What deserves a look comes first: failed, stalled, idle, healthy, then what never ran. */
 export function attentionRank(n: StreamingNodeStatus): number {
   if (n.state === "failed") return 0;
+  if (n.state === "restarting") return 1;
   if (n.state === "active") return n.health === "stalled" ? 1 : n.health === "idle" ? 2 : 3;
   return n.state === "skipped" ? 4 : 5;
 }
 
 /** The line under a node's name: why it is not simply running. Empty for a healthy node. */
 export function nodeNote(n: StreamingNodeStatus): { text: string; tone: "bad" | "warn" | "muted" } | null {
-  if (n.state === "failed") return { text: n.error ?? "The query ended with an error", tone: "bad" };
+  if (n.state === "failed") return { text: errorParts(n.error)?.headline ?? "The query ended with an error", tone: "bad" };
+  if (n.state === "restarting") return { text: errorParts(n.error)?.headline ?? "The query failed and starts again by itself", tone: "warn" };
   if (n.state === "skipped") return { text: n.error ?? "An upstream node did not run", tone: "muted" };
   if (n.state !== "active") return null;
   if (n.health === "stalled") {
@@ -74,7 +78,7 @@ export function StreamNodeRow({
   const from = endpointParts(node.source);
   const to = endpointParts(node.sink);
   const stateWord = streamNodeStateWord(node);
-  const tone = dot === "failed" ? "bad" : dot === "stalled" ? "warn" : dot === "active" ? "good" : "muted";
+  const tone = dot === "failed" ? "bad" : dot === "stalled" || dot === "restarting" ? "warn" : dot === "active" ? "good" : "muted";
   const restartLabel = `Restart node ${node.node}`;
   const restartHint = "Stop this node's query and start it again from its checkpoint; the other nodes keep running";
   // What hovering the trend says: the figures the row's columns hold, plus the batch.
@@ -143,7 +147,7 @@ export function StreamNodeRow({
         <div id={detailId} className="stream-row__more">
           {node.state === "failed" && node.error && (
             <div role="alert" className="stream-errbox">
-              {node.error}
+              <FoldedError text={node.error} />
             </div>
           )}
           <StreamNodeDetail node={node} variant="grid" />

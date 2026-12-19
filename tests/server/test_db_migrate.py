@@ -31,7 +31,7 @@ def _tables(path):
 
 
 #: The newest migration (CONNECT's ``sources`` table).
-HEAD = "0011"
+HEAD = "0012"
 
 
 def _version(path):
@@ -137,7 +137,7 @@ def test_a_database_left_by_ducta_0_2_0_is_restamped_not_refused(tmp_path, old):
 
 
 def test_existing_database_sources_become_personal_connections(tmp_path):
-    """0010 (ADR 0003): a project's database source becomes its owner's personal
+    """0010: a project's database source becomes its owner's personal
     connection; the secret moves to credential version 1; the slug, so the catalog, stays."""
     from pathlib import Path
 

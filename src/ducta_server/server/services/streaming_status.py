@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+The live state of a run's streams for the API: from the engine while it runs them, and
+from their journal once it does not (a stream that never recorded its end reads as
+interrupted).
 """
 
 # The streaming manager's status snapshot, as the API shows it: per node, the

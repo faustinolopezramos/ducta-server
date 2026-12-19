@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,11 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Edits to a pipeline document as small operations (add or remove a node, connect or
+disconnect an input, add or remove an output, set a key), each
+applied in place and returning its inverse, so the canvas can undo and redo exactly what
+it did (:func:`apply_ops`).
 """
 
 from __future__ import annotations

@@ -13,11 +13,13 @@ Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
 WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
 License for the specific language governing permissions and limitations
-under the License.SPDX-License-Identifier: Apache-2.0
+under the License.
+
+SPDX-License-Identifier: Apache-2.0
 
 DUCTA CONNECT: bring a user's data in — files (CSV, Excel) and databases (PostgreSQL,
 SQLite; MySQL and SQL Server with their drivers) — previewed, then imported as Parquet
-into a Ducta project and declared in its catalog (ADR 0003).
+into a Ducta project and declared in its catalog.
 
 * :mod:`~ducta_server.connect.files` — validate, inspect, preview and import an upload;
 * database connectors are Ducta's (``ducta_server.connect.database``, ``ducta_server.connect.land``);

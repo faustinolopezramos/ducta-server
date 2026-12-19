@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Where each node's code is: the folder a project keeps its modules in, the file a
+``run:`` path names, and every top-level function with its line and parameters, read
+from the syntax tree (nothing is imported). The editor and the AI context use it.
 """
 
 from __future__ import annotations

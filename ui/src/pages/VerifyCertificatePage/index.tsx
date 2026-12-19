@@ -69,7 +69,7 @@ export function VerifyCertificatePage() {
         title="Verify a run certificate"
         backTo="/workspace/certificates"
         backLabel="Certificates"
-        description="Paste or upload a certificate JSON to check its integrity and, if you hold the signing key, its authenticity. No account or access to this Ducta instance is required."
+        description="Paste or upload a certificate JSON to check its integrity and, if you hold the signing key, its authenticity. You do not need access to the project that produced it."
       />
 
       <div className="verify-cert-form">

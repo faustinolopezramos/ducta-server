@@ -1,10 +1,11 @@
 /**
- * Horizon 2 (ADR 0008): data products published from certified runs, dashboards whose
+ * Horizon 2: data products published from certified runs, dashboards whose
  * tiles keep the last certified answer, reports and insights
  * (`ducta_server.server.routes.analysis`).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { executionClient } from "./client";
+import type { Chart, ResultColumn } from "./analystApi";
 
 export interface CertifiedRun { run_id: string; status?: string; ended_at?: string; certified_by?: { username?: string } }
 export interface Freshness { latest: CertifiedRun | null; certified: CertifiedRun | null; stale_hours: number | null; newer_uncertified: boolean }
@@ -14,7 +15,7 @@ export interface DataProduct {
 }
 export interface Tile {
   id: string; title: string; product_id: string; plan: Record<string, unknown>; data_product?: string;
-  snapshot?: { run_id: string; taken_at: string; answer: { result?: { columns: { name: string }[]; rows: unknown[][] } } } | null;
+  snapshot?: { run_id: string; taken_at: string; answer: { result?: { columns: ResultColumn[]; rows: unknown[][] }; chart?: Chart | null } } | null;
   warnings?: string[];
 }
 export interface Dashboard { id: string; name: string; tiles: Tile[] }

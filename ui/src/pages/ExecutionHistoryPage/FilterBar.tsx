@@ -3,6 +3,7 @@ import { type ExecutionListFilters, useEnvironments, useServerProjects } from ".
 import { IconSearch, IconX } from "@tabler/icons-react";
 import { DATE_PRESETS, datePresetSince } from "./helpers";
 import { EXECUTION_STATUSES, STATUS_META } from "../../components/ui/statusMeta";
+import { PIPELINE_TYPES, pipelineTypeLabel, type PipelineType } from "../../utils/pipelineType";
 import { FilterMenu } from "./FilterMenu";
 import "./FilterBar.css";
 
@@ -17,14 +18,19 @@ export function FilterBar({
   onChange,
   pipelines,
   lockedProject,
+  type = null,
+  onTypeChange,
 }: {
   filters: ExecutionListFilters;
   onChange: (f: ExecutionListFilters) => void;
   pipelines: string[];
   /** Under a project: no project picker, and "Clear" keeps the project. */
   lockedProject?: string;
+  /** The pipelines' kind; the filter is offered only with a handler. */
+  type?: PipelineType | null;
+  onTypeChange?: (type: PipelineType | null) => void;
 }) {
-  const hasFilters = Object.entries(filters).some(([k, v]) => v && !(lockedProject && k === "project_id"));
+  const hasFilters = type !== null || Object.entries(filters).some(([k, v]) => v && !(lockedProject && k === "project_id"));
   const [search, setSearch] = useState(filters.q ?? "");
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { data: envsData } = useEnvironments();
@@ -76,7 +82,7 @@ export function FilterBar({
           value={search}
           onChange={(e) => commitSearch(e.target.value)}
           placeholder="Search id, pipeline, error…"
-          aria-label="Search executions"
+          aria-label="Search runs"
         />
       </label>
 
@@ -94,6 +100,15 @@ export function FilterBar({
           options={pipelines.map((p) => ({ value: p, label: p }))}
           selected={filters.pipeline_name ? [filters.pipeline_name] : []}
           onChange={([p]) => onChange({ ...filters, pipeline_name: p })}
+        />
+      )}
+
+      {onTypeChange && (
+        <FilterMenu
+          label="Type"
+          options={PIPELINE_TYPES.map((t) => ({ value: t, label: pipelineTypeLabel(t) }))}
+          selected={type ? [type] : []}
+          onChange={([t]) => onTypeChange((t as PipelineType | undefined) ?? null)}
         />
       )}
 
@@ -163,6 +178,7 @@ export function FilterBar({
           className="run-filters__clear"
           onClick={() => {
             setCustomOpen(false);
+            onTypeChange?.(null);
             onChange(lockedProject ? { project_id: lockedProject } : {});
           }}
         >

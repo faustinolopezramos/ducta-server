@@ -21,7 +21,7 @@ The analytic plan: what a question asks, in the words of the approved semantic m
 
 A plan is data. A model writes it (or a person, through the API); it is validated
 here, its names are resolved against the approved model (:mod:`.resolve`), and only
-then compiled to SQL by code (:mod:`.compile`). A model never writes SQL (ADR 0002).
+then compiled to SQL by code (:mod:`.compile`). A model never writes SQL.
 """
 
 from __future__ import annotations

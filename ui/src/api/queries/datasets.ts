@@ -36,6 +36,8 @@ export interface ProjectDatasets {
   project_id: string;
   datasets: ProjectDataset[];
   count: number;
+  /** Path name → catalog name, for datasets a stream declares by path. */
+  aliases?: Record<string, string>;
 }
 
 /**

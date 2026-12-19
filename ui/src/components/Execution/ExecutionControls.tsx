@@ -61,7 +61,7 @@ export function ExecutionControls({
             <Button variant="ghost" size="sm"
               onClick={() => setShowParams(!showParams)}
               aria-expanded={showParams}
-              title="Execution parameters (start date, end date)"
+              title="Run parameters (start date, end date)"
               leftIcon={<IconSettings size={15} />}>
               {datesSummary}
             </Button>
@@ -119,7 +119,7 @@ export function ExecutionControls({
           <Button variant="danger" size="sm"
             disabled={isCancelling} loading={isCancelling}
             onClick={handleCancel}
-            title="Cancel running execution"
+            title="Cancel this run"
             leftIcon={<IconPlayerStop size={15} />}>
             Cancel
           </Button>
@@ -152,7 +152,7 @@ export function ExecutionControls({
                 onSuccess: (result: any) => {
                   setPreflightResult(result);
                   if (result.ok && result.warnings.length === 0) {
-                    show(`Preflight passed — ${pipelineName} is ready to run`, "success");
+                    show(`Preflight passed: ${pipelineName} is ready to run`, "success");
                   }
                 },
                 onError: (e) => show(e?.message || "Preflight failed", "error"),

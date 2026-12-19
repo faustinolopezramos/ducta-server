@@ -75,7 +75,7 @@ export const STATUS_META: Record<Status, StatusMeta> = {
   warning:         { label: "Warning",         Icon: IconAlertTriangle,     glyph: "!", color: colors.amber,     tone: "warn" },
   partial_failure: { label: "Partial failure", Icon: IconAlertTriangle,     glyph: "!", color: colors.amber,     tone: "warn" },
   failed:          { label: "Failed",          Icon: IconCircleX,           glyph: "✕", color: colors.red,       tone: "bad" },
-  error:           { label: "Error",           Icon: IconCircleX,           glyph: "✕", color: colors.red,       tone: "bad" },
+  error:           { label: "Failed",          Icon: IconCircleX,           glyph: "✕", color: colors.red,       tone: "bad" },
   cancelled:       { label: "Cancelled",       Icon: IconBan,               glyph: "■", color: colors.amber,     tone: "warn" },
   skipped:         { label: "Skipped",         Icon: IconPlayerSkipForward, glyph: "–", color: colors.amber,     tone: "warn" },
   // A quality gate rejected a node's data: the run finished without an error
@@ -90,10 +90,27 @@ export const STATUS_META: Record<Status, StatusMeta> = {
   stopped:         { label: "Stopped",         Icon: IconBan,               glyph: "■", color: colors.textMuted, tone: "neutral" },
 };
 
+/** Other words servers and trackers (MLflow's COMPLETED) use for the same states. */
+const SAME_AS: Record<string, Status> = {
+  active: "running",
+  completed: "success",
+  succeeded: "success",
+  ok: "success",
+  done: "success",
+  queued: "pending",
+  canceled: "cancelled",
+  skip: "skipped",
+};
+
 /** Meta for a raw backend status, or undefined for a value outside the domain. */
 export function statusMetaFor(raw: string | null | undefined): StatusMeta | undefined {
-  return raw ? STATUS_META[raw.toLowerCase() as Status] : undefined;
+  if (!raw) return undefined;
+  const key = raw.toLowerCase();
+  return STATUS_META[SAME_AS[key] ?? (key as Status)];
 }
+
+/** The app's one word for a raw status; an unknown one reads as it came. */
+export const statusLabel = (raw: string | null | undefined): string => statusMetaFor(raw)?.label ?? raw ?? "—";
 
 /**
  * Every status an execution record can carry — mirrors the backend's

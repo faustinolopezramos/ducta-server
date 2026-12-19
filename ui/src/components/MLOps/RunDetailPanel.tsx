@@ -1,3 +1,5 @@
+import { statusTone } from "../ui/StatusBadge";
+import { statusLabel } from "../ui/statusMeta";
 import React from "react";
 import { SlidePanel } from "../ui/SlidePanel";
 import { Link } from "react-router-dom";
@@ -97,12 +99,8 @@ export function RunDetailPanel({
   project?: string;
 }) {
   const metrics = lastMetricValues(run);
-  const statusColor =
-    run.status === "COMPLETED"
-      ? "var(--success)"
-      : run.status === "FAILED"
-        ? "var(--danger)"
-        : "var(--warning)";
+  const tone = statusTone(run.status);
+  const statusColor = tone === "ok" ? "var(--success)" : tone === "bad" ? "var(--danger)" : "var(--warning)";
 
   return (
     <SlidePanel
@@ -116,7 +114,7 @@ export function RunDetailPanel({
     >
       <div className="run-detail-panel__s9">
         <div className="run-detail-panel__s10">
-          <span className="run-detail-panel__s16" style={{ color: statusColor }}>{run.status}</span>
+          <span className="run-detail-panel__s16" style={{ color: statusColor }}>{statusLabel(run.status)}</span>
           {run.duration_seconds != null && (
             <span className="run-detail-panel__s11">
               {Number(run.duration_seconds).toFixed(1)}s

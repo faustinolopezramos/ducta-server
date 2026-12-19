@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
 UNDERSTAND's way to the data: Ducta's query service (:class:`ducta_server.data.query.reader.QueryReader`,
 :func:`ducta_server.data.locate.locate_dataset`), with UNDERSTAND's limits and errors.
 
-Reading datasets is the engine's (ADR 0001 §6). This module only passes UNDERSTAND's
+Reading datasets is the engine's. This module only passes UNDERSTAND's
 limits (``DUCTA_UNDERSTAND_MEMORY_MB``, ``DUCTA_UNDERSTAND_TIMEOUT_SECONDS``) and turns
 Ducta's query errors into :mod:`ducta_server.understand.errors`, which carry HTTP statuses.
 """

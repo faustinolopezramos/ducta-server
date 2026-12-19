@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,12 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+One run, start to finish, inside a worker thread (:func:`run_pipeline_sync`): the
+project's context, the intent guard, which nodes run, sample runs and reproductions
+(their writes sent away from the real datasets), then the pipeline itself, in this
+process or in a child process (``RUN_ISOLATION``) or under a debugger, with its log
+header and footer and its certificate linked to the record.
 """
 
 from __future__ import annotations
@@ -28,15 +34,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
-from ducta import DuctaError, state
+from ducta import DuctaError, absolute_paths, state
 from loguru import logger  # type: ignore
 
 from ducta_server.engine.run import (
     RETRAIN_ATTR,
     RUN_ID_ATTR,
     get_context_value,
-    normalize_execution_context_paths,
-    select_execution_cwd,
 )
 from ducta_server.server.execution.output_capture import ProcessOutputCapture
 
@@ -47,8 +51,8 @@ _stdout_capture_lock = threading.Lock()
 def _acquire_stdout_capture_lock(timeout: float) -> Iterator[None]:
     """Acquire `_stdout_capture_lock` with a timeout instead of blocking forever.
 
-    `Future.cancel()`/a timeout can't actually kill a running thread (same
-    limitation already documented for `ducta.core.execution`), so a
+    `Future.cancel()`/a timeout can't actually kill a running thread (the same
+    limitation as Ducta's own executor), so a
     hung execution keeps holding this process-global lock indefinitely. An
     unbounded `acquire()` here meant one hung execution silently wedged
     every future execution forever with no visible error. Failing fast with
@@ -197,13 +201,12 @@ def _resolve_execution_context(
     env: str,
     pipeline_name: str,
     timeout_handler: Any,
-) -> "tuple[Any, Path]":
-    """Build the pipeline execution ``Context`` and the directory it runs in."""
+) -> Any:
+    """Build the pipeline execution ``Context``; a run's directory is the project root."""
     from ducta_server.server.workspace.manager import (
         WorkspaceManager,  # avoid circular at module level
     )
 
-    env_dir = source_path / env if (source_path / env).is_dir() else source_path
     workspace = WorkspaceManager(source_path)
     if timeout_handler:
         timeout_handler.verify()
@@ -211,7 +214,7 @@ def _resolve_execution_context(
         ctx = workspace.load_context(env)
     except Exception as exc:
         raise RuntimeError(f"Failed to load context for env '{env}': {exc}") from exc
-    return ctx, env_dir
+    return ctx
 
 
 def _check_intent(engine: Any, spec: RunSpec, ctx: Any) -> None:
@@ -258,17 +261,7 @@ def _dispatch_pipeline_type(
         # Validate the pipeline exists and log its plan without executing.
         _log_dry_run(engine, spec)
     elif pipeline_type in (PipelineType.STREAMING.value, PipelineType.HYBRID.value):
-        _gs = getattr(ctx, "global_config", {}) or {}
-        _transform_modules = _gs.get("streaming_transform_modules") or []
-        if isinstance(_transform_modules, str):
-            _transform_modules = [_transform_modules]
-        if _transform_modules:
-            logger.info(
-                "Registering streaming transforms from global_config: {}",
-                _transform_modules,
-            )
-            engine.register_streaming_transforms(list(_transform_modules))
-
+        # settings.streaming_transform_modules is registered by Ducta itself.
         # Force sync mode so the execution blocks the worker thread while queries are active
         _check_intent(engine, spec, ctx)
         engine.run_pipeline_chain(**chain_kwargs, execution_mode="sync")
@@ -287,7 +280,7 @@ def _dispatch_pipeline_type(
 def _attach_stream_alerts(
     engine: Any, source_path: Any, project_id: Any, env: str, pipeline_type: str = "streaming"
 ) -> None:
-    """Send the project's ``alerts:`` for a stream's live events (failure, stall,
+    """Send the project's ``server.alerts`` for a stream's live events (failure, stall,
     quarantine) while it runs, not only when the run ends — a hybrid run's stream
     phase included."""
     from ducta_server.server.services.alerts import notify_stream_event
@@ -635,7 +628,7 @@ def run_pipeline_sync(
 
                 original_cwd = os.getcwd()
                 try:
-                    ctx, env_dir = _resolve_execution_context(
+                    ctx = _resolve_execution_context(
                         source_path, env, pipeline_name, timeout_handler
                     )
 
@@ -656,9 +649,9 @@ def run_pipeline_sync(
                         # stream stays findable after the server restarts.
                         _gs["api_execution_id"] = execution_id
 
-                    execution_cwd = select_execution_cwd(source_path, env_dir, ctx)
-                    os.chdir(execution_cwd)
-                    normalize_execution_context_paths(ctx, execution_cwd)
+                    # Relative paths are the project root's, as for `ducta run`.
+                    os.chdir(source_path)
+                    absolute_paths(ctx, source_path)
                     redirect_run_writes(ctx, spec)
                     mark_started_by(ctx, spec)
 

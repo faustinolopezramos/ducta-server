@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,11 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+The read half of :class:`~ducta_server.server.execution.manager.ExecutionManager`: one
+run, a filtered and paginated history, and logs, merged from memory, ``RUNS_DIR``, the
+database and the runs started by ``ducta start``; a run nobody runs any more reads as
+interrupted.
 """
 
 from __future__ import annotations
@@ -209,13 +214,16 @@ class _ReadsMixin(_Base):
             ids = _project_ids(workspace)
             all_executions = [e for e in all_executions if ran_in(e, workspace, ids)]
             # Runs started from the CLI have a certificate and no server record.
-            from ducta_server.server.execution.cli_runs import workspace_cli_runs
+            from ducta_server.server.execution.cli_runs import link_chain_runs, workspace_cli_runs
 
             known = {e.certificate_run_id for e in all_executions if e.certificate_run_id}
             known.update(e.id for e in all_executions)
-            all_executions.extend(workspace_cli_runs(Path(workspace), known))
+            unrecorded = workspace_cli_runs(Path(workspace), known)
+            all_executions.extend(link_chain_runs(unrecorded, all_executions, Path(workspace)))
         if pipeline_name:
-            all_executions = [e for e in all_executions if e.pipeline_name == pipeline_name]
+            # One pipeline or several, comma-separated (the run list filters by type).
+            names = {n.strip() for n in pipeline_name.split(",") if n.strip()}
+            all_executions = [e for e in all_executions if e.pipeline_name in names]
         if node_name:
             all_executions = [e for e in all_executions if e.node_name == node_name]
         if status:

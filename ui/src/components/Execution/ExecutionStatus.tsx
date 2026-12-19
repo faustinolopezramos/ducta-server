@@ -64,7 +64,7 @@ export function ExecutionStatus({
           <button
             onClick={() => setExpandedError(false)}
             className="execution-status__s3"
-            aria-label="Contraer error"
+            aria-label="Collapse error"
             title="Collapse error"
           >
             <IconChevronUp size={14} />
@@ -97,7 +97,7 @@ export function ExecutionStatus({
           onClick={() => setExpandedError(true)}
           className="execution-status__s6"
           title={`Click to expand full error\n\n${error_message}`}
-          aria-label="Expandir mensaje de error completo"
+          aria-label="Expand the full error"
         >
           {error_message} ▼
         </button>

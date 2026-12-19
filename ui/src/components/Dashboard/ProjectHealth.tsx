@@ -1,9 +1,12 @@
 import { Link } from "react-router-dom";
-import { useProjectMetrics } from "../../api/queries";
+import { useProjectMetrics, useServerProjectPipelines } from "../../api/queries";
 import { Skeleton, Sparkline, StatusBadge } from "../ui";
 import { formatDuration } from "../../utils/formatDuration";
 import { formatRelative } from "../../utils/timeLabels";
+import { isStreamType } from "../../utils/pipelineType";
 import { routes } from "../../utils/routes";
+
+const STREAM_HINT = "A stream runs until it is stopped. See its monitor for rate and latency.";
 
 const FRESHNESS: Record<string, { label: string; tone: string }> = {
   ok: { label: "fresh", tone: "ok" },
@@ -19,6 +22,7 @@ const FRESHNESS: Record<string, { label: string; tone: string }> = {
  */
 export function ProjectHealth({ projectId, env }: { projectId: string; env: string }) {
   const { data, isLoading } = useProjectMetrics(projectId, env);
+  const { data: specs } = useServerProjectPipelines(projectId);
   if (isLoading) return <Skeleton variant="block" height="120px" />;
   if (!data || data.pipelines.length === 0) return null;
   if (data.pipelines.every((p) => p.runs === 0 && !p.sla)) {
@@ -45,14 +49,16 @@ export function ProjectHealth({ projectId, env }: { projectId: string; env: stri
         </thead>
         <tbody>
           {data.pipelines.map((p) => {
+            // A stream runs until it is stopped: it has no duration, trend or success rate.
+            const streams = isStreamType(specs?.pipelines?.[p.pipeline]?.type);
             const f = FRESHNESS[p.freshness] ?? FRESHNESS.unknown;
             return (
               <tr key={p.pipeline}>
                 <th scope="row"><Link to={routes.pipeline(projectId, p.pipeline)} className="mono">{p.pipeline}</Link></th>
                 <td>{p.last_status ? <><StatusBadge status={p.last_status} size="sm" variant="dot" /> {formatRelative(p.last_run_at)}</> : "—"}</td>
-                <td>{p.success_rate != null ? `${Math.round(p.success_rate * 100)}% of ${p.runs}` : "—"}</td>
-                <td className="mono">{p.p50_seconds != null ? `${formatDuration(p.p50_seconds)} / ${formatDuration(p.p95_seconds ?? 0)}` : "—"}</td>
-                <td><Sparkline points={p.trend} label={`${p.pipeline}: last ${p.trend.length} runs`} /></td>
+                <td title={streams ? STREAM_HINT : undefined}>{!streams && p.success_rate != null ? `${Math.round(p.success_rate * 100)}% of ${p.runs}` : "—"}</td>
+                <td className="mono" title={streams ? STREAM_HINT : undefined}>{!streams && p.p50_seconds != null ? `${formatDuration(p.p50_seconds)} / ${formatDuration(p.p95_seconds ?? 0)}` : "—"}</td>
+                <td>{streams ? "—" : <Sparkline points={p.trend} label={`${p.pipeline}: last ${p.trend.length} runs`} />}</td>
                 <td>
                   <span className={`project-health__fresh tone-${f.tone}`} title={p.sla ? `SLA: ${p.sla}` : "Set metadata.sla on the pipeline"}>
                     {f.label}

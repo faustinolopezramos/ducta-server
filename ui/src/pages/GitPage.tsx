@@ -94,7 +94,7 @@ export function GitPage() {
     <PageContainer>
       <PageHeader
         title="Git"
-        description="Stage, commit, and push your workspace changes."
+        description="The workspace’s repository, shared by every project in it: stage, commit and push."
         actions={gitAvailable ? <Button variant="secondary" size="sm" onClick={() => setIdentityOpen(true)}>Commit author</Button> : undefined}
       />
 

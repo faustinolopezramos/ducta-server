@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Runs over the API: their status (:class:`ExecutionStatus`), the record
+(:class:`ExecutionResponse`), log lines, run, sweep and cancel requests, categorised
+errors, and the live state of streaming pipelines.
 """
 
 from __future__ import annotations
@@ -46,7 +50,7 @@ class ExecutionStatus(str, Enum):
     #: At least one node's quality gate rejected its data. The run finished
     #: without an error, but it did not do all of its work. Distinct from SKIPPED
     #: (data absent) and from FAILED (something broke); mirrors
-    #: ``ducta.core.results.RunStatus.GATE_BLOCKED``.
+    #: Ducta's own ``gate_blocked`` run status.
     GATE_BLOCKED = "gate_blocked"
     #: Stopped at a data breakpoint, after a node, until resumed or cancelled.
     PAUSED = "paused"
@@ -135,13 +139,18 @@ class ExecutionResponse(BaseModel):
             "None on records written before it existed."
         ),
     )
-    origin: Literal["server", "cli"] = Field(
+    origin: Literal["server", "cli", "chain"] = Field(
         default="server",
         description=(
             "`server` for a run this server started; `cli` for a run known only from its "
             "Run Certificate (started with `ducta start`). A `cli` run has no logs here: "
-            "its id is the certificate's run_id."
+            "its id is the certificate's run_id. `chain` for a pipeline a server run ran "
+            "before its own: see `parent_execution_id`, whose logs cover it."
         ),
+    )
+    parent_execution_id: Optional[str] = Field(
+        default=None,
+        description="For a `chain` run, the server run that ran it on the way to its own pipeline",
     )
 
     @field_validator("started_at", "finished_at", mode="after")

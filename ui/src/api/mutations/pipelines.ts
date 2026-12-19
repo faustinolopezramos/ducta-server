@@ -52,6 +52,8 @@ export interface ExecutePipelinePayload {
   debug?: boolean;
   /** Data breakpoints: pause after each of these nodes until resumed. */
   pauseAfter?: string[];
+  /** Skip the upstream pipelines whose data is already up to date. */
+  reuseUpstream?: boolean;
 }
 
 /** Launch a hyperparameter sweep (one execution per combination). */
@@ -182,6 +184,7 @@ export const useExecutePipeline = () => {
       sampleRows,
       debug,
       pauseAfter,
+      reuseUpstream,
     }: ExecutePipelinePayload) =>
       executionClient
         .post(`/projects/${projectId}/pipelines/${pipelineName}/execute`, {
@@ -199,6 +202,7 @@ export const useExecutePipeline = () => {
           ...(sampleRows ? { sample_rows: sampleRows } : {}),
           ...(debug ? { debug: true } : {}),
           ...(pauseAfter?.length ? { pause_after: pauseAfter } : {}),
+          ...(reuseUpstream ? { reuse_upstream: true } : {}),
         })
         .then((r) => r.data),
     onSuccess: () => {

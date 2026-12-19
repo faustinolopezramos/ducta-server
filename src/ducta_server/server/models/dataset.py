@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,9 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Datasets as API resources: identity, storage per environment, and wiring (the nodes that
+write and read each one), with the medallion layer read from its name.
 """
 
 from __future__ import annotations
@@ -108,12 +111,22 @@ class DatasetListResponse(BaseModel):
     project_id: str
     datasets: List[DatasetResponse]
     count: int
+    aliases: Dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Path name → catalog name, for datasets a stream node declares by path "
+            "(`silver/orders_enriched` → `silver.orders.enriched`)"
+        ),
+    )
 
 
 def medallion_layer(name: str) -> Optional[str]:
     """Return the medallion layer encoded in *name*'s namespace, if any.
 
-    ``bronze.events`` and a stream endpoint's ``bronze/fraud_events`` alike.
+    ``bronze.events`` and a stream endpoint's ``bronze/fraud_events`` alike; ``golden``
+    is gold, projects name that layer both ways.
     """
     head = re.split(r"[./]", name, maxsplit=1)[0].strip().lower()
+    if head == "golden":
+        head = "gold"
     return head if head in MEDALLION_LAYERS else None

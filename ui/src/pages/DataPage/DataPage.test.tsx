@@ -53,6 +53,7 @@ vi.mock("../../api/client", () => {
   const client = {
     get: (url: string) => {
       if (url === "/auth/me") return Promise.resolve({ data: { id: userId, username: "x", permissions } });
+      if (url === "/ai/settings") return Promise.resolve({ data: { configured: true, model: "m" } });
       if (url.endsWith("/understand/datasets")) return Promise.resolve({ data: datasets });
       if (url.endsWith("/sources.pedidos/profile")) return Promise.resolve({ data: profile });
       if (url.endsWith("/profile")) return Promise.reject({ response: { status: 404, data: { detail: "not profiled" } } });
@@ -211,8 +212,7 @@ describe("DataPage (profile, relationships, metrics)", () => {
 
   it("asks the AI and says the proposals wait for review", async () => {
     renderAt();
-    fireEvent.click(await screen.findByRole("button", { name: "More data actions" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Suggest with AI" }));
+    fireEvent.click(await enabled(await screen.findByRole("button", { name: "Suggest with AI" })));
     expect(await screen.findByText(/1 definition\(s\) and 0 relationship\(s\) proposed/)).toBeTruthy();
     expect(screen.getByText(/did not fit the data/)).toBeTruthy();
   });

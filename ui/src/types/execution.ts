@@ -35,7 +35,9 @@ export interface Execution {
   rerun_all?: boolean;
   certificate_run_id?: string;
   /** `cli`: a run started with `ducta start`, known only from its certificate (no logs, no actions). */
-  origin?: "server" | "cli";
+  origin?: "server" | "cli" | "chain";
+  /** For a `chain` run, the server run that ran it on the way to its own pipeline. */
+  parent_execution_id?: string | null;
   /** What the pipeline's `retrain:` did after this run; absent when it did not retrain. */
   retrain?: RunRetrain | null;
 }

@@ -158,8 +158,8 @@ export const useExecutionErrors = (executionId: string | null | undefined) =>
 /** One streaming node of a running execution (mirrors StreamingNodeStatus). */
 export interface StreamingNodeStatus {
   node: string;
-  /** active · failed · skipped (never started) · stopped */
-  state: "active" | "failed" | "skipped" | "stopped" | string;
+  /** active · restarting · failed · skipped (never started) · stopped */
+  state: "active" | "restarting" | "failed" | "skipped" | "stopped" | string;
   error?: string | null;
   last_batch_id?: number | null;
   num_input_rows?: number | null;
@@ -177,6 +177,9 @@ export interface StreamingNodeStatus {
   health?: "idle" | "stalled" | null;
   /** Seconds the query has reported without input rows. */
   idle_seconds?: number | null;
+  /** Automatic restarts in the current failure, and seconds left before the next (state `restarting`). */
+  restarts?: number | null;
+  next_restart_in_seconds?: number | null;
 }
 
 export interface StreamingPipelineStatus {
@@ -205,13 +208,18 @@ export const STREAMING_POLL_MS = 5000;
  * GET /executions/{id}/streaming — polled while the execution is running and
  * holds a streaming engine; stops by itself once `active` turns false.
  */
-export const useExecutionStreaming = (executionId: string, enabled: boolean) =>
+/**
+ * An execution's streams. Polled until the server says no engine holds them, which is
+ * one read past the end: that last answer (from the journal) is the only one that says
+ * which node failed. `live` keeps polling while the run is known to be starting.
+ */
+export const useExecutionStreaming = (executionId: string, enabled: boolean, live = false) =>
   useQuery<StreamingStatusResponse>({
     queryKey: qk.executions.streaming(executionId),
     queryFn: () => client.get(`/executions/${executionId}/streaming`).then((r) => r.data),
     enabled: !!executionId && enabled,
     refetchInterval: (query: { state: { data?: StreamingStatusResponse } }) =>
-      query.state.data?.active === false ? false : STREAMING_POLL_MS,
+      !live && query.state.data?.active === false ? false : STREAMING_POLL_MS,
     staleTime: 0,
   });
 

@@ -1,4 +1,4 @@
-"""UNDERSTAND acceptance (ADR 0003): a person loads data and Ducta describes its structure,
+"""UNDERSTAND acceptance: a person loads data and Ducta describes its structure,
 finds its relationships, and lets the business define what its metrics mean.
 
 Through the HTTP API, as the web app uses it: CONNECT imports three files, then the

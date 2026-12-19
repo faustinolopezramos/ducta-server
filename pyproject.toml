@@ -25,6 +25,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
 packages = [
     { include = "ducta_server", from = "src" },
@@ -39,7 +40,7 @@ exclude = [
 ]
 
 [tool.poetry.dependencies]
-python = ">=3.11,<3.15"
+python = ">=3.11,<3.16"
 # The pipeline engine, a dependency like any other, from PyPI. ducta_server imports it only
 # through its public API, `import ducta` (stable within a minor release;
 # tests/test_ducta_boundary.py), so any patch release of this minor (a security
@@ -55,7 +56,11 @@ pyarrow = [                                # Parquet written by CONNECT imports 
 # sqlglot parses every analyst query for the safe-query allowlist (ADR 0002): the
 # validator is tested against this major version, so it is pinned to it.
 sqlglot = ">=30.0.0,<31.0.0"
-pandas = "^2.0.0"
+# Ducta's range: pandas 3 on Python 3.15 only (pandas 2 has no build for it).
+pandas = [
+    { version = ">=2.0.0,<3.0.0", python = "<3.15" },
+    { version = ">=3.0.0,<4.0.0", python = ">=3.15" },
+]
 loguru = "^0.7.0"
 PyYAML = "^6.0"
 rich = ">=13.0.0,<16.0.0"

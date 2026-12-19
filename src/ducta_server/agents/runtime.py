@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The runtime under the Director (ADR 0006 §3): code, not a model. It enforces
+The runtime under the Director: code, not a model. It enforces
 
 * **allowed moves** — the journey's state machine (:mod:`ducta_server.agents.journey`);
 * **permissions** — every task runs with the permissions of the person behind the goal;

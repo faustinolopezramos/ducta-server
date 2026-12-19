@@ -1,5 +1,5 @@
 /**
- * What a table is before it is imported (ADR 0003 §6): the keys its database declares,
+ * What a table is before it is imported: the keys its database declares,
  * and a profile of a bounded sample on request. Figures are labelled as a sample's.
  */
 import { Button } from "../ui/Button";

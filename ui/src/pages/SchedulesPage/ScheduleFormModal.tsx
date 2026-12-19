@@ -9,6 +9,8 @@ import {
   type PipelineSchedule,
 } from "../../api/schedulesApi";
 import { validateCron } from "../../utils/cron";
+import { useSourceStore } from "../../store/workspace";
+import { pipelineType } from "../../utils/pipelineType";
 import { SchedulePicker } from "./SchedulePicker";
 import "./ScheduleFormModal.styles.css";
 
@@ -18,17 +20,19 @@ import "./ScheduleFormModal.styles.css";
  *  pipeline, cron, environment and advanced fields change. */
 export function ScheduleFormModal({
   schedule,
+  defaultProjectId = "",
   onClose,
-}: Readonly<{ schedule?: PipelineSchedule; onClose: () => void }>) {
+}: Readonly<{ schedule?: PipelineSchedule; /** The project the page is under. */ defaultProjectId?: string; onClose: () => void }>) {
+  const activeEnv = useSourceStore((s) => s.activeEnv) || "base";
   const isEdit = !!schedule;
   const createMutation = useCreateSchedule();
   const updateMutation = useUpdateSchedule();
   const mutation = isEdit ? updateMutation : createMutation;
 
-  const [pickedProjectId, setPickedProjectId] = useState("");
+  const [pickedProjectId, setPickedProjectId] = useState(defaultProjectId);
   const [pipelineName, setPipelineName] = useState(schedule?.pipeline_name ?? "");
   const [cron, setCron] = useState(schedule?.cron ?? "0 0 * * *");
-  const [env, setEnv] = useState(schedule?.env ?? "base");
+  const [env, setEnv] = useState(schedule?.env ?? activeEnv);
   const [nodeName, setNodeName] = useState(schedule?.node_name ?? "");
   const [hyperparamsText, setHyperparamsText] = useState(
     schedule?.hyperparams ? JSON.stringify(schedule.hyperparams, null, 2) : ""
@@ -141,6 +145,14 @@ export function ScheduleFormModal({
             <option value={pipelineName}>{pipelineName} (not found)</option>
           )}
         </select>
+
+        {pipelineType(pipelinesData?.pipelines?.[pipelineName]?.type) === "streaming" && (
+          <p className="projects-modal__hint schedule-form__warning" role="note">
+            {pipelineName} is a streaming pipeline: it runs until it is stopped. A schedule starts it again each
+            time, which fails or overlaps while it is still up. Schedule it only if its trigger ends by itself
+            (available_now or once).
+          </p>
+        )}
 
         <span className="projects-modal__label schedule-form-modal__s2" >Schedule</span>
         <SchedulePicker cron={cron} onChange={setCron} />

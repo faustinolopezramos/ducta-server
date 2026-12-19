@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,9 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+``/api/ingestion``: a workspace's database connections for ingest nodes, without their
+credentials: list, create, test, delete, and the runs that use each one.
 """
 
 from __future__ import annotations
@@ -265,7 +268,7 @@ async def test_connection(
     return _test_response(ok)
 
 
-#: Where connections are made now (ADR 0003 §4): one connection system, no secret on disk.
+#: Where connections are made now: one connection system, no secret on disk.
 _RETIRED = (
     "Connections are no longer written to sources.yaml and .env from here. Register one with "
     "POST /api/connections (or Data › Sources › Add a source), bind it to the project with "

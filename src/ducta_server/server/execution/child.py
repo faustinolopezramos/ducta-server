@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -173,7 +173,8 @@ def prepare(raw: Dict[str, Any]) -> Tuple[Any, Any]:
 
     Also used by :mod:`ducta_server.server.execution.debug_child`.
     """
-    from ducta_server.engine.run import normalize_execution_context_paths, select_execution_cwd
+    from ducta import absolute_paths
+
     from ducta_server.server.execution.runner import (
         RunSpec,
         _resolve_execution_context,
@@ -186,7 +187,7 @@ def prepare(raw: Dict[str, Any]) -> Tuple[Any, Any]:
     source_path = spec.source_path
     if str(source_path) not in sys.path:
         sys.path.insert(0, str(source_path))
-    ctx, env_dir = _resolve_execution_context(source_path, spec.env, spec.pipeline_name, None)
+    ctx = _resolve_execution_context(source_path, spec.env, spec.pipeline_name, None)
     gs = getattr(ctx, "global_config", None)
     if isinstance(gs, dict):
         gs["pipeline_name"] = spec.pipeline_name
@@ -194,9 +195,8 @@ def prepare(raw: Dict[str, Any]) -> Tuple[Any, Any]:
             gs["project_id"] = spec.project_id
         if raw.get("execution_id"):
             gs["api_execution_id"] = raw["execution_id"]
-    cwd = select_execution_cwd(source_path, env_dir, ctx)
-    os.chdir(cwd)
-    normalize_execution_context_paths(ctx, cwd)
+    os.chdir(source_path)  # relative paths are the project root's, as for `ducta run`
+    absolute_paths(ctx, source_path)
     redirect_run_writes(ctx, spec)
     mark_started_by(ctx, spec)
     return spec, ctx

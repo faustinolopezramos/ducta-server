@@ -313,7 +313,7 @@ class _Column:
 def _columns(intent: Any, param: str) -> Dict[str, _Column]:
     names: Dict[str, List[Any]] = {}
     for ex in intent.examples:
-        for row in ex.given.get(param, []):
+        for row in intent.rows_given(ex, param):
             for k, v in row.items():
                 names.setdefault(k, [])
                 if v is not None:
@@ -576,7 +576,7 @@ def _frames(intent: Any, columns: Dict[str, List[str]]) -> List[Dict[str, Any]]:
     import pandas as pd
 
     return [
-        {p: pd.DataFrame(ex.given.get(p, []), columns=columns[p]) for p in intent.inputs}
+        {p: pd.DataFrame(intent.rows_given(ex, p), columns=columns[p]) for p in intent.inputs}
         for ex in intent.examples
     ]
 
@@ -829,7 +829,7 @@ def _identifies(intent: Any, param: str, column: str) -> bool:
     """Whether *column* says which row of *param* it is: equal only in repeated rows."""
     for ex in intent.examples:
         seen: Dict[str, Any] = {}
-        for row in ex.given.get(param, []):
+        for row in intent.rows_given(ex, param):
             if column not in row or seen.setdefault(str(row[column]), row) != row:
                 return False
     return _Column(column, []).identity

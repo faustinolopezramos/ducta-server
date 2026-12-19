@@ -1,6 +1,6 @@
 /**
  * AI ANALYST — questions in plain language answered from the approved semantic model,
- * as the API (`ducta_server.server.routes.analyst`, ADR 0002 and 0006) serves them.
+ * as the API (`ducta_server.server.routes.analyst`) serves them.
  *
  * The model writes a plan, never SQL; the answer carries its calculation, sources, the
  * SQL that ran and its warnings, so a person can check it.

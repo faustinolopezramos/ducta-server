@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+A project's run metrics over the last days, per pipeline and node: success rate,
+durations, freshness against its SLA (``daily 06:00``, ``hourly``, ``6h``…), read from the
+run certificates.
 """
 
 from __future__ import annotations

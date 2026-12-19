@@ -2,14 +2,12 @@ import { Navigate, useParams } from "react-router-dom";
 import { PageContainer, PageHeader } from "../../components/ui";
 import { SETTINGS_TABS, SettingsTabs, type SettingsTab } from "../../components/App/SectionTabs";
 import { routes } from "../../utils/routes";
-import { AboutPanel } from "./AboutPanel";
 import { EnvironmentsDiff } from "./EnvironmentsDiff";
 import { AlertRules } from "./AlertRules";
 
 const DESCRIPTIONS: Record<SettingsTab, string> = {
   environments: "What each environment changes, side by side.",
   alerts: "Who hears about failures, quality gates and missed SLAs.",
-  about: "This installation: the Ducta version and the runtime the server found.",
 };
 
 /** `/p/:projectId/settings[/:tab]` — the project's configuration, by topic. */
@@ -30,8 +28,6 @@ export function ProjectSettingsPage() {
       <PageHeader title={header.title} description={header.description} tabs={header.tabs} />
       {current === "alerts" ? (
         <AlertRules projectId={projectId} />
-      ) : current === "about" ? (
-        <AboutPanel />
       ) : (
         <EnvironmentsDiff projectId={projectId} />
       )}

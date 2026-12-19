@@ -1,10 +1,12 @@
 /**
- * The connections a person can see (ADR 0003 §1–§5): create (personal, or the
+ * The connections a person can see: create (personal, or the
  * organization's with connection.manage), test, suspend/resume/retire, grant, add one's own
  * credential, and make one available to the current project within a scope.
  */
 import { useState } from "react";
+import { IconPlugConnected } from "@tabler/icons-react";
 import { Button } from "../ui/Button";
+import { EmptyState } from "../ui/EmptyState";
 import { PermittedButton } from "../ui/PermittedButton";
 import { apiErrorMessage } from "../../api/mutations/errors";
 import {
@@ -32,7 +34,7 @@ export function fieldLabel(key: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function NewConnection() {
+function NewConnection({ onClose }: { onClose: () => void }) {
   const create = useCreateConnection();
   const canShare = usePermission("connection.manage");
   const [name, setName] = useState("");
@@ -46,7 +48,7 @@ function NewConnection() {
     for (const f of fields.config) if (values[f]) config[f] = f === "port" ? Number(values[f]) : values[f];
     const credentials: Record<string, string> = {};
     for (const f of fields.secrets) if (values[f]) credentials[f] = values[f];
-    create.mutate({ name, kind, config, credentials, scope, credential_mode: mode }, { onSuccess: () => { setName(""); setValues({}); } });
+    create.mutate({ name, kind, config, credentials, scope, credential_mode: mode }, { onSuccess: onClose });
   };
   return (
     <form className="cn-card" aria-labelledby="cn-new" onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -76,9 +78,12 @@ function NewConnection() {
           <label key={m}><input type="radio" checked={mode === m} onChange={() => setMode(m)} /> {t.mode[m]}</label>
         ))}
       </fieldset>
-      <PermittedButton permission="connection.create" type="submit" variant="primary" loading={create.isPending} disabled={!name.trim()}>
-        {t.save}
-      </PermittedButton>
+      <div className="cn-inline">
+        <PermittedButton permission="connection.create" type="submit" variant="primary" loading={create.isPending} disabled={!name.trim()}>
+          {t.save}
+        </PermittedButton>
+        <Button variant="ghost" onClick={onClose}>{t.cancel}</Button>
+      </div>
       {create.isError && <p role="alert" className="cn-error">{apiErrorMessage(create.error)}</p>}
     </form>
   );
@@ -176,17 +181,28 @@ function ConnectionCard({ connection, projectId }: { connection: Connection; pro
 
 export function ConnectionsPanel({ projectId }: { projectId: string }) {
   const connections = useConnections();
+  // The form waits folded: the page is first about the connections there are.
+  const [adding, setAdding] = useState(false);
+  const none = connections.data?.length === 0;
+  const add = (
+    <PermittedButton permission="connection.create" variant="primary" onClick={() => setAdding(true)}>{t.addButton}</PermittedButton>
+  );
   return (
-    <div className="cn-layout">
-      <section aria-label={t.title}>
-        <p className="cn-muted">{t.description}</p>
-        {connections.data && connections.data.length === 0 && <p className="cn-muted">{t.none}</p>}
+    <div className={`cn-layout${adding ? " cn-layout--adding" : ""}`}>
+      <section className="cn-main" aria-label={t.title}>
+        <div className="cn-head">
+          <p className="cn-muted">{t.description}</p>
+          {!none && !adding && add}
+        </div>
+        {none && (
+          <EmptyState icon={IconPlugConnected} title={t.none} description={t.noneHelp} action={adding ? undefined : add} />
+        )}
         {connections.isError && <p role="alert" className="cn-error">{apiErrorMessage(connections.error)}</p>}
         <ul className="cn-list">
           {connections.data?.map((c) => <ConnectionCard key={c.id} connection={c} projectId={projectId} />)}
         </ul>
       </section>
-      <NewConnection />
+      {adding && <NewConnection onClose={() => setAdding(false)} />}
     </div>
   );
 }

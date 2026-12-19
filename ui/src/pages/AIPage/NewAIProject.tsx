@@ -7,11 +7,10 @@ import "../../components/ui/Input.css";
 import { useCreateServerProject } from "../../api/queries";
 import { useAISettings } from "../../api/aiApi";
 import { apiErrorMessage } from "../../api/mutations/errors";
-import { routes } from "../../utils/routes";
-import type { AIStart } from "./index";
+import { routes, type BuildStart } from "../../utils/routes";
 import "./ai.css";
 
-const STARTS: { id: AIStart; icon: typeof IconBrain; title: string; detail: string }[] = [
+const STARTS: { id: BuildStart; icon: typeof IconBrain; title: string; detail: string }[] = [
   {
     id: "goal",
     icon: IconTopologyStar3,
@@ -21,20 +20,20 @@ const STARTS: { id: AIStart; icon: typeof IconBrain; title: string; detail: stri
   {
     id: "ml",
     icon: IconBrain,
-    title: "A model to train",
-    detail: "Say what to predict. The model designs the features and an ML pipeline to train and evaluate it.",
+    title: "An ML model to train",
+    detail: "Say what to predict. The AI model designs the features and an ML pipeline that trains and evaluates the ML model.",
   },
   {
     id: "source",
     icon: IconDatabaseImport,
     title: "Your data",
-    detail: "Add a spreadsheet or connect a database; the model designs the pipelines that shape it.",
+    detail: "Add a spreadsheet or connect a database; the AI model designs the pipelines that shape it.",
   },
   {
     id: "intent",
     icon: IconTarget,
-    title: "An intent",
-    detail: "Declare what a dataset must be, with examples; the model writes the code and Ducta proves it.",
+    title: "A result wanted",
+    detail: "Declare what one dataset must be, with examples; the AI model writes the code and Ducta checks it against the examples.",
   },
 ];
 
@@ -58,7 +57,7 @@ export function NewAIProject() {
   const navigate = useNavigate();
   const create = useCreateServerProject();
   const { data: settings } = useAISettings();
-  const [start, setStart] = useState<AIStart>("goal");
+  const [start, setStart] = useState<BuildStart>("goal");
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("");
   const [touchedName, setTouchedName] = useState(false);
@@ -77,7 +76,7 @@ export function NewAIProject() {
           navigate(
             start === "goal"
               ? routes.build(project.id, undefined, { want: goal.trim() })
-              : routes.ai(project.id, "build", { start, goal: needsGoal ? goal.trim() : null }),
+              : routes.build(project.id, undefined, { start, goal: needsGoal ? goal.trim() : null }),
           ),
       },
     );
@@ -101,10 +100,10 @@ export function NewAIProject() {
 
         {needsGoal && (
           <Field
-            label={start === "ml" ? "What should the model predict, and from what?" : "What do you need?"}
+            label={start === "ml" ? "What should the ML model predict, and from what?" : "What do you need?"}
             help={
               start === "ml"
-                ? "In your own words. The model asks what it cannot assume before designing anything."
+                ? "In your own words. The AI model asks what it cannot assume before designing anything."
                 : "In your own words. You will see it on your data before anything is built."
             }
           >

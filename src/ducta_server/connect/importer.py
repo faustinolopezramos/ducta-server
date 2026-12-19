@@ -13,7 +13,9 @@ Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
 WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
 License for the specific language governing permissions and limitations
-under the License.SPDX-License-Identifier: Apache-2.0
+under the License.
+
+SPDX-License-Identifier: Apache-2.0
 
 Incorporate a source into a Ducta project: Parquet under ``<paths.input>/sources/``,
 declared in the catalog as ``sources.<source>`` (a file) or ``sources.<source>.<table>``
@@ -174,7 +176,7 @@ def import_file(
 
 
 def _declared(connector: Any, schema: Optional[str], table: str) -> Dict[str, Any]:
-    """The table's declared keys, for discovery (ADR 0003 §6); none when it cannot say."""
+    """The table's declared keys, for discovery; none when it cannot say."""
     describe_table = getattr(connector, "describe", None)
     if describe_table is None:
         return {"primary_key": [], "foreign_keys": []}

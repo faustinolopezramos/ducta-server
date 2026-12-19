@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-A resolved plan compiled to SQL by building a sqlglot tree (ADR 0002 §1).
+A resolved plan compiled to SQL by building a sqlglot tree.
 
 No text is concatenated into SQL: identifiers are quoted identifier nodes, values are
 literal nodes, and the shape comes from the plan's closed vocabulary. The tables are

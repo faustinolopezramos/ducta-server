@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "./hooks/useDocumentTitle";
 import { useEffect, useState, useMemo, lazy, Suspense } from "react";
 import {
   createBrowserRouter,
@@ -53,6 +54,7 @@ const DatasetPage            = lazy(() => import("./pages/DatasetPage")         
 const CodePage               = lazy(() => import("./pages/CodePage")                                   .then(m => ({ default: m.CodePage })));
 const StreamPage             = lazy(() => import("./pages/StreamPage")                                 .then(m => ({ default: m.StreamPage })));
 const RunPage                = lazy(() => import("./pages/RunPage")                                    .then(m => ({ default: m.RunPage })));
+const ServerSettingsPage     = lazy(() => import("./pages/ServerSettingsPage")                         .then(m => ({ default: m.ServerSettingsPage })));
 const ProjectSettingsPage    = lazy(() => import("./pages/ProjectSettingsPage")                        .then(m => ({ default: m.ProjectSettingsPage })));
 
 import { useUIStore } from "./store/uiStore";
@@ -173,6 +175,7 @@ export function AppContent() {
   const { toasts, dismiss } = useToastStack();
 
   useExecutionNotifications();
+  useDocumentTitle();
 
   useEffect(() => { initializeErrorHandling(); }, []);
 
@@ -219,7 +222,7 @@ export default function App() {
       errorElement: <ErrorFallback />,
       children: [
         { index: true, element: <RootRedirect /> },
-        { path: "login", element: <LoginPage /> },
+        { path: "login", element: <LoginPage />, handle: { breadcrumb: () => "Sign in" } },
         {
           element: <ProtectedRoute><Outlet /></ProtectedRoute>,
           children: [
@@ -245,6 +248,7 @@ export default function App() {
                     { path: "build", handle: { breadcrumb: () => "Build" }, element: <BuilderPage /> },
                     { path: "build/:goalId", handle: { breadcrumb: () => "Build" }, element: <BuilderPage /> },
                     { path: "analysis", handle: { breadcrumb: () => "Analysis" }, element: <AnalysisPage /> },
+                    { path: "analysis/:tab", handle: { breadcrumb: () => "Analysis" }, element: <AnalysisPage /> },
                     { path: "pipelines", handle: { breadcrumb: () => "Pipelines" }, element: <ProjectPage /> },
                     { path: "pipelines/:pipelineId", handle: { breadcrumb: (d: any) => d?.params?.pipelineId ?? "Pipeline", hideTrail: true }, element: <PipelinePage /> },
                     { path: "datasets/:dataset", handle: { breadcrumb: (d: any) => `Dataset: ${d?.params?.dataset}` }, element: <DatasetPage /> },
@@ -255,8 +259,11 @@ export default function App() {
                     { path: "data", element: <MovedTo to={(id) => routes.data(id)} /> },
                     { path: "data/:tab", handle: { breadcrumb: () => "Data" }, element: <DataPage /> },
                     { path: "ai", element: <MovedTo to={(id) => routes.ai(id)} /> },
+                    // Ask moved to Analysis; the AI model's settings to the server's.
+                    { path: "ai/ask", element: <MovedTo to={(id) => routes.analysis(id, "ask")} /> },
+                    { path: "ai/settings", element: <Navigate to={routes.serverSettings("ai")} replace /> },
                     { path: "ai/:tab", handle: { breadcrumb: () => "AI" }, element: <AIPage /> },
-                    { path: "ask", element: <MovedTo to={(id) => routes.ai(id, "ask")} /> },
+                    { path: "ask", element: <MovedTo to={(id) => routes.analysis(id, "ask")} /> },
                     { path: "runs/certificates", handle: { breadcrumb: () => "Runs" }, element: <ProjectCertificatesRoute /> },
                     { path: "quality", handle: { breadcrumb: () => "Quality" }, element: <ProjectQualityRoute /> },
                     { path: "quality/intents", handle: { breadcrumb: () => "Quality" }, element: <ProjectIntentsRoute /> },
@@ -270,7 +277,8 @@ export default function App() {
                     { path: "schedules", handle: { breadcrumb: () => "Runs" }, element: <ProjectSchedulesRoute /> },
                     { path: "reliability", handle: { breadcrumb: () => "Runs" }, element: <ProjectReliabilityRoute /> },
                     { path: "settings", handle: { breadcrumb: () => "Settings" }, element: <ProjectSettingsPage /> },
-                    { path: "settings/ai", element: <MovedTo to={(id) => routes.ai(id, "settings")} /> },
+                    { path: "settings/ai", element: <Navigate to={routes.serverSettings("ai")} replace /> },
+                    { path: "settings/about", element: <Navigate to={routes.serverSettings("about")} replace /> },
                     { path: "settings/:tab", handle: { breadcrumb: () => "Settings" }, element: <ProjectSettingsPage /> },
                   ],
                 },
@@ -283,8 +291,10 @@ export default function App() {
                     { path: "certificates/:projectId/:runId", element: <CertificateDetailPage />, handle: { breadcrumb: (d: any) => `Certificate ${d?.params?.runId?.slice(0, 8)}` } },
                     // Workspace-wide copies of project sections: old links land in the last project's.
                     { path: "quality", element: <ToLastProject to={(id) => routes.section(id, "quality")} fallback={<QualityPage />} />, handle: { breadcrumb: () => "Quality" } },
-                    { path: "ingestion", element: <ToLastProject to={(id) => routes.data(id, "connections")} fallback={<IngestionPage />} />, handle: { breadcrumb: () => "Connections" } },
+                    { path: "ingestion", element: <ToLastProject to={(id) => routes.data(id, "connections")} fallback={<IngestionPage />} />, handle: { breadcrumb: () => "Ingestion connections" } },
                     { path: "git", element: <GitPage />, handle: { breadcrumb: () => "Git" } },
+                    { path: "settings", element: <Navigate to={routes.serverSettings()} replace /> },
+                    { path: "settings/:tab", element: <ServerSettingsPage />, handle: { breadcrumb: () => "Server settings" } },
                     { path: "mlops", element: <ToLastProject to={(id) => routes.section(id, "models")} fallback={<MLOpsPage />} />, handle: { breadcrumb: () => "Models" } },
                     { path: "schedules", element: <ToLastProject to={(id) => routes.section(id, "schedules")} fallback={<SchedulesPage />} />, handle: { breadcrumb: () => "Schedules" } },
                     { path: "reliability", element: <ToLastProject to={(id) => routes.section(id, "reliability")} fallback={<SentinelPage />} />, handle: { breadcrumb: () => "Reliability" } },

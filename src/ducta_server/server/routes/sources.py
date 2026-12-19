@@ -13,7 +13,9 @@ Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
 WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
 License for the specific language governing permissions and limitations
-under the License.SPDX-License-Identifier: Apache-2.0
+under the License.
+
+SPDX-License-Identifier: Apache-2.0
 
 CONNECT: a project's data sources — upload a file or connect a database, preview it,
 import it as a dataset of the project (``ducta_server.connect``).
@@ -28,12 +30,13 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import re
 import shutil
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Literal, Optional, cast
 
@@ -50,6 +53,7 @@ from ducta_server.server.config import get_settings
 from ducta_server.server.db.stores.connection_store import ConnectionStore
 from ducta_server.server.db.stores.source_store import SourceStore
 from ducta_server.server.dependencies import CurrentUserDep, WorkspaceManagerDep, require_permission
+from ducta_server.server.routes._project_deps import DatasetServiceDep
 
 router = APIRouter(prefix="/projects", tags=["Sources"])
 
@@ -68,6 +72,17 @@ _connections = ConnectionStore()
 # ── models ──────────────────────────────────────────────────────────────────
 
 
+class UsedBy(BaseModel):
+    dataset: str
+    pipeline: Optional[str] = None
+    node: str
+
+
+class Duplicate(BaseModel):
+    id: str
+    name: str
+
+
 class SourceOut(BaseModel):
     id: str
     connection_id: Optional[str] = Field(default=None, description="The connection it binds")
@@ -83,6 +98,12 @@ class SourceOut(BaseModel):
     config: Dict[str, Any] = Field(default_factory=dict, description="Never a credential")
     has_credentials: bool = False
     details: Dict[str, Any] = Field(default_factory=dict)
+    used_by: List[UsedBy] = Field(
+        default_factory=list, description="The nodes that read the datasets it brought in"
+    )
+    expires_at: Optional[str] = Field(
+        default=None, description="A temporary source: when it may be cleaned up"
+    )
     created_at: datetime
     updated_at: datetime
 
@@ -93,6 +114,9 @@ class UploadOut(BaseModel):
     kind: Literal["csv", "xlsx", "xls"]
     size: int
     preview: Dict[str, Any]
+    duplicate_of: Optional[Duplicate] = Field(
+        default=None, description="A file source of the project with the same content"
+    )
 
 
 class FileOptions(BaseModel):
@@ -108,6 +132,12 @@ class ImportFileIn(BaseModel):
     description: Optional[str] = Field(default=None, max_length=2000)
     options: FileOptions = Field(default_factory=FileOptions)
     skip_invalid_rows: bool = False
+    replace: Optional[str] = Field(
+        default=None, max_length=64, description="A file source to import into instead of a new one"
+    )
+    temporary_days: Optional[int] = Field(
+        default=None, ge=1, le=90, description="Test data: offered for cleanup after these days"
+    )
 
 
 class DatabaseIn(BaseModel):
@@ -170,8 +200,43 @@ def _project_root(manager: Any, project_id: str) -> Path:
     return Path(root)
 
 
-def _out(source: Dict[str, Any]) -> SourceOut:
-    return SourceOut(owner=source.get("owner_name"), **labelled(source))
+def _source_datasets(source: Dict[str, Any]) -> List[str]:
+    """The datasets a source brought into the project."""
+    details = source.get("details") or {}
+    names = list(details.get("datasets") or [])
+    for table in details.get("tables") or []:
+        if isinstance(table, dict) and table.get("dataset"):
+            names.append(table["dataset"])
+    return list(dict.fromkeys(str(n) for n in names))
+
+
+Usage = Dict[str, List[Dict[str, Any]]]
+
+
+async def _usage(datasets_svc: Any, project_id: str) -> Usage:
+    """Dataset → the nodes that read it, across the project's pipelines."""
+    try:
+        listing = await asyncio.to_thread(datasets_svc.list_for_project, project_id)
+    except Exception as e:  # noqa: BLE001 — usage is advice; the sources still list
+        logger.warning("Could not tell which nodes read the sources of {}: {}", project_id, e)
+        return {}
+    return {
+        d.name: [{"pipeline": c.pipeline, "node": c.node} for c in d.consumers]
+        for d in listing.datasets
+        if d.consumers
+    }
+
+
+def _out(source: Dict[str, Any], usage: Optional[Usage] = None) -> SourceOut:
+    used = [
+        UsedBy(dataset=name, **reader)
+        for name in _source_datasets(source)
+        for reader in (usage or {}).get(name, [])
+    ]
+    expires = (source.get("config") or {}).get("expires_at")
+    return SourceOut(
+        owner=source.get("owner_name"), used_by=used, expires_at=expires, **labelled(source)
+    )
 
 
 def _allow_keychain() -> bool:
@@ -240,7 +305,7 @@ async def _connector(
     schema: Optional[str] = None,
     table: Optional[str] = None,
 ) -> DatabaseConnector:
-    """The source's connector, after the layers of ADR 0003 §2: the binding is active, the
+    """The source's connector, after its layers: the binding is active, the
     connection registered, the object in the binding's scope; with the shared credential,
     or the person's own for a per-user connection. A read named by *action* is logged."""
     source = await _store.get(project_id, source_id)
@@ -273,6 +338,30 @@ async def _connector(
     return cast(DatabaseConnector, opened)
 
 
+def _drop_imported(root: Path, datasets: List[str]) -> None:
+    """Take *datasets* out of the catalog and delete their files, when those files are
+    where imports write (never anything else on disk)."""
+    store = importer.store_for(root)
+    catalog = store.project().catalog or {}
+    base = importer.data_root(root, store).resolve()
+    folders: List[Path] = []
+    for name in datasets:
+        entry = catalog.get(name)
+        path = getattr(entry, "path", None) if entry is not None else None
+        if not path or "://" in str(path):
+            continue
+        folder = (root / str(path)).resolve()
+        if folder != base and base in folder.parents:
+            folders.append(folder)
+    with _http():
+        try:
+            store.remove_datasets(datasets, message="connect: source removed with its data")
+        except Exception as e:  # noqa: BLE001 — refused by validation: say why, change nothing
+            raise ConnectError(f"The data could not be removed: {e}", status=409) from e
+    for folder in folders:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 # ── list ────────────────────────────────────────────────────────────────────
 
 
@@ -282,10 +371,14 @@ async def _connector(
     summary="The project's data sources",
     dependencies=READ,
 )
-async def list_sources(project_id: str, manager: WorkspaceManagerDep) -> List[SourceOut]:
+async def list_sources(
+    project_id: str, manager: WorkspaceManagerDep, datasets_svc: DatasetServiceDep
+) -> List[SourceOut]:
     _project_root(manager, project_id)
     with _http():
-        return [_out(s) for s in await _store.list(project_id)]
+        sources = await _store.list(project_id)
+    usage = await _usage(datasets_svc, project_id) if sources else {}
+    return [_out(s, usage) for s in sources]
 
 
 # ── files ───────────────────────────────────────────────────────────────────
@@ -319,12 +412,14 @@ async def upload_file(
     directory.mkdir(parents=True)
     target = directory / f"original{Path(name).suffix.lower()}"
     size = 0
+    digest = hashlib.sha256()
     try:
         with target.open("wb") as out:
             async for chunk in request.stream():
                 size += len(chunk)
                 if size > limit:
                     raise HTTPException(status_code=413, detail=_too_large(limit))
+                digest.update(chunk)
                 out.write(chunk)
         with _http():
             files.check_content(target, kind)
@@ -332,11 +427,29 @@ async def upload_file(
     except BaseException:
         shutil.rmtree(directory, ignore_errors=True)
         raise
+    sha256 = digest.hexdigest()
     meta = {"filename": name, "kind": kind, "size": size, "owner_id": current_user.id,
-            "uploaded_at": datetime.now(timezone.utc).isoformat()}  # fmt: skip
+            "sha256": sha256, "uploaded_at": datetime.now(timezone.utc).isoformat()}  # fmt: skip
     (directory / "upload.json").write_text(json.dumps(meta), encoding="utf-8")
     logger.info("CONNECT upload {} ({}, {} bytes) to project {}", upload_id, kind, size, project_id)
-    return UploadOut(upload_id=upload_id, filename=name, kind=kind, size=size, preview=preview)
+    return UploadOut(
+        upload_id=upload_id, filename=name, kind=kind, size=size, preview=preview,
+        duplicate_of=await _duplicate_of(project_id, sha256),
+    )  # fmt: skip
+
+
+async def _duplicate_of(project_id: str, sha256: Optional[str]) -> Optional[Duplicate]:
+    """A file source of the project imported from the same bytes."""
+    if not sha256:
+        return None
+    with _http():
+        sources = await _store.list(project_id)
+    for source in sources:
+        config = source.get("config") or {}
+        same = config.get("sha256") == sha256
+        if same and source["kind"] == "file" and source["status"] == "ready":
+            return Duplicate(id=source["id"], name=source["name"])
+    return None
 
 
 def _reader(kind: str) -> str:
@@ -371,8 +484,10 @@ async def preview_upload(
     original = next(directory.glob("original.*"))
     with _http():
         preview = await asyncio.to_thread(files.preview, original, meta["kind"], options, limit)
+    duplicate = await _duplicate_of(project_id, meta.get("sha256"))
     return {"upload_id": upload_id, "filename": meta["filename"], "kind": meta["kind"],
-            "size": meta["size"], "preview": preview}  # fmt: skip
+            "size": meta["size"], "preview": preview,
+            "duplicate_of": duplicate.model_dump() if duplicate else None}  # fmt: skip
 
 
 @router.delete(
@@ -405,24 +520,43 @@ async def import_upload(
     directory = _upload_dir(root, upload_id)
     meta = _upload_meta(directory)
     options = _options(body.options)
+    config: Dict[str, Any] = {
+        "filename": meta["filename"],
+        "format": meta["kind"],
+        "size": meta["size"],
+        "options": options,
+    }
+    if meta.get("sha256"):
+        config["sha256"] = meta["sha256"]
+    if body.temporary_days:
+        expires = datetime.now(timezone.utc) + timedelta(days=body.temporary_days)
+        config["expires_at"] = expires.isoformat().replace("+00:00", "Z")
     with _http():
-        slug = importer.slugify(body.name, await _store.slugs(project_id))
-        source = await _store.create(
-            project_id,
-            name=body.name.strip(),
-            slug=slug,
-            kind="file",
-            description=body.description,
-            owner_id=current_user.id,
-            owner_name=current_user.username,
-            status="importing",
-            config={
-                "filename": meta["filename"],
-                "format": meta["kind"],
-                "size": meta["size"],
-                "options": options,
-            },  # fmt: skip
-        )
+        if body.replace:
+            # The same source, the same dataset: its data is imported again from this file.
+            previous = await _store.get(project_id, body.replace)
+            if previous["kind"] != "file":
+                raise HTTPException(status_code=400, detail="Only a file source can be replaced")
+            if previous["status"] == "importing":
+                raise ConnectError("The source is importing: wait for it to finish.", status=409)
+            slug = previous["slug"]
+            source = await _store.update(
+                project_id, previous["id"], name=body.name.strip(),
+                description=body.description, status="importing", config=config,
+            )  # fmt: skip
+        else:
+            slug = importer.slugify(body.name, await _store.slugs(project_id))
+            source = await _store.create(
+                project_id,
+                name=body.name.strip(),
+                slug=slug,
+                kind="file",
+                description=body.description,
+                owner_id=current_user.id,
+                owner_name=current_user.username,
+                status="importing",
+                config=config,
+            )
     # An upload close to expiring must not be purged while it is imported.
     (directory / _IMPORTING).touch()
     background.add_task(
@@ -463,7 +597,7 @@ async def _run_file_import(
 
 
 async def _choose_engine(root: Path) -> Optional[str]:
-    """After an import: pandas for a new project whose data fits (ADR 0003 §7)."""
+    """After an import: pandas for a new project whose data fits."""
     try:
         return await asyncio.to_thread(engine_choice.apply_if_new, root)
     except Exception as e:  # noqa: BLE001 — advice only: the import already succeeded
@@ -521,7 +655,7 @@ async def create_database(
         config = spec.public()
         if spec.kind == "sqlite":
             config["path"] = str(Path(str(spec.path)).relative_to(root.resolve()))
-        # The shortcut of ADR 0003 §1: a personal connection, its credential, and the
+        # The shortcut: a personal connection, its credential, and the
         # project's binding to it, in one step.
         conn = await _connections.create(name=body.name, kind=spec.kind, scope="personal",
                                          owner=current_user, config=config,
@@ -766,7 +900,7 @@ async def explore_table(
     return data
 
 
-# ── bindings: a connection made available to the project (ADR 0003 §1) ──────
+# ── bindings: a connection made available to the project ────────────────────
 
 
 class BindIn(BaseModel):
@@ -862,7 +996,7 @@ def storage_uri(kind: str, config: Dict[str, Any], folder: Optional[str], name: 
 async def _make_storage_live(root: Path, project_id: str, source: Dict[str, Any], conn: Dict[str, Any],
                              body: Any, user: Any) -> SourceOut:  # fmt: skip
     """Live files: catalog datasets naming their remote path; the engine reads them at run
-    time with credentials the server gives each run (ADR 0003 §4)."""
+    time with credentials the server gives each run."""
     entries: Dict[str, Dict[str, Any]] = {}
     for t in body.tables:
         if not in_scope(source.get("scope") or {}, t.schema_name, t.table):
@@ -898,7 +1032,7 @@ async def _make_storage_live(root: Path, project_id: str, source: Dict[str, Any]
 async def _make_catalog_live(root: Path, project_id: str, source: Dict[str, Any], conn: Dict[str, Any],
                              body: Any, user: Any) -> SourceOut:  # fmt: skip
     """Live Unity Catalog tables: catalog datasets naming ``catalog.schema.table``, which the
-    engine reads natively on Databricks (ADR 0003 §8)."""
+    engine reads natively on Databricks."""
     catalog = conn["config"].get("catalog")
     entries: Dict[str, Dict[str, Any]] = {}
     for t in body.tables:
@@ -957,7 +1091,7 @@ async def make_live(project_id: str, source_id: str, body: LiveIn, manager: Work
         cfg = conn["config"]
 
         def declare() -> None:
-            # The engine's sources file names how to reach it; never a credential (ADR 0003 §4).
+            # The engine's sources file names how to reach it; never a credential.
             from ducta_server.engine.edit import IngestionService
 
             IngestionService(root).declare_source(
@@ -999,27 +1133,55 @@ async def access_log(project_id: str, manager: WorkspaceManagerDep) -> List[Dict
     summary="One source, with its status",
     dependencies=READ,
 )
-async def get_source(project_id: str, source_id: str, manager: WorkspaceManagerDep) -> SourceOut:
+async def get_source(
+    project_id: str, source_id: str, manager: WorkspaceManagerDep, datasets_svc: DatasetServiceDep
+) -> SourceOut:
     _project_root(manager, project_id)
     with _http():
-        return _out(await _store.get(project_id, source_id))
+        source = await _store.get(project_id, source_id)
+    return _out(source, await _usage(datasets_svc, project_id))
 
 
 @router.delete(
     "/{project_id}/sources/{source_id}",
     status_code=204,
-    summary="Remove a source (its imported datasets stay in the catalog and on disk)",
+    summary=(
+        "Remove a source. With data=delete its imported datasets leave the catalog and the "
+        "disk too, unless a node reads them (409); with data=keep they stay, frozen"
+    ),
     dependencies=WRITE,
 )
-async def delete_source(project_id: str, source_id: str, manager: WorkspaceManagerDep) -> None:
-    _project_root(manager, project_id)
+async def delete_source(
+    project_id: str,
+    source_id: str,
+    manager: WorkspaceManagerDep,
+    datasets_svc: DatasetServiceDep,
+    data: Literal["keep", "delete"] = Query(default="keep"),
+) -> None:
+    root = _project_root(manager, project_id)
     with _http():
         source = await _store.get(project_id, source_id)
         if source["status"] == "importing":
             raise ConnectError("The source is importing: wait for it to finish.", status=409)
+    datasets = _source_datasets(source)
+    if data == "delete" and datasets:
+        usage = await _usage(datasets_svc, project_id)
+        readers = sorted(
+            {f"{r['pipeline'] or '?'} › {r['node']}" for d in datasets for r in usage.get(d, [])}
+        )
+        if readers:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"Nodes still read this source's data: {', '.join(readers)}. "
+                    "Change those nodes first, or keep the data."
+                ),
+            )
+        await asyncio.to_thread(_drop_imported, root, datasets)
+    with _http():
         await _store.delete(project_id, source_id)
     # Revoked: live reads stop — the engine's sources file no longer names it, so a node
-    # that ingests from it fails validation, naming the source (ADR 0003 §5).
+    # that ingests from it fails validation, naming the source.
     if (source.get("details") or {}).get("live"):
         live_root = _project_root(manager, project_id)
 
@@ -1032,10 +1194,8 @@ async def delete_source(project_id: str, source_id: str, manager: WorkspaceManag
                 pass
 
         await asyncio.to_thread(forget)
-    # Revoked: imported copies stay, frozen — they can no longer be refreshed (ADR 0003 §5).
-    datasets = list((source.get("details") or {}).get("datasets") or [])
-    if datasets:
-        root = _project_root(manager, project_id)
+    # Revoked: imported copies kept stay, frozen — they can no longer be refreshed.
+    if data == "keep" and datasets:
 
         def freeze() -> None:
             store = importer.store_for(root)

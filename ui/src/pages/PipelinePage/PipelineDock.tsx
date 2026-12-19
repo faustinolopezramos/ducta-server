@@ -17,7 +17,7 @@ import type { BottomPanelTab } from "../../store/uiStore";
 import { agoText, type StreamSummary } from "../../utils/streaming";
 import { formatDuration } from "../../utils/formatDuration";
 
-const DOCK = { min: 120, max: 640, initial: 260 };
+const DOCK = { min: 120, max: 640, initial: 320 };
 
 export interface PipelineDockProps {
   height: number;
@@ -31,6 +31,8 @@ export interface PipelineDockProps {
   itemById: Map<string, DagCanvasItem>;
   activeEnv: string;
   problems: Problem[];
+  /** The pipeline on screen: its problems come first. */
+  pipelineId?: string;
   isChecking: boolean;
   onOpenProblem: (p: Problem) => void;
   onFixProblem: (p: Problem) => void;
@@ -43,6 +45,10 @@ export interface PipelineDockProps {
   streamSummary?: StreamSummary | null;
   /** The queries this stream starts, named in the Stream tab while it starts. */
   streamNodeNames?: string[];
+  /** What ended the last stream, when it failed. */
+  streamError?: { node: string | null; error: string } | null;
+  /** A pure stream; a hybrid's batch phase runs first, so it is run rather than started. */
+  isPlainStream?: boolean;
   /** Start the stream (the Stream tab offers it while nothing runs). */
   onStartStream?: () => void;
   /** Why the stream cannot be started now, if it cannot. */
@@ -75,6 +81,7 @@ export function PipelineDock({
   itemById,
   activeEnv,
   problems,
+  pipelineId,
   isChecking,
   onOpenProblem,
   onFixProblem,
@@ -86,6 +93,8 @@ export function PipelineDock({
   isStreamPipeline = false,
   streamSummary = null,
   streamNodeNames = [],
+  streamError = null,
+  isPlainStream = true,
   onStartStream,
   startBlocked = null,
   lastRun = null,
@@ -107,7 +116,7 @@ export function PipelineDock({
   // The tab the body really shows. A saved "preview" tab outlives its sample
   // (the tab is persisted, the sample is not): the body then falls back to the
   // logs, and the Logs tab must read as selected so one tab always is.
-  const hasStream = Boolean(isStreamPipeline || activeExecutionId);
+  const hasStream = isStreamPipeline;
   const shown = tab === "problems"
     ? "problems"
     : tab === "preview" && sample && projectId
@@ -197,6 +206,14 @@ export function PipelineDock({
               onOpen={onOpenProblem}
               onFix={onFixProblem}
               action={fixWithAI}
+              isHere={
+                pipelineId
+                  ? (p) =>
+                      p.pipeline
+                        ? p.pipeline === pipelineId
+                        : Boolean(p.node && itemById.has(p.node) && (itemById.get(p.node)?.pipeline ?? pipelineId) === pipelineId)
+                  : undefined
+              }
             />
           ) : shown === "preview" && sample && projectId ? (
             <SamplePreview
@@ -207,7 +224,10 @@ export function PipelineDock({
             />
           ) : shown === "stream" ? (
             <StreamLauncher
-              phase={isExecuting ? (streamSummary ? "running" : "starting") : lastRun ? "stopped" : "never"}
+              phase={isExecuting ? (streamSummary ? "running" : "starting") : streamError ? "failed" : lastRun ? "stopped" : "never"}
+              error={streamError}
+              runHref={projectId && (activeExecutionId ?? lastRun?.id) ? routes.run(projectId, (activeExecutionId ?? lastRun?.id) as string) : undefined}
+              startLabel={isPlainStream ? "Start stream" : "Run pipeline"}
               href={
                 projectId && (isExecuting ? activeExecutionId : lastRun?.id)
                   ? routes.stream(projectId, (isExecuting ? activeExecutionId : lastRun?.id) as string)
@@ -232,7 +252,6 @@ export function PipelineDock({
               )}
               <InlineLogs
                 isRunning={isExecuting}
-                onClose={onClose}
                 logs={pastLogs}
                 finalStatus={pastRunId ? pastRun?.status : undefined}
                 emptyDescription={

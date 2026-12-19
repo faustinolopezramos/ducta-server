@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Connections (ADR 0003 §1–§5): personal or organization records of how to reach a
+Connections: personal or organization records of how to reach a
 system, their versioned credentials, who may browse, use or manage them, and the log of
 every read through them. A project uses a connection only through a source that binds it
 (:mod:`ducta_server.server.db.stores.source_store`), within that binding's scope.

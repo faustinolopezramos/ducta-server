@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Horizon 2's records (ADR 0008): data products, dashboards, and each tile's snapshots —
+Horizon 2's records: data products, dashboards, and each tile's snapshots —
 the answer as computed on one certified run, kept so a failed or uncertified run never
 replaces what was certified.
 """
@@ -133,18 +133,22 @@ class AnalysisStore:
 
     # ── snapshots ──────────────────────────────────────────────────────
     async def add_snapshot(
-        self, dashboard_id: str, tile_id: str, run_id: str, answer: Dict[str, Any]
+        self, dashboard_id: str, tile_id: str, run_id: str, answer: Dict[str, Any], env: str
     ) -> None:
         async with _factory()() as session:
             session.add(TileSnapshotRow(id=uuid.uuid4().hex, dashboard_id=dashboard_id, tile_id=tile_id,
-                                        run_id=run_id, answer=json.dumps(answer, default=str)))  # fmt: skip
+                                        run_id=run_id, env=env, answer=json.dumps(answer, default=str)))  # fmt: skip
             await session.commit()
 
-    async def latest_snapshot(self, dashboard_id: str, tile_id: str) -> Optional[Dict[str, Any]]:
+    async def latest_snapshot(
+        self, dashboard_id: str, tile_id: str, env: str
+    ) -> Optional[Dict[str, Any]]:
+        """The tile's newest snapshot computed in *env*: another environment's is not it."""
         async with _factory()() as session:
             row = (await session.execute(
                 select(TileSnapshotRow).where(TileSnapshotRow.dashboard_id == dashboard_id,
-                                              TileSnapshotRow.tile_id == tile_id)
+                                              TileSnapshotRow.tile_id == tile_id,
+                                              TileSnapshotRow.env == env)
                 .order_by(TileSnapshotRow.created_at.desc()).limit(1)
             )).scalar_one_or_none()  # fmt: skip
             if row is None:

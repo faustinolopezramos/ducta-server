@@ -27,3 +27,10 @@
 
 .problems-wrap { display: grid; gap: var(--space-2); }
 .problems__action { display: flex; justify-content: flex-end; padding: var(--space-2) var(--space-2) 0; }
+
+.problems__elsewhere { border-top: 1px solid var(--border); }
+.problems__toggle {
+  display: block; width: 100%; text-align: left; padding: 6px var(--space-3);
+  background: none; border: 0; color: var(--text-dim); font-size: var(--text-xs); cursor: pointer;
+}
+.problems__toggle:hover { color: var(--text); }

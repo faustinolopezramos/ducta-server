@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+The projects of a workspace (:class:`ProjectService`): list, read, create from a template,
+import, update and delete one, and its pipelines through the project store. Nothing is
+committed unless a caller asks (``auto_commit``); the API's routes do not.
 """
 
 from __future__ import annotations
@@ -71,6 +75,10 @@ def _build_response(
         workspace=str(workspace_path),
         root="" if root == "." else root,
         pipeline_count=pipeline_count,
+        pipeline_types={
+            name: str((spec.get("type") if isinstance(spec, dict) else None) or "batch")
+            for name, spec in (pipelines.items() if isinstance(pipelines, dict) else ())
+        },
         variables=settings.get("variables", {}),
         metadata=settings.get("metadata", {}),
         created_at=settings.get("created_at"),

@@ -13,7 +13,9 @@ Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
 WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
 License for the specific language governing permissions and limitations
-under the License.SPDX-License-Identifier: Apache-2.0
+under the License.
+
+SPDX-License-Identifier: Apache-2.0
 
 The ``ducta-server`` command line: what Ducta's ``ducta-server``, ``ducta-server ui``,
 ``ducta-server server`` and the model step of ``ducta-server compile`` were, as one command.
@@ -44,7 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ducta-server",
         description=(
-            "Asistente de inteligencia empresarial. Choose a model (local: Ollama, LM Studio, "
+            "The web app and AI assistant for Ducta projects. Choose a model (local: Ollama, LM Studio, "
             "any OpenAI-compatible server; remote: Anthropic, OpenAI) and draft pipelines for "
             "a Ducta project with it; run the web app. A draft is validated like an unsaved "
             "edit and written only when you accept it; nothing is run or committed. Model "
@@ -82,6 +84,11 @@ def _add_server_command(commands) -> None:
     sub.add_parser(
         "rotate-secrets",
         help="Encrypt stored credentials again with the first key of DUCTA_SECRETS_KEY",
+    )
+    # Parsed by ducta_server.server.cli.import_env_main, likewise.
+    sub.add_parser(
+        "import-env-credentials",
+        help="Move the database logins of a project's .env into encrypted connections",
     )
 
 

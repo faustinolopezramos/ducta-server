@@ -1,4 +1,4 @@
-"""The runtime under the Director (ADR 0006 §3): code enforces moves, gates, permissions,
+"""The runtime under the Director: code enforces moves, gates, permissions,
 the audit by code, budgets and an append-only ledger."""
 
 from __future__ import annotations

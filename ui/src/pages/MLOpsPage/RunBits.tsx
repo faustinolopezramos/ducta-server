@@ -1,10 +1,13 @@
+import { statusTone } from "../../components/ui/StatusBadge";
+import { statusLabel } from "../../components/ui/statusMeta";
 import "./MLOps.css";
 
 /** Status word, coloured by outcome. Colour is never the only signal — the
  *  word itself carries the meaning (WCAG 1.4.1). */
 export function RunStatusLabel({ status }: Readonly<{ status?: string }>) {
-  const tone = status === "COMPLETED" ? "success" : status === "FAILED" ? "danger" : "warning";
-  return <span className={`mlops-run-status mlops-run-status--${tone}`}>{status}</span>;
+  const severity = statusTone(status);
+  const tone = severity === "ok" ? "success" : severity === "bad" ? "danger" : "warning";
+  return <span className={`mlops-run-status mlops-run-status--${tone}`}>{statusLabel(status)}</span>;
 }
 
 /** Whether a run's certificate is on disk and unaltered, in words. */

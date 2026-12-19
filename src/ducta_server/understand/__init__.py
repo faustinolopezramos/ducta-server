@@ -18,6 +18,6 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 
 UNDERSTAND: what a project's data contains (profiles), how its tables relate
-(discovery), and what its numbers mean (the semantic model). See ADR 0003 and
-docs/understand.md.
+(discovery), and what its numbers mean (the semantic model). See
+docs/understand.rst.
 """

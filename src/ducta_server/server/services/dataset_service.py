@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,12 +16,16 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+A project's datasets as one registry: each catalog entry with where it is per
+environment, and the nodes that write and read it, stream endpoints and lookups
+included.
 """
 
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional
 
 from ducta_server.server.models.dataset import (
     DatasetEndpoint,
@@ -64,6 +68,50 @@ _STREAM_KEYS = ("path", "format", "options", "table")
 _PLACEHOLDER_PREFIX = re.compile(r"^(?:\$\{[^}]*\}/)+")
 
 
+def path_name(path: str) -> str:
+    """*path* without its placeholder root and trailing slash, to name or compare it by."""
+    return _PLACEHOLDER_PREFIX.sub("", path.strip()).rstrip("/") or path.strip()
+
+
+def lookup_names(spec: Dict[str, Any]) -> List[str]:
+    """The catalog datasets a stream node joins (``stream.lookups``).
+
+    The engine hands them to the transform as ``{param: {dataset, format, path}}``, so
+    they are no input of the node's own; without them the tables a stream enriches from
+    read "not read by any pipeline".
+    """
+    function = spec.get("function")
+    params = function.get("params") if isinstance(function, dict) else None
+    if not isinstance(params, dict):
+        return []
+    return [str(p["dataset"]) for p in params.values() if isinstance(p, dict) and p.get("dataset")]
+
+
+def dataset_aliases(
+    node_specs: Dict[str, Any], registries: Iterable[Dict[str, Any]] = ()
+) -> Dict[str, str]:
+    """``path name → catalog name`` for every dataset whose location is known.
+
+    The same table had two names: the stream that writes it declares the catalog's, the
+    one that reads it back declares its path. One name joins the two ends.
+    """
+    aliases: Dict[str, str] = {}
+    for registry in registries:
+        for name, entry in registry.items():
+            path = DatasetService._entry_path(entry) if isinstance(entry, dict) else None
+            if path:
+                aliases.setdefault(path_name(path), str(name))
+    for spec in node_specs.values():
+        if not isinstance(spec, dict):
+            continue
+        for side in ("inputs", "outputs"):
+            value = spec.get(side)
+            for entry in value if isinstance(value, list) else []:
+                if isinstance(entry, dict) and entry.get("dataset") and entry.get("path"):
+                    aliases.setdefault(path_name(str(entry["path"])), str(entry["dataset"]))
+    return aliases
+
+
 def stream_endpoint_name(entry: Dict[str, Any]) -> Optional[str]:
     """The name a stream node's ``{format, path, options}`` endpoint goes by.
 
@@ -72,16 +120,18 @@ def stream_endpoint_name(entry: Dict[str, Any]) -> Optional[str]:
     Named by that path without its placeholder root
     (``${output_path}/${environment}/bronze/fraud_events`` → ``bronze/fraud_events``),
     the two ends match and the canvas draws the dataset between them; a Kafka
-    source is ``kafka:<topic>``.
+    source is ``kafka:<topic>``. An endpoint that says which catalog dataset it is
+    (``dataset:``) goes by that name.
     """
-    name = entry.get("name") or entry.get("id")
+    name = entry.get("name") or entry.get("id") or entry.get("dataset")
     if name:
         return str(name)
-    path = entry.get("path") or entry.get("table")
-    if isinstance(path, str) and path.strip():
-        return _PLACEHOLDER_PREFIX.sub("", path.strip()).rstrip("/") or path.strip()
     raw_options = entry.get("options")
     options: Dict[str, Any] = raw_options if isinstance(raw_options, dict) else {}
+    # A file stream declares its folder among its options.
+    path = entry.get("path") or entry.get("table") or options.get("path")
+    if isinstance(path, str) and path.strip():
+        return path_name(path)
     topic = options.get("subscribe") or options.get("topic") or entry.get("topic")
     if topic:
         return f"{entry.get('format') or 'kafka'}:{topic}"
@@ -101,8 +151,21 @@ def _is_stream_endpoints(value: Any) -> bool:
     )
 
 
-def node_io(spec: Dict[str, Any], side: str) -> List[str]:
-    """Return a node spec's dataset names for *side* (``"input"``/``"output"``)."""
+def node_io(spec: Dict[str, Any], side: str, aliases: Optional[Dict[str, str]] = None) -> List[str]:
+    """Return a node spec's dataset names for *side* (``"input"``/``"output"``).
+
+    A stream node's include the datasets it looks up; *aliases* (``dataset_aliases``)
+    name an endpoint declared by path as the catalog does.
+    """
+    names = _declared_io(spec, side)
+    if side == "input":
+        names += lookup_names(spec)
+    if aliases:
+        names = [aliases.get(n, n) for n in names]
+    return list(dict.fromkeys(names))
+
+
+def _declared_io(spec: Dict[str, Any], side: str) -> List[str]:
     plural = f"{side}s"
     value = spec.get(plural)
     if not value:
@@ -192,6 +255,10 @@ class DatasetService:
             for node_name in io_names(spec.get("nodes")):
                 node_pipeline.setdefault(node_name, pipeline_name)
 
+        inputs = self._repo.list_inputs()
+        outputs = self._repo.list_outputs()
+        aliases = dataset_aliases(node_specs, (outputs, inputs))
+
         producers: Dict[str, List[DatasetEndpoint]] = {}
         consumers: Dict[str, List[DatasetEndpoint]] = {}
         referenced: List[str] = []
@@ -205,15 +272,13 @@ class DatasetService:
         for node_name, pipeline_name in node_pipeline.items():
             spec = node_specs.get(node_name) or {}
             endpoint = DatasetEndpoint(node=node_name, pipeline=pipeline_name)
-            for out in node_io(spec, "output"):
+            for out in node_io(spec, "output", aliases):
                 producers.setdefault(out, []).append(endpoint)
                 note(out)
-            for inp in node_io(spec, "input"):
+            for inp in node_io(spec, "input", aliases):
                 consumers.setdefault(inp, []).append(endpoint)
                 note(inp)
 
-        inputs = self._repo.list_inputs()
-        outputs = self._repo.list_outputs()
         catalog = self._catalog(project_id)
         # Declared, not yet used by any node (a source CONNECT imported, a dataset
         # written for later): still the project's, so still listed.
@@ -244,7 +309,12 @@ class DatasetService:
                 )
             )
 
-        return DatasetListResponse(project_id=project_id, datasets=datasets, count=len(datasets))
+        return DatasetListResponse(
+            project_id=project_id,
+            datasets=datasets,
+            count=len(datasets),
+            aliases={a: name for a, name in aliases.items() if a != name and name in seen},
+        )
 
     # ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -254,6 +324,10 @@ class DatasetService:
             return dict(self._project_svc.store(project_id).project().catalog)
         except Exception:  # noqa: BLE001 — a dataset list without metadata beats none
             return {}
+
+    def aliases(self, node_specs: Dict[str, Any]) -> Dict[str, str]:
+        """:func:`dataset_aliases` over this project's catalog and *node_specs*."""
+        return dataset_aliases(node_specs, (self._repo.list_outputs(), self._repo.list_inputs()))
 
     @staticmethod
     def _entry_path(entry: Dict[str, Any]) -> Optional[str]:

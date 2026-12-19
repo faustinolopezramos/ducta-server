@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
 Who may see a dataset's rows through the API (preview, failing rows, stream
 sink rows, trying checks), and which values they see.
 
-* Rows of a **protected environment** (``governance.protected_environments``,
+* Rows of a **protected environment** (``server.protected_environments``,
   ``prod`` by default) take :data:`READ_PROTECTED` — the operator's and the
   admin's, like running there.
 * Columns a dataset lists in ``metadata.pii`` are masked for whoever lacks
@@ -115,6 +115,18 @@ def mask_rows(rows: List[Dict[str, Any]], hidden: Set[str]) -> List[Dict[str, An
     ]
 
 
+def mask_frame(frame: Any, hidden: Set[str]) -> Any:
+    """A pandas *frame* with the values of the *hidden* columns replaced by :data:`MASK`
+    (nulls stay null), so that nothing computed from it can carry them."""
+    if not hidden:
+        return frame
+    frame = frame.copy()
+    for column in frame.columns:
+        if str(column).lower() in hidden:
+            frame[column] = frame[column].astype(object).where(frame[column].isna(), MASK)
+    return frame
+
+
 def names_in(config: Any) -> Set[str]:
     """Every word in *config* (keys, strings, nested): the columns a check or rule may name.
 
@@ -188,15 +200,12 @@ def _project_of(workspace_root: Path, target: Path) -> Optional[Path]:
 
 def _env_locations(project_root: Path, env: str) -> tuple[Optional[Path], List[tuple[str, Path]]]:
     """``(<output>/<env>, [(dataset, local path), ...])`` for a run of *project_root* in *env*."""
-    from ducta_server.engine.run import (
-        load_project_context,
-        normalize_execution_context_paths,
-        select_execution_cwd,
-    )
+    from ducta import absolute_paths
+
+    from ducta_server.engine.run import load_project_context
 
     ctx = load_project_context(project_root, env)
-    env_dir = project_root / env if (project_root / env).is_dir() else project_root
-    normalize_execution_context_paths(ctx, select_execution_cwd(project_root, env_dir, ctx))
+    absolute_paths(ctx, project_root)
     output = (getattr(ctx, "global_config", {}) or {}).get("output_path")
     env_root = (Path(output) / env).resolve() if output and "://" not in str(output) else None
     datasets: List[tuple[str, Path]] = []

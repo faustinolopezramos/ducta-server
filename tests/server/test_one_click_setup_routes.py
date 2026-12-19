@@ -38,7 +38,7 @@ def test_turning_sentinel_on_writes_the_flag_and_keeps_the_file(home, proj):
     assert r.status_code == 200, r.text
     assert r.json()["enabled"] is True
     after = (proj / "ducta.yaml").read_text()
-    assert "sentinel:" in after and "enabled: true" in after
+    assert "server:" in after and "sentinel:" in after and "enabled: true" in after
     # Everything that was there is still there.
     for line in before.splitlines():
         if line.strip():
@@ -46,7 +46,9 @@ def test_turning_sentinel_on_writes_the_flag_and_keeps_the_file(home, proj):
 
 
 def test_turning_sentinel_on_keeps_its_other_settings(home, proj):
-    text = (proj / "ducta.yaml").read_text() + "\nsentinel: {enabled: false, environments: [dev]}\n"
+    text = (
+        proj / "ducta.yaml"
+    ).read_text() + "\nserver:\n  sentinel: {enabled: false, environments: [dev]}\n"
     (proj / "ducta.yaml").write_text(text)
     r = _client("admin").post("/api/projects/proj/sentinel/enable", params={"source": str(proj)})
     assert r.status_code == 200, r.text

@@ -1,153 +1,99 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/ducta-logo-dark.svg">
+  <img src="docs/img/ducta-logo.svg" alt="Ducta logo: two streams merging into one conduit" width="120" height="120">
+</picture>
+
 # ducta-server
 
+### From your own sources to results you can trust.
+
 The web application for [Ducta](https://github.com/faustinolopezramos/ducta) projects:
-connect data sources, understand them, build pipelines with help from a model, run
-them, check and certify the results, and ask questions about certified data.
+bring in your data, say the result you want, approve the steps an AI proposes, and
+certify the result. Then ask questions about it and build dashboards on it.
+
+[![Python](https://img.shields.io/badge/python-3.11%20|%203.12%20|%203.13%20|%203.14%20|%203.15-blue)](https://www.python.org/)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Status: Alpha](https://img.shields.io/badge/status-alpha-orange)](CHANGELOG.md)
+
+**[Documentation](https://ducta-server.readthedocs.io)** · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+
+</div>
+
+---
+
+> **Status: alpha, not released.** Version 0.4.0 is not on PyPI yet. The `ducta-server`
+> 0.3 releases there are the earlier server and do not match this documentation. Until
+> 0.4 is published, install from source: [Installation](docs/installation.rst#from-source-before-the-pypi-release).
+
+## What it does
 
 **Ducta is the engine, ducta-server is the platform.** Ducta defines, runs and checks
-pipelines and works on its own, from its CLI or from Python. ducta-server adds people,
-a web interface, stored credentials and AI, and runs every pipeline with Ducta.
+pipelines, and works on its own, from its CLI or from Python. ducta-server adds a web
+interface, people and their roles, stored credentials and AI, and runs every pipeline with
+Ducta.
 
-> **Status: alpha, not released.** Version 0.4.0 is not on PyPI yet. The
-> `ducta-server` 0.3 releases there are the earlier server and do not match this
-> documentation.
+- **Bring in your data**: spreadsheets, databases and cloud storage. Your originals are
+  never changed.
+- **Understand it**: what each table contains, how tables connect, and what your numbers
+  mean, approved by a person.
+- **Build without code**: say the result you want; agents propose the steps and nothing
+  runs until you approve it.
+- **Trust the result**: quality checks on every step, a sealed certificate for every run,
+  and a person who certifies the result.
+- **Ask and analyse**: questions in plain language, answered by code from approved metric
+  definitions; dashboards on certified results only, each figure with the run it came from.
 
-## Requirements
+## Quick start
 
-- Python 3.11 to 3.14.
-- A JDK 17 or 21, only for pipelines that run on Spark.
-- Node.js 20, only to build the web app from source.
-
-## Install
-
-ducta-server installs Ducta, the engine, as a dependency from PyPI:
-
-```bash
-pip install ducta-server                  # the server, and Ducta with it
-pip install ducta-server "ducta[spark]"   # with Spark for the engine
-```
-
-ducta-server runs on one minor release of Ducta (0.4.x) and says so at start when the
-installed one is missing or another. It reaches Ducta only through its public API
-(`import ducta`), never through a copy of its code.
-
-Until Ducta 0.4 is published, install it from a wheel first:
+Requires Python 3.11 to 3.15, and Java 17 or 21 for pipelines that run on Spark.
 
 ```bash
-(cd ../ducta && python -m build --wheel --outdir dist)   # in Ducta's checkout
-pip install "$(ls ../ducta/dist/ducta-*.whl)[spark,mlops]"
-pip install -e .
-(cd ui && npm ci && npm run build)        # the web app, served by the server
+pip install ducta-server "ducta[spark]"    # once 0.4 is on PyPI; until then, see the note above
+ducta-server ui                            # opens http://127.0.0.1:8000
+ducta-server setup --provider ollama       # optional: a local AI model for Build and Ask
 ```
 
-## Start
+Then follow [Getting started](docs/getting_started.rst): from a spreadsheet to a certified
+result in about fifteen minutes, without writing code.
 
-From a folder that holds a Ducta project (or a workspace with `projects/<name>/`):
+## Documentation
 
-```bash
-ducta-server ui                  # http://127.0.0.1:8000, opens the browser
-```
-
-To open a project elsewhere: `ducta-server ui --source /path/to/project`. Other
-options: `--host`, `--port`, `--no-browser`, `--db`.
-
-No project yet? Create one in the web app (**Projects**), or with Ducta:
-`ducta init project --name shop`. New projects run on Spark. Without Java, set
-`settings.engine: pandas` in `ducta.yaml` (local files only).
-
-## What you can do
-
-| Section | What it is for |
+| | |
 |---|---|
-| **Projects** | Create, open and import projects |
-| **Build** | State the result you want; agents propose the steps and you decide at each gate |
-| **Pipelines** | See and edit pipelines and their nodes |
-| **Data** | Sources, connections, profiles, relationships and metric definitions ([connect](docs/connect.md), [understand](docs/understand.md)) |
-| **Runs** | Run history and logs, schedules, reliability (Sentinel) and run certificates |
-| **Quality** | Quality checks, reports and [intents](docs/intents.rst) |
-| **Models** | Experiments and the model registry |
-| **AI** | Drafts, questions in plain language ([analyst](docs/analyst.md)) and model settings |
-| **Analysis** | Dashboards over certified data products ([analysis](docs/analysis.md)) |
-| **Code**, **Git** | Read the project's code and its changes |
+| [Installation](docs/installation.rst) | pip, from source, Docker, choosing a model |
+| [Getting started](docs/getting_started.rst) | Your first certified result |
+| [A tour of the web app](docs/web_app.rst) | What each section is for |
+| [Running ducta-server](docs/server.rst) and [Deployment](docs/deployment_guide.rst) | Accounts, settings, and serving a team |
+| [Security](SECURITY.md) | The limits of this alpha, and what to set before others connect |
+| [Troubleshooting](docs/troubleshooting.rst) | The usual problems and their fixes |
+| [REST API](docs/server_api.rst) | Calling it from your own tools |
 
-## Choose a model
+The full site: <https://ducta-server.readthedocs.io>. Pipelines, configuration, quality
+checks and certificates belong to the engine: <https://ducta.readthedocs.io/en/stable/>.
 
-The AI features need a model, local or remote. In the web app: **AI › Settings**. Or
-from a terminal:
+## A team on one server
 
-```bash
-ducta-server setup --provider ollama       # a local model
-ducta-server setup --provider anthropic    # a remote one
-ducta-server login                         # store its API key in the system keychain
-ducta-server doctor                        # check that it answers
-```
-
-Everything else works without a model.
-
-## More than one person
-
-By default there are no accounts and the server only answers on this machine. To let
-others in:
-
-```bash
-export AUTH_ENABLED=true
-export JWT_SECRET_KEY="$(openssl rand -hex 32)"
-export DUCTA_ADMIN_PASSWORD='a password of your own'
-ducta-server server user add maria --role viewer      # asks for the password
-ducta-server server user grant maria shop developer   # a role in one project
-ducta-server server start --host 0.0.0.0
-```
+By default there are no accounts and the server answers only on your own machine. Before
+others connect, turn accounts on and give each person a role:
 
 | Role | Can |
 |---|---|
 | `admin` | Everything, including users and model settings |
 | `developer` | Edit projects and run them, except in protected environments (`prod`) |
-| `operator` | Run, including in protected environments; edits nothing |
+| `operator` | Run, including in protected environments; approve metrics and certify results; edits nothing else |
 | `viewer` | Read, and ask questions about the data |
+| `member` | Nothing until given a role in a project |
 
-Read [SECURITY.md](SECURITY.md) first.
+> **Give the `developer` role only to people you trust as administrators**, also in a
+> single project: their pipeline code runs in the server. Read [SECURITY.md](SECURITY.md)
+> and [Running ducta-server](docs/server.rst#accounts) first.
 
-> **Do not rely on it yet to keep people apart.** Known problems in this alpha:
-> per-project roles are not an isolation boundary, so run one server per team; do not
-> enable single sign-on; give the `developer` role only to people you trust as
-> administrators; and treat a "certified" label as informative, not as proof that the
-> data shown is the data that was certified.
+## Contributing
 
-## Docker
-
-```bash
-docker compose up --build        # needs ../ducta; http://localhost:8000
-```
-
-The image includes Spark and Java. Settings and accounts are described in
-`docker-compose.yml`.
-
-## Documentation
-
-[docs/](docs/README.md): running the server, sources, analysis, AI and the REST API.
-Pipelines, configuration, quality and certificates are Ducta's:
-<https://ducta.readthedocs.io/en/stable/>.
-
-## Develop
-
-ducta-server accepts patch releases of one Ducta minor version (`~0.4.0`) and imports
-Ducta only through its public API, `import ducta` (`tests/test_ducta_boundary.py`). When
-the server needs something Ducta keeps internal, add it to Ducta's public API
-(`ducta/__init__.py`) first. To work on both at once, install Ducta's checkout editable
-instead of its wheel:
-
-```bash
-pip install -e "../ducta[spark,mlops,delta]"
-pip install -e . pytest pytest-cov mypy "ruff>=0.4,<0.5" types-PyYAML types-toml
-pytest
-(cd ui && npm ci && npx vitest run && npm run build)
-```
-
-## Coming from `ducta-server` 0.3
-
-Same package name, now a project of its own, from 0.4.0. The same folders and settings
-are used, so history and configuration carry over. The commands are `ducta-server ui`
-and `ducta-server server start | user | rotate-secrets`.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up both repositories, run the checks,
+build the documentation, and the rules for dependency updates.
 
 ## License
 

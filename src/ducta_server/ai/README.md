@@ -1,6 +1,6 @@
-# Ducta AI
+# `ducta_server.ai`
 
-> **The AI pipeline builder of Ducta.** A model of your choice — **local** (Ollama, LM Studio, vLLM, llama.cpp) or **remote** behind an API key (Anthropic, OpenAI, any OpenAI-compatible endpoint) — drafts an intent from a description in plain language (`ducta-server new`; the intent is then compiled and proved, see `ducta_server.intent`), or a fix for an existing pipeline. Every draft is checked by the same validation the UI runs on unsaved edits; its problems go back to the model until it passes. **Nothing is written until a person accepts the draft, and nothing is ever run or committed.**
+> **The AI layer of ducta-server.** A model of your choice — **local** (Ollama, LM Studio, vLLM, llama.cpp) or **remote** behind an API key (Anthropic, OpenAI, any OpenAI-compatible endpoint) — drafts an intent from a description in plain language (`ducta-server new`; the intent is then compiled and proved, see `ducta_server.intent`), or a fix for an existing pipeline. Every draft is checked by the same validation the UI runs on unsaved edits; its problems go back to the model until it passes. **Nothing is written until a person accepts the draft, and nothing is ever run or committed.**
 
 > **The code review is a net, not a sandbox.** `review_rules.code_findings` flags I/O, `collect()`, credentials, commands (`subprocess`, `os.system`), network calls, file deletion and `eval`/`exec` in code a model wrote, so the person reading the diff knows where to look (import aliases are followed: `import os as o`, `from os import system`). It runs on the code every draft adds — `fix`, `extend`, an intent's module and Architect's modules (`review_rules.new_code_problems`, in each feature's assembler; a line the file already had is not the draft's). It does not confine the code: what is applied runs with the pipeline's access.
 
@@ -9,9 +9,9 @@
 | | |
 |---|---|
 | **Purpose** | Everything Ducta does with a model, and the rules around it: draft new pipelines, fixes, extensions and proposals (validated, reviewable, opt-in); review nodes and pipelines; explain failed runs; measure a model (`evals`); intents drafted and compiled by a model (`intent/`; their proof, lock and run guard are in `ducta_server.intent`); and the agents — Architect and Sentinel (`agents/`) |
-| **Layer** | Authoring assistance (sits beside `setting`; never on the execution path) |
-| **Depends on** | `setting` (project loader), `core` (`DuctaError`), `check` (profiling, validation), `redaction` (what a credential looks like); `runs` (run records, diagnosis); lazily `project_store` (`validate_draft`, `V2ProjectStore`, `code_index`) and `console` (`TemplateCommand`, for evals) |
-| **Used by** | `console` (`ducta-server …`), the web server `ducta_server.server` (`/api/ai/*`, `/api/projects/{id}/ai/*`; a separate package) |
+| **Layer** | Authoring assistance in the platform: it never runs a pipeline itself (Sentinel's re-runs go through the server's queue or `ducta start`) |
+| **Depends on** | Ducta's public API only (`from ducta import …`: `read_project`, `validate_project`, `profile_dataset`, `redact`, `redact_code`, `redact_config`, `find_secrets`, `state`…), through `ducta_server.engine` where a moment has it (`engine.compile.validate_draft`, `engine.edit.TemplateCommand` for evals); `ducta_server.runs` (diagnosis of a failed run), `ducta_server.intent` (intents), `ducta_server.project_sections` (the project's `ai:` policy) |
+| **Used by** | The CLI (`ducta_server.cli.commands`: `ducta-server setup`, `new`, `fix`, `apply`…), the web server (`ducta_server.server.routes.ai`: `/api/ai/*`, `/api/projects/{id}/ai/*`; `routes/sentinel.py`), the agent system (`ducta_server.agents`) |
 | **Key entry points** | `load_config`, `make_provider`, `draft_intent`, `fix`, `apply_draft`, `build_context` |
 | **Install** | `pip install ducta-server` — brings `httpx`, `anthropic`, `keyring`, `ruamel.yaml` |
 
@@ -19,17 +19,18 @@
 
 ```mermaid
 flowchart TD
-    console["console · CLI (ducta-server)"] --> ai
-    api["api · /api/ai/*"] --> ai
-    ui["ui · Web UI"] --> api
-    ai["ai · Pipeline builder"] --> setting["setting · Config foundation"]
-    ai --> validate["project_store.draft_validation"]
-    ai --> llm(["LLM: Ollama · LM Studio · vLLM · OpenAI · Anthropic"])
-    setting --> core["core · Orchestration"]
+    cli["cli · ducta-server new / fix / apply …"] --> ai
+    routes["server/routes/ai.py · /api/ai/*"] --> ai
+    webapp["ui · Build, Fix with AI, AI › Settings"] --> routes
+    agents["agents · the guided journey"] --> ai
+    ai["ai · drafts, reviews, proposals, explanations, Architect, Sentinel"] --> engine["engine · the adapter (validate_draft …)"]
+    ai --> intent["intent · drafted and compiled by a model, proved without one"]
+    ai --> llm(["Model: Ollama · LM Studio · vLLM · OpenAI · Anthropic"])
+    engine --> ducta["import ducta · Ducta's public API"]
     style ai fill:#4f46e5,stroke:#312e81,color:#fff
 ```
 
-`ai` produces **files**, never runs. In the UI it is *Build with AI* (project pipelines; *Several pipelines — design first* is Ducta Architect, `components/AI/Architect.tsx`), *Fix with AI* (a pipeline's problems, a failed run), *Runs → Reliability* (Sentinel, `pages/SentinelPage/`) and *Settings → AI* (`ui/src/components/AI/`, `pages/ProjectSettingsPage/AISettings.tsx`). Its output reaches the engine only after a person applies a draft and runs the pipeline like any other.
+`ai` produces **files**, never runs. In the web app it is **Build** (its *Other ways to start* opens the draft dialog; several pipelines at once is Ducta Architect, `components/AI/Architect.tsx`), *Fix with AI* (a pipeline's problems, a failed run), *Runs → Reliability* (Sentinel, `pages/SentinelPage/`) and **AI › Settings** (`ui/src/components/AI/`, `pages/ProjectSettingsPage/AISettings.tsx`). Its output reaches the engine only after a person applies a draft and runs the pipeline like any other.
 
 ---
 
@@ -54,7 +55,7 @@ Ducta AI is a small generate → validate → repair loop:
 *   **Proposals** (`proposals.py`): a node's checks (`propose_quality`) and missing descriptions (`propose_docs`). The model answers with the proposal only; an *assembler* passed to the loop applies it with `yaml_edit.edit_yaml` (comments and layout kept) and can add nothing else. Proposed checks run on the measured output (`run_on_sample`) and those that fail go back to the model. The block is read from and written to where the node's checks live (`quality_home`): inline, or the `quality/pipelines/` file holding them; a node with none yet goes to its pipeline's quality file when there is one.
 *   **Extensions** (`extend.py`): new nodes for an existing pipeline. The model answers with only what it adds (new nodes, new imports and functions); `complete_answer` puts that into the files as they are — the pipeline's nodes and keys merged over the file, the module's new imports after its imports and new statements at the end — and takes a whole-file answer as it is. Then `existing_changes` (no model) rejects any change to an existing node, key (`depends_on` may only grow), function or import — and any added statement that binds or mutates a name the module already has (`_touched`: a second `def`, an assignment, `import … as`, `CONFIG[k] = …`), since the later one would win on import — and `new_code_problems` holds the added code to the review's rules. The pipeline file in the draft is rebuilt by Ducta (`yaml_edit`): the original text plus the new nodes, so the diff shows only additions. `apply_draft` asks `existing_changes` again, even forced.
 *   **Pipeline review** (`pipeline_review.py`): every node's `ducta_checks` (each finding names its node) plus the pipeline's own (owner, descriptions, nothing checking its data); the model's findings must name a node of the pipeline and a line of its function or a setting (`check_finding`, per node); up to three ideas for new nodes, unchecked, each a request for `extend`.
-*   **Explanations** (`explain.py`): a failed run's diagnosis (`ducta/runs/diagnosis.py`), its error and the code around the line — or the failing node's function — turned into *what happened / why / what to do*. Changes nothing; kept in `.ducta/ai/explanations/<run>.json`.
+*   **Explanations** (`explain.py`): a failed run's diagnosis (`ducta_server/runs/diagnosis.py`), its error and the code around the line — or the failing node's function — turned into *what happened / why / what to do*. Changes nothing; kept in `.ducta/ai/explanations/<run>.json`.
 
 ---
 
@@ -117,7 +118,7 @@ Paths must stay inside the project (no `..`, no absolute path, no symlinked fold
 
 ### When a draft is "ok"
 
-`validate_draft` (`project_store/draft_validation.py`) runs what `ducta check` runs: the config loader in every environment, the functions read from their syntax tree (`code_problems`), and the preflight in its **static** mode (`preflight_problems`: `validate_pipeline(..., static=True)` imports no project module and asks no model registry). So a draft that is `ok` also passes `ducta check`.
+`validate_draft` (`ducta_server.projects.store.draft_validation`) runs what `ducta check` runs: the config loader in every environment and the preflight in its **static** mode (`preflight_problems`: `validate_pipeline(..., static=True)` imports no project module and asks no model registry, and checks each node's function and its parameters from the syntax tree). So a draft that is `ok` also passes `ducta check`.
 
 The project is validated once before the loop (the **baseline**). An attempt's **blocking** problems are:
 *   errors the draft **adds** (not in the baseline), and
@@ -338,10 +339,10 @@ The server exposes the same builder (`ducta_server/server/routes/ai.py`, in the 
 
 *   **The project decides first.** `ai: {enabled: false}` in `ducta.yaml` stops every feature; `ai: {remote: false}` allows only a local model (`policy.require_allowed`, before the first request of `run_loop`, reviews and explanations; `AIPolicyError`, HTTP 403). Only that block is read, so it holds for a project that does not validate; a block that cannot be read allows nothing.
 
-*   **What is sent**: dataset names, formats, descriptions and declared schemas; pipelines and nodes; source *names* and types; the `format` of each catalog default (not its paths or options); public function signatures; one example pipeline file and one node function, with credentials written in them masked (`redaction.redact_code`). A fix also sends the files it may change, whole, and, when given, the run's error and your note. A file it may change that holds a credential (`redaction.find_secrets`, which in YAML also sees unquoted values such as `password: …`) (also a credential inside a text — `jdbc:…;password=…`, ODBC `PWD=`, a `?sig=` — a private key or a JWT; not a password with spaces) is never sent to a remote provider (`context.refuse_credentials`): the fix is refused, since the model would write `***` back over the value. A revision re-checks those files against the provider it is sent to.
-*   **Credentials written in settings are masked wherever a setting is sent** (`redaction.redact_config`): an ingest node's inline `options`, a node's spec and effective settings in a review, `spark_config` (a storage key), the diagnosis of a failed run. A value is masked when its name is a credential's (`password`, `token`, `fs.s3a.secret.key`, `…account.key…`, `sasToken`; not `token_url` or `api_key_env` — `redaction.is_secret_name`) and is not a `${VAR}` placeholder; other text goes through `redaction.redact`.
+*   **What is sent**: dataset names, formats, descriptions and declared schemas; pipelines and nodes; source *names* and types; the `format` of each catalog default (not its paths or options); public function signatures; one example pipeline file and one node function, with credentials written in them masked (`ducta.redact_code`). A fix also sends the files it may change, whole, and, when given, the run's error and your note. A file it may change that holds a credential (`ducta.find_secrets`, which in YAML also sees unquoted values such as `password: …`) (also a credential inside a text — `jdbc:…;password=…`, ODBC `PWD=`, a `?sig=` — a private key or a JWT; not a password with spaces) is never sent to a remote provider (`context.refuse_credentials`): the fix is refused, since the model would write `***` back over the value. A revision re-checks those files against the provider it is sent to.
+*   **Credentials written in settings are masked wherever a setting is sent** (`ducta.redact_config`): an ingest node's inline `options`, a node's spec and effective settings in a review, `spark_config` (a storage key), the diagnosis of a failed run. A value is masked when its name is a credential's (`password`, `token`, `fs.s3a.secret.key`, `…account.key…`, `sasToken`; not `token_url` or `api_key_env` — Ducta's redaction rules) and is not a `${VAR}` placeholder; other text goes through `ducta.redact`.
 *   **What is never sent**: data rows, `sources.yaml` connection settings, catalog paths and options, `.env`, anything under `data/`, `logs/`, `models/`, `lib/`, `venv/` or a hidden folder.
-*   **A run's error is masked, not filtered.** Before a failed run's error (and the diagnosis that quotes it) goes to the model, a URL's password, `password=` / `token=` / `api_key=`-style values and bearer tokens become `***` (`redaction.redact`). Other text in the error goes as it is; with a remote provider, read it first if your errors might contain data values.
+*   **A run's error is masked, not filtered.** Before a failed run's error (and the diagnosis that quotes it) goes to the model, a URL's password, `password=` / `token=` / `api_key=`-style values and bearer tokens become `***` (`ducta.redact`). Other text in the error goes as it is; with a remote provider, read it first if your errors might contain data values.
 *   **The context has a size limit** (`MAX_CHARS`, ~10k tokens), smaller for Ollama: a request is sized to `context_tokens`, leaving room for the answer and one retry (`loop.message_budget`), and refused before any call when it cannot fit. The function list shrinks first ("… and N more not listed"), so a large project keeps its catalog and its examples. A retry sends the request, the last answer and Ducta's feedback on it — not every earlier attempt.
 *   **Nothing is imported or executed** to build the context or to validate a draft: code is read through its syntax tree, and validation runs the format-2 loader on a scratch copy.
 *   **Nothing is written** before `apply_draft`, and `apply_draft` refuses if any file changed since it was read to make the draft — including a file edited while the model was answering. Unless forced, it validates the draft again against the project as it is now. It holds the draft's paths to the rules of its kind again (a draft is a JSON file anyone could edit): a `fix` draft to the table above, a `quality` draft to its pipeline's file, a `docs` draft to the project's catalog and pipeline YAML files; every file must say what it was made from (`base`), even `force` does not skip this. It writes every file to a temporary copy before replacing any, so a failure leaves the project as it was.
@@ -376,12 +377,12 @@ Each file has one job. Grouped by layer, from the model up:
 |---|---|
 | **The model** | |
 | `config.py` | `AIConfig`, presets, `~/.ducta/ai.toml` load/save, `DUCTA_AI_*` overrides |
-| `secrets.py` | API key resolution (env → keychain), store/delete, masking — the *provider's* key, not credentials in a project (those are `ducta/redaction.py`) |
+| `secrets.py` | API key resolution (env → keychain), store/delete, masking — the *provider's* key, not credentials in a project (those are Ducta's redaction: `ducta.find_secrets`, `ducta.redact_*`) |
 | `providers.py` | `LLMProvider` protocol, `OpenAICompatibleProvider`, `OllamaProvider`, `AnthropicProvider`, `make_provider` |
 | `policy.py` | `project_policy`, `require_allowed`: the project's `ai:` block (`enabled`, `remote`) in its `ducta.*` file (YAML, TOML or JSON), checked before every model request |
 | `errors.py` | `AIError` and its subclasses |
 | **What the model is told** | |
-| `context.py` | `build_context` → `ProjectContext.render()`; `node_function` (where a node's function is); `refuse_credentials` (a file with a credential is never sent whole to a remote model). Credential detection and masking are `ducta/redaction.py` |
+| `context.py` | `build_context` → `ProjectContext.render()`; `node_function` (where a node's function is); `refuse_credentials` (a file with a credential is never sent whole to a remote model). Credential detection and masking are Ducta's (`ducta.find_secrets`, `ducta.redact_*`) |
 | **Drafts: made, kept, applied, revised** | |
 | `loop.py` | The loop every drafting feature shares: `parse_answer`, `Scope` (`access`, `draft_kind`), `Assembled`, `validate_files`, `judge_problems`, `message_budget`, `run_loop` (takes the feature's assembler); `ask` (one-shot features: one retry when unreadable or cut off), `check_fits`, `prompt_version` |
 | `drafts.py` | `Draft`, `Attempt` (`Draft.usage` adds the attempts' tokens), `save_draft`, `load_draft`, `list_drafts`, `delete_draft`, `add_usage`, `usage_line` |
@@ -400,7 +401,7 @@ Each file has one job. Grouped by layer, from the model up:
 | `pipeline_review.py` | `review_pipeline`: every node's checks plus the pipeline's own, the model's findings each tied to a node and checked, ideas for new nodes (unchecked); kept per pipeline |
 | `explain.py` | `explain_failure`; explanations kept per run |
 | `evals.py` | `ducta-server eval`: fixed cases on copies of the `medallion_basic` template, scored by Ducta's checks; `repeat` (flaky cases), the report history in `~/.ducta/ai/evals/` (`save_report`, `list_reports`, `previous_report`) and `compare` |
-| `intent/` | The model half of intents (Ducta's ADR 0002): `draft.py` (`ducta-server new`: the model drafts the intent, never code), `compile.py` (`ducta-server compile`), `owned.py` (AI edits stop at a pipeline an intent owns). The format, proof, lock and run guard are in `ducta_server.intent` |
+| `intent/` | The model half of intents: `draft.py` (`ducta-server new`: the model drafts the intent, never code), `compile.py` (`ducta-server compile`), `owned.py` (AI edits stop at a pipeline an intent owns). The format, proof, lock and run guard are in `ducta_server.intent` |
 | **Agents** (§10) | |
 | `agents/architect/` | `blueprint.py` (shape, `check_blueprint`, `render`), `design.py` (`design`, `check`, `NeedsAnswers`), `build.py` (`build`, `scaffold`, `module_problems`), `verify.py` |
 | `agents/sentinel/` | `triage.py` (`decide`: the runbook table), `policy.py` (`may_act`), `actions.py` (CLI and server executors), `propose.py` (L2), `incidents.py`, `engine.py` (`Sentinel`, `watch`, `engine_lock`); the server's hook and periodic pass live in `ducta_server/server/sentinel_hooks.py` |
@@ -434,4 +435,4 @@ Same contract as the rest of `ducta-server`: **rules decide, the model proposes*
 ## Related docs
 *   `docs/ai.rst` — user guide (CLI, API, privacy).
 *   `docs/server_api.rst` — roles and permissions (`ai.use`, `ai.configure`).
-*   `src/ducta/project_store/draft_validation.py` — the validator every draft goes through.
+*   `src/ducta_server/projects/store/draft_validation.py` — the validator every draft goes through.

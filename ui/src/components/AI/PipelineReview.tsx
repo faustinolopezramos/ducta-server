@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { IconSparkles, IconX } from "@tabler/icons-react";
 import {
@@ -15,6 +15,7 @@ import { apiErrorMessage } from "../../api/mutations/errors";
 import { useDialogA11y } from "../../hooks/useDialogA11y";
 import { routes } from "../../utils/routes";
 import { formatRelative } from "../../utils/timeLabels";
+import { Overlay } from "../ui/Overlay";
 import { Button } from "../ui/Button";
 import { PermittedButton } from "../ui/PermittedButton";
 import { AIDraftDialog } from "./AIDraftDialog";
@@ -104,12 +105,6 @@ export function PipelineReview({
 
   const ref = useRef<HTMLElement>(null);
   useDialogA11y(ref, onClose);
-  const onBackdrop = useCallback(
-    (e: MouseEvent<HTMLDivElement>) => {
-      if (e.target === e.currentTarget) onClose();
-    },
-    [onClose],
-  );
 
   const runChecks = () => {
     setError(null);
@@ -127,7 +122,7 @@ export function PipelineReview({
   };
 
   return (
-    <div className="ai-drawer-backdrop" role="presentation" onClick={onBackdrop}>
+    <Overlay className="ai-drawer-backdrop" onClose={onClose}>
       <aside ref={ref} className="ai-drawer" role="dialog" aria-modal="true" aria-labelledby="ai-review-title" tabIndex={-1}>
         <header className="ai-drawer__head">
           <div className="ai-drawer__titles">
@@ -157,7 +152,7 @@ export function PipelineReview({
             leftIcon={<IconSparkles size={14} />}
             onClick={reviewWithAI}
             disabled={running || !modelReady}
-            title={modelReady ? undefined : "No AI model is set up on this server (Settings → AI)"}
+            title={modelReady ? undefined : "No AI model is set up on this server (Server settings › AI model)"}
           >
             {review?.model ? "Review with AI again" : "Review with AI"}
           </PermittedButton>
@@ -246,7 +241,7 @@ export function PipelineReview({
                   {settings?.is_local ? " (local)" : `, sent to ${settings?.endpoint ?? "the provider"}`}.
                 </>
               ) : (
-                <>an AI review needs a model (Settings → AI).</>
+                <>an AI review needs an AI model (Server settings › AI model).</>
               )}
             </p>
           )}
@@ -380,6 +375,6 @@ export function PipelineReview({
           onClose={() => setActing(null)}
         />
       )}
-    </div>
+    </Overlay>
   );
 }

@@ -57,3 +57,6 @@
   color: var(--text-dim);
 }
 .ducta-menu__divider { height: 1px; margin: var(--space-1) 0; background: var(--border); }
+
+.ducta-menu__item[aria-disabled="true"] { color: var(--text-dim); cursor: default; }
+.ducta-menu__item[aria-disabled="true"]:hover { background: none; }

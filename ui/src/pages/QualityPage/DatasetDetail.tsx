@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import client from "../../api/client";
 import { colors } from "../../theme/tokens";
-import { Button } from "../../components/ui/Button";
 import { ActionButton } from "../../components/ui/ActionButton";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -14,9 +13,10 @@ import {
   type RunChecksVars,
 } from "../../api/qualityApi";
 import { CheckResultsList, RawJson, type QualityReportData } from "../../components/Quality/report";
-import { IconDatabase, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
+import { IconDatabase, IconRefresh, IconTrash } from "@tabler/icons-react";
+import { scorePercent } from "./ScoreSection";
 import { label } from "./shared";
-import { Panel } from "../../components/ui/Panel";
+import { SlidePanel } from "../../components/ui/SlidePanel";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { qk } from "../../api/queryKeys";
 import "./DatasetDetail.styles.css";
@@ -134,16 +134,12 @@ export function DatasetDetail({
   const report = useQualityReport(dataset, runId, env, pipelineName, project);
 
   return (
-    <Panel>
-      <div className="dataset-detail__s2">
-        <IconDatabase size={16} color={colors.accent} />
-        <h2 className="dataset-detail__s3">
-          {pipelineName && pipelineName !== "_adhoc" ? `${pipelineName} / ${dataset}` : dataset}
-        </h2>
-        <Button variant="ghost" size="sm" onClick={onClose} leftIcon={<IconX size={14} />}>
-          Close
-        </Button>
-      </div>
+    <SlidePanel
+      overlay
+      title={pipelineName && pipelineName !== "_adhoc" ? `${pipelineName} / ${dataset}` : dataset}
+      onClose={onClose}
+    >
+      <div className="dataset-detail">
 
       {runIds.length > 0 && (
         <div className="dataset-detail__s4">
@@ -174,7 +170,7 @@ export function DatasetDetail({
             />
             {typeof (report.data as QualityReportData).score === "number" && (
               <span className="dataset-detail__s6">
-                score {(report.data as QualityReportData).score!.toFixed(3)}
+                score {scorePercent((report.data as QualityReportData).score)}
               </span>
             )}
           </div>
@@ -193,6 +189,7 @@ export function DatasetDetail({
           size="sm"
         />
       )}
-    </Panel>
+      </div>
+    </SlidePanel>
   );
 }

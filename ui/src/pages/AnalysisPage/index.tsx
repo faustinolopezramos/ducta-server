@@ -1,9 +1,16 @@
 /**
- * Analysis (Horizon 2, ADR 0008): data products published from certified runs, and the
+ * Analysis (Horizon 2): data products published from certified runs, and the
  * dashboards, reports and insights that read only them. Every number names its run.
  */
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { routes, type AnalysisTab } from "../../utils/routes";
+import { Tabs, TabPanel } from "../../components/ui/Tabs";
+import { AskPage } from "../AskPage";
+import { AnswerChart, ResultTable } from "../../components/Analyst/Chart";
+import "../../components/Analyst/analyst.css";
+import { useVocabulary } from "../../api/analystApi";
+import { useSourceStore } from "../../store/workspace";
 import { PageContainer, PageHeader } from "../../components/ui";
 import { PermittedButton } from "../../components/ui/PermittedButton";
 import { apiErrorMessage } from "../../api/mutations/errors";
@@ -16,7 +23,31 @@ import {
 import { analysisText as t } from "../../i18n/analysis.en";
 import "./analysis.css";
 
-const list = (text: string) => text.split(",").map((s) => s.trim()).filter(Boolean);
+/** A run id as people read it, linked to its certificate. */
+function RunLink({ projectId, runId }: { projectId: string; runId: string }) {
+  return <Link to={routes.certificate(projectId, runId)} title={runId} className="mono">{runId.slice(0, 8)}</Link>;
+}
+
+/** Checkboxes for approved definitions: what a data product may be asked about. */
+function Picks({ legend, names, chosen, onChange }: {
+  legend: string; names: string[]; chosen: string[]; onChange: (next: string[]) => void;
+}) {
+  return (
+    <fieldset className="ana-picks">
+      <legend>{legend}</legend>
+      {names.map((n) => (
+        <label key={n} className="ana-pick">
+          <input
+            type="checkbox"
+            checked={chosen.includes(n)}
+            onChange={(e) => onChange(e.target.checked ? [...chosen, n] : chosen.filter((c) => c !== n))}
+          />
+          {n}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
 function Publish({ projectId }: { projectId: string }) {
   const [open, setOpen] = useState(false);
@@ -27,16 +58,25 @@ function Publish({ projectId }: { projectId: string }) {
     .filter((d) => d.producers.length > 0)
     .map((d) => d.name)
     .sort();
-  const [form, setForm] = useState({ dataset: "", name: "", metrics: "", dimensions: "", freshness: "" });
+  // Only approved definitions: a data product answers with the same meaning as Ask.
+  const env = useSourceStore((s) => s.activeEnv) || "dev";
+  const { data: vocabulary } = useVocabulary(projectId, env);
+  const approvedMetrics = (vocabulary?.metrics ?? []).map((m) => m.name);
+  const approvedDimensions = (vocabulary?.dimensions ?? []).map((d) => d.name);
+  const [form, setForm] = useState({ dataset: "", name: "", freshness: "" });
+  const [metrics, setMetrics] = useState<string[]>([]);
+  const [dimensions, setDimensions] = useState<string[]>([]);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [k]: e.target.value });
   const submit = () =>
     publish.mutate(
-      { dataset: form.dataset.trim(), name: form.name.trim(), metrics: list(form.metrics), dimensions: list(form.dimensions),
+      { dataset: form.dataset.trim(), name: form.name.trim(), metrics, dimensions,
         freshness_hours: form.freshness ? Number(form.freshness) : null },
       {
         onSuccess: () => {
-          setForm({ dataset: "", name: "", metrics: "", dimensions: "", freshness: "" });
+          setForm({ dataset: "", name: "", freshness: "" });
+          setMetrics([]);
+          setDimensions([]);
           setOpen(false);
         },
       },
@@ -65,19 +105,22 @@ function Publish({ projectId }: { projectId: string }) {
         <span className="ana-help">{t.datasetHelp}</span>
       </label>
       <label className="ana-label">{t.name}<input value={form.name} onChange={set("name")} /></label>
-      <label className="ana-label">
-        {t.metrics}<input value={form.metrics} onChange={set("metrics")} />
-        <span className="ana-help">{t.listHelp}</span>
-      </label>
-      <label className="ana-label">
-        {t.dimensions}<input value={form.dimensions} onChange={set("dimensions")} />
-        <span className="ana-help">{t.listHelp}</span>
-      </label>
+      {approvedMetrics.length + approvedDimensions.length === 0 ? (
+        <p className="ana-muted">
+          {t.noApproved} <Link to={routes.data(projectId, "metrics")}>{t.approveLink}</Link>
+        </p>
+      ) : (
+        <>
+          {approvedMetrics.length > 0 && <Picks legend={t.metrics} names={approvedMetrics} chosen={metrics} onChange={setMetrics} />}
+          {approvedDimensions.length > 0 && <Picks legend={t.dimensions} names={approvedDimensions} chosen={dimensions} onChange={setDimensions} />}
+          <span className="ana-help">{t.listHelp}</span>
+        </>
+      )}
       <label className="ana-label">{t.freshness}<input type="number" min={1} value={form.freshness} onChange={set("freshness")} /></label>
       <div className="ana-actions">
         <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>{t.cancel}</Button>
         <PermittedButton permission="pipeline.write" size="sm" loading={publish.isPending}
-          disabled={!form.dataset.trim() || !form.name.trim()} onClick={submit}>{t.publishShort}</PermittedButton>
+          disabled={!form.dataset.trim() || !form.name.trim() || metrics.length === 0} onClick={submit}>{t.publishShort}</PermittedButton>
       </div>
       {publish.isError && <p role="alert" className="ana-error">{apiErrorMessage(publish.error)}</p>}
     </section>
@@ -91,7 +134,9 @@ function ProductLine({ product }: { product: DataProduct }) {
       <span>{product.name}</span>
       <span className="ana-muted">{product.dataset}</span>
       <span className="ana-muted">
-        {f?.certified ? t.certifiedRun(f.certified.run_id, f.certified.certified_by?.username) : t.notCertified}
+        {f?.certified
+          ? <>{t.certifiedRunLabel} <span className="mono" title={f.certified.run_id}>{f.certified.run_id.slice(0, 8)}</span>{t.certifiedBy(f.certified.certified_by?.username)}</>
+          : t.notCertified}
       </span>
       {f?.newer_uncertified && <span className="ana-warn">{t.newerUncertified}</span>}
     </>
@@ -118,23 +163,24 @@ function Insights({ projectId, productId }: { projectId: string; productId: stri
   );
 }
 
-function TileCard({ tile }: { tile: Tile }) {
+function TileCard({ projectId, tile }: { projectId: string; tile: Tile }) {
   const result = tile.snapshot?.answer.result;
+  const chart = tile.snapshot?.answer.chart;
   return (
     <article className="ana-card">
       <h4 className="ana-h3">{tile.title}</h4>
       <span className="ana-muted">{tile.data_product}</span>
       {result ? (
-        <div className="ana-table-wrap">
-          <table className="ana-table">
-            <thead><tr>{result.columns.map((c) => <th key={c.name}>{c.name}</th>)}</tr></thead>
-            <tbody>{result.rows.slice(0, 50).map((r, i) => (
-              <tr key={i}>{r.map((v, j) => <td key={j}>{v == null ? "" : String(v)}</td>)}</tr>
-            ))}</tbody>
-          </table>
-        </div>
+        // The chart the server chose for this answer, as Ask draws it; a single number stays a table.
+        chart ? (
+          <AnswerChart chart={chart} columns={result.columns} rows={result.rows} />
+        ) : (
+          <ResultTable columns={result.columns} rows={result.rows.slice(0, 50)} />
+        )
       ) : <p className="ana-muted">{t.notComputed}</p>}
-      {tile.snapshot && <span className="ana-muted">{t.fromRun(tile.snapshot.run_id)}</span>}
+      {tile.snapshot && (
+        <span className="ana-muted">{t.fromRunLabel} <RunLink projectId={projectId} runId={tile.snapshot.run_id} /></span>
+      )}
       {(tile.warnings ?? []).filter((w) => !tile.snapshot || !w.startsWith("Not computed")).map((w) => (
         <span key={w} className="ana-warn">{w}</span>
       ))}
@@ -192,19 +238,38 @@ function DashboardView({ projectId, dashboardId, products }: { projectId: string
     <section className="ana-col" aria-label={board.data.name}>
       <div className="ana-actions">
         <h3 className="ana-h3">{board.data.name}</h3>
-        <PermittedButton permission="pipeline.write" variant="secondary" loading={refresh.isPending}
-          onClick={() => refresh.mutate()}>{t.refresh}</PermittedButton>
         <a href={reportUrl(projectId, dashboardId)} target="_blank" rel="noreferrer">{t.report}</a>
+        <PermittedButton permission="pipeline.write" variant="secondary" size="sm" loading={refresh.isPending}
+          onClick={() => refresh.mutate()}>{t.refresh}</PermittedButton>
       </div>
       {refresh.isError && <p role="alert" className="ana-error">{apiErrorMessage(refresh.error)}</p>}
-      <div className="ana-tiles">{board.data.tiles.map((tile) => <TileCard key={tile.id} tile={tile} />)}</div>
+      <div className="ana-tiles">{board.data.tiles.map((tile) => <TileCard key={tile.id} projectId={projectId} tile={tile} />)}</div>
       <AddTile projectId={projectId} dashboardId={dashboardId} products={products} />
     </section>
   );
 }
 
+const TABS: { id: AnalysisTab; label: string }[] = [
+  { id: "products", label: t.tabProducts },
+  { id: "ask", label: t.tabAsk },
+];
+
+/**
+ * Analysis: two ways to read the business. Data products and dashboards read
+ * certified runs only; Ask answers from approved metrics on the latest data.
+ * `/p/:id/analysis[/ask]`.
+ */
 export function AnalysisPage() {
-  const { projectId = "" } = useParams<{ projectId: string }>();
+  const { projectId = "", tab: raw } = useParams<{ projectId: string; tab?: string }>();
+  const navigate = useNavigate();
+  const tab: AnalysisTab = raw === "ask" ? "ask" : "products";
+  if (raw && !TABS.some((x) => x.id === raw)) return <Navigate to={routes.analysis(projectId)} replace />;
+  const tabs = <Tabs items={TABS} value={tab} onChange={(id) => navigate(routes.analysis(projectId, id))} label="Analysis" />;
+  if (tab === "ask") return <AskPage header={{ title: t.title, description: t.askDescription, tabs }} />;
+  return <ProductsView projectId={projectId} tabs={tabs} />;
+}
+
+function ProductsView({ projectId, tabs }: { projectId: string; tabs: React.ReactNode }) {
   const products = useDataProducts(projectId);
   const dashboards = useDashboards(projectId);
   const create = useCreateDashboard(projectId);
@@ -212,9 +277,40 @@ export function AnalysisPage() {
   const [board, setBoard] = useState<string | null>(null);
   const [name, setName] = useState("");
   const items = products.data ?? [];
+  // Nothing to analyze yet: the way to the first data product, instead of empty lists.
+  const starting = products.isSuccess && items.length === 0 && dashboards.isSuccess && !dashboards.data?.length;
+  if (starting)
+    return (
+      <PageContainer>
+        <PageHeader title={t.title} description={t.subtitle} tabs={tabs} />
+        <TabPanel id="products">
+        <section className="ana-start" aria-labelledby="ana-start">
+          <h2 id="ana-start">{t.startTitle}</h2>
+          <ol className="ana-steps">
+            <li>
+              <strong>{t.stepBuild}</strong>
+              <span className="ana-muted">{t.stepBuildHelp}</span>
+              <Link to={routes.build(projectId)}>{t.stepBuildLink}</Link>
+            </li>
+            <li>
+              <strong>{t.stepCertify}</strong>
+              <span className="ana-muted">{t.stepCertifyHelp}</span>
+              <Link to={routes.certificates(projectId)}>{t.stepCertifyLink}</Link>
+            </li>
+            <li>
+              <strong>{t.stepPublish}</strong>
+              <span className="ana-muted">{t.stepPublishHelp}</span>
+              <Publish projectId={projectId} />
+            </li>
+          </ol>
+        </section>
+        </TabPanel>
+      </PageContainer>
+    );
   return (
     <PageContainer>
-      <PageHeader title={t.title} description={t.subtitle} />
+      <PageHeader title={t.title} description={t.subtitle} tabs={tabs} />
+      <TabPanel id="products">
       <div className="ana-layout">
         <div className="ana-col">
           <section className="ana-card" aria-labelledby="ana-products">
@@ -250,6 +346,7 @@ export function AnalysisPage() {
           {board && <DashboardView projectId={projectId} dashboardId={board} products={items} />}
         </div>
       </div>
+      </TabPanel>
     </PageContainer>
   );
 }

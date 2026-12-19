@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -18,9 +18,9 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 
 SQL safety, the allowlist policy: what a read-only question may run over the query
-service (``ducta_server.data.query.QueryReader``). It is the counterpart of the denylist that
-checks pipeline SQL (:class:`ducta.gate.sql.SQLSanitizer`); both are exported from
-:mod:`ducta.gate.sql`, the one place Ducta decides what SQL may run.
+service (``ducta_server.data.query.QueryReader``). It is the counterpart of the denylist Ducta applies to the SQL
+of pipelines: a pipeline may transform data, a question may only read it, so the two
+policies are separate and a question is held to the stricter one.
 
 The allowlist, over the parsed SQL tree, applied to every query before it runs,
 whoever wrote it:

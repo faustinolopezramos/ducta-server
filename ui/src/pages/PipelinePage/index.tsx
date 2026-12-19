@@ -39,13 +39,15 @@ import { DebugPanel } from "../../components/Debug/DebugPanel";
 import { PipelineDock } from "./PipelineDock";
 import { PipelineDialogs } from "./PipelineDialogs";
 import { useCanvasEditing } from "./useCanvasEditing";
-import { aliasFor, datasetForParam, datasetsToConnect, moduleOf, suggestNodeName } from "./canvasEdits";
+import { aliasFor, datasetForParam, datasetsToConnect, moduleOf, proposalFor, suggestNodeName } from "./canvasEdits";
 import { DATASET_DRAG_TYPE, FUNCTION_DRAG_TYPE } from "../../components/Explorer/PipelineExplorer";
 import { useDebugger, useGovernance, useStaleness } from "../../api/queries";
 import type { NewNode } from "./AddNodeForm";
 import { ProjectConfigErrors } from "../../components/Problems/ProjectConfigErrors";
 import { AddNodeForm } from "./AddNodeForm";
 import { LogsStatusBar } from "./LogsStatusBar";
+import { mergedHyperparams } from "../../components/Execution/RunOptionsDialog";
+import { runProgress } from "../../utils/runProgress";
 import { PipelineTopBar, type RunOption } from "./PipelineTopBar";
 import { CanvasFilterBar } from "../../components/Pipeline/CanvasFilterBar";
 import { PIPELINE_FIT_MIN_ZOOM } from "../../components/Pipeline/canvasFit";
@@ -105,7 +107,7 @@ export function PipelinePage() {
     currentProject, projectsLoading, currentPipeline, pipelineNodes,
     pipelinesData, pipelinesError, rawPipelineSpec, existingNodeNames,
     datasetMap, datasetByName, datasetsLoading,
-    hasChain, chainStrip, scope, drawnPipelines,
+    hasChain, upstream, chainStrip, scope, drawnPipelines,
     schemaById, schemasLoading, executionStates, nodeStates,
     dagItems, itemById, isOnCanvas, parentsMap, lineage, navMaps, neighbours,
     listOrder, contractRows, strata,
@@ -165,7 +167,7 @@ export function PipelinePage() {
       {
         onSuccess: (r) => {
           setProblems(projectId, "preflight", r.problems ?? []);
-          if (r.ok && !(r.warnings?.length)) showToast(`Preflight passed — ${pipelineId} is ready to run in ${activeEnv}`, "success");
+          if (r.ok && !(r.warnings?.length)) showToast(`Preflight passed: ${pipelineId} is ready to run in ${activeEnv}`, "success");
           else openProblems();
         },
         onError: (e: any) => showToast(e?.message || "Preflight failed", "error"),
@@ -269,6 +271,13 @@ export function PipelinePage() {
 
   const runOptions: RunOption[] = [
     { label: "Run with options…", hint: "Scope, dates, parameters, sample, breakpoint", onSelect: () => setRunOptionsOpen(true) },
+    ...(upstream.length
+      ? [{
+          label: "Reuse upstream if up to date",
+          hint: `Skips the ones of ${upstream.map((u) => u.pipeline).join(", ")} whose data is current`,
+          onSelect: guard(() => runWithOptions({ scope: "pipeline", node: null, dryRun: false, reuseUpstream: true })),
+        }]
+      : []),
     ...runOptionsRaw.map((o) => ({ ...o, onSelect: guard(o.onSelect) })),
   ];
 
@@ -283,13 +292,64 @@ export function PipelinePage() {
 
   // A streaming (or hybrid) run, and a stream's plan before it starts.
   const {
-    streamHistory, ownNodeNames, streamStates, runStreamSummary, isStreamPipeline, isPlainStream,
+    streamHistory, ownNodeNames, streamStates, streamError, runStreamSummary, isStreamPipeline, isPlainStream,
     streamPlan, refetchStreamPlan, streamPlanChecking, startCheck, setStartCheck, startStream,
     restartStreamingNode, streamNodeStatus, streamPlanNode, streamPipelineStatus,
   } = usePipelineStreaming({
-    projectId, pipelineId, activeEnv, activeExecutionId, isExecuting, rawPipelineSpec,
+    projectId, pipelineId, activeEnv, activeExecutionId, isExecuting, lastRun, rawPipelineSpec,
     pipelineNodes, selectedNodeId, schemaById, handleExecute,
   });
+
+  const progress = useMemo(
+    () =>
+      runProgress({
+        nodes: pipelineNodes, states: executionStates, streams: streamStates, upstream,
+        finished: execStatus === "success" || execStatus === "completed",
+      }),
+    [pipelineNodes, executionStates, streamStates, upstream, execStatus],
+  );
+
+  // A stream node reports through its query: once the run ended well, it did its part.
+  const runSucceeded = execStatus === "success" || execStatus === "completed";
+  const shownStates = useMemo(() => {
+    if (!runSucceeded) return canvasStates;
+    const out = { ...canvasStates };
+    for (const n of pipelineNodes) if (n.kind === "stream" && !out[n.id]) out[n.id] = "success";
+    return out;
+  }, [canvasStates, pipelineNodes, runSucceeded]);
+
+  // The log panel's node list: the same, with what each running or failed query says of itself.
+  const logStates = useMemo(() => {
+    const out: Record<string, string> = { ...executionStates };
+    for (const n of pipelineNodes) {
+      const query = streamStates[n.name ?? n.id]?.state;
+      if (query) out[n.id] = query;
+      else if (runSucceeded && n.kind === "stream" && !out[n.id]) out[n.id] = "success";
+    }
+    return out;
+  }, [executionStates, pipelineNodes, streamStates, runSucceeded]);
+
+  // Opening the bottom panel halves the canvas: frame the graph in what is left of it.
+  const dockWasOpen = useRef(logsOpen);
+  useEffect(() => {
+    if (dockWasOpen.current === logsOpen) return;
+    dockWasOpen.current = logsOpen;
+    if (lens !== "flow") return;
+    const timer = setTimeout(() => fitCanvas(), 80);
+    return () => clearTimeout(timer);
+  }, [logsOpen, lens, fitCanvas]);
+
+  // A run that fails shows where: its node comes into view, unless the reader chose another.
+  const failedNode = isExecuting
+    ? undefined
+    : pipelineNodes.find((n) => ["failed", "error"].includes(logStates[n.id] ?? ""))?.id;
+  useEffect(() => {
+    if (!failedNode || selectedNodeId || lens !== "flow") return;
+    // After the panel's own reframing (80 ms, then its move).
+    const timer = setTimeout(() => centerOnNode(failedNode), 400);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per failure, not per selection
+  }, [failedNode, logsOpen]);
 
   // ── Find on the canvas (`/`) ──
   const { canvasFilter, setCanvasFilter, filterInputRef, highlight, canvasHighlight, presentLayers } =
@@ -322,10 +382,14 @@ export function PipelinePage() {
   // A pipeline drawn alone shows what it reads from, and writes for, the rest
   // of the project on its border; a chain already draws those between bands.
   const externals = useMemo(
-    () => (strata ? [] : externalEnds(canvasItems, projectDatasets?.datasets ?? [], pipelineId ?? "")),
-    [strata, canvasItems, projectDatasets, pipelineId],
+    () => (scope === "chain" ? [] : externalEnds(canvasItems, projectDatasets?.datasets ?? [], pipelineId ?? "")),
+    [scope, canvasItems, projectDatasets, pipelineId],
   );
   const [addNodeInitial, setAddNodeInitial] = useState<Partial<NewNode> | undefined>(undefined);
+  // Data imported in Sources, offered as a start for an empty pipeline.
+  const startable = useMemo(() => datasetNames.filter((d) => d.startsWith("sources.")).slice(0, 5), [datasetNames]);
+  // A refusal from the server, shown in the form that made it rather than in a toast.
+  const [addNodeError, setAddNodeError] = useState<string | null>(null);
 
   /** A dataset or a function dropped from the explorer: a new node that reads / runs it. */
   const onCanvasDragOver = (e: React.DragEvent) => {
@@ -387,8 +451,8 @@ export function PipelinePage() {
         ...(n.run ? { run: n.run } : {}),
         ...(inputsPayload && Object.keys(inputsPayload).length ? { inputs: inputsPayload } : {}),
         ...(outputsPayload && outputsPayload.length ? { outputs: outputsPayload } : {}),
-      }], Object.keys(catalogSeed).length ? catalogSeed : undefined);
-      if (ok) { setAddNodeOpen(false); setAddNodeInitial(undefined); selectNodeById(n.name); }
+      }], Object.keys(catalogSeed).length ? catalogSeed : undefined, setAddNodeError);
+      if (ok) { setAddNodeOpen(false); setAddNodeInitial(undefined); setAddNodeError(null); selectNodeById(n.name); }
     },
     [editing, setAddNodeOpen, selectNodeById],
   );
@@ -648,7 +712,6 @@ export function PipelinePage() {
       splitEnforcement={mlPlan?.split_enforcement}
       streamStatus={streamNodeStatus}
       streamTrend={selectedNodeId ? streamHistory.nodes[selectedNodeId]?.slice(-24) : undefined}
-      isStreamPipeline={isStreamPipeline}
       onRestartStreamNode={
         activeExecutionId && streamPipelineStatus && streamNodeStatus
           ? () => {
@@ -662,7 +725,8 @@ export function PipelinePage() {
       }
       isRestartingStream={restartStreamingNode.isPending}
       streamPlanNode={streamPlanNode}
-      isStreamNode={isPlainStream || Boolean(streamNodeStatus)}
+      isStreamNode={isPlainStream || selectedItem?.kind === "stream" || Boolean(streamNodeStatus)}
+      startStreamLabel={isPlainStream ? "Start stream" : "Run pipeline"}
       onStartStream={guard(startStream)}
       startBlocked={runBlocked}
     />
@@ -722,6 +786,8 @@ export function PipelinePage() {
 
   return (
     <div className="pipeline-page">
+      {/* The header trail shows the name; the heading is for screen readers and the outline. */}
+      <h1 className="sr-only">Pipeline {pipelineId}</h1>
       <PipelineTopBar
         lensTabs={<LensTabs lens={lens} onLensChange={setLens} />}
         tools={<HUDToolbar {...hudProps} parts="edit" />}
@@ -737,8 +803,10 @@ export function PipelinePage() {
         chain={chainStrip}
         chainStatus={chainStatus}
         runOptions={runOptions}
+        runsFirst={upstream.map((u) => u.pipeline)}
         runBlocked={runBlocked}
         aiActions={aiActions}
+        streamExecutionId={activeExecutionId}
         streamSummary={runStreamSummary}
         streamNodeCount={ownNodeNames.length}
         onOpenStream={() => {
@@ -832,12 +900,28 @@ export function PipelinePage() {
               {pipelineNodes.length === 0 && lens !== "yaml" ? (
                 <div className="pipeline-empty">
                   <EmptyState icon={IconCircleDotted} title="No nodes yet"
-                    description="Add your first node to build this pipeline."
-                    action={<Button variant="ghost" size="sm" onClick={() => setAddNodeOpen(true)}>+ Add first node</Button>} />
+                    description={startable.length ? "Start from data you imported, or add a node of your own." : "Add your first node to build this pipeline."}
+                    action={
+                      <div className="pipeline-empty__starts">
+                        {startable.map((d) => {
+                          const p = proposalFor(d);
+                          return (
+                            <Button key={d} variant="secondary" size="sm" onClick={() => {
+                              setAddNodeInitial({ reads: d, name: p.node, writes: p.output, run: p.run });
+                              setAddNodeOpen(true);
+                            }}>
+                              Start from {d}
+                            </Button>
+                          );
+                        })}
+                        <Button variant="ghost" size="sm" onClick={() => setAddNodeOpen(true)}>+ Add first node</Button>
+                      </div>
+                    } />
                   {addNodeOpen && (
                     <AddNodeForm
                       onAdd={handleAddNode}
-                      onCancel={() => { setAddNodeOpen(false); setAddNodeInitial(undefined); }}
+                      onCancel={() => { setAddNodeOpen(false); setAddNodeInitial(undefined); setAddNodeError(null); }}
+                      error={addNodeError}
                       existingNames={existingNodeNames}
                       initial={addNodeInitial}
                       functions={unboundFunctions}
@@ -876,8 +960,8 @@ export function PipelinePage() {
                       items={canvasItems}
                       datasets={datasetMap}
                       edgeClassName={(from: string, to: string) => lensEdgeClass(lineage, from, to)}
-                      executionStates={canvasStates}
-                      streamStates={isExecuting ? streamStates : undefined}
+                      executionStates={shownStates}
+                      streamStates={streamStates}
                       selection={selection}
                       lineage={lineage}
                       onSelect={(next) => {
@@ -924,7 +1008,8 @@ export function PipelinePage() {
                   {addNodeOpen && (
                     <AddNodeForm
                       onAdd={handleAddNode}
-                      onCancel={() => { setAddNodeOpen(false); setAddNodeInitial(undefined); }}
+                      onCancel={() => { setAddNodeOpen(false); setAddNodeInitial(undefined); setAddNodeError(null); }}
+                      error={addNodeError}
                       existingNames={existingNodeNames}
                       initial={addNodeInitial}
                       functions={unboundFunctions}
@@ -956,8 +1041,7 @@ export function PipelinePage() {
                 </div>
               )}
 
-              <LogsStatusBar execStatus={execStatus} executionStates={executionStates}
-                nodeCount={pipelineNodes.length} open={logsOpen}
+              <LogsStatusBar execStatus={execStatus} progress={progress} open={logsOpen}
                 onToggle={() => setLogsOpen(!logsOpen)}
                 lastRun={lastRun}
                 diagnoseHref={(execStatus === "failed" || execStatus === "error") && activeExecutionId && projectId
@@ -996,6 +1080,7 @@ export function PipelinePage() {
               itemById={itemById}
               activeEnv={activeEnv}
               problems={problems}
+              pipelineId={pipelineId}
               isChecking={isChecking}
               onOpenProblem={openProblem}
               onFixProblem={fixProblem}
@@ -1003,10 +1088,12 @@ export function PipelinePage() {
               activeExecutionId={activeExecutionId}
               isExecuting={isExecuting}
               pipelineNodes={pipelineNodes}
-              executionStates={executionStates}
+              executionStates={logStates}
               isStreamPipeline={isStreamPipeline}
               streamSummary={runStreamSummary}
               streamNodeNames={ownNodeNames}
+              streamError={streamError}
+              isPlainStream={isPlainStream}
               onStartStream={guard(startStream)}
               startBlocked={runBlocked}
               lastRun={lastRun}
@@ -1048,6 +1135,10 @@ export function PipelinePage() {
         pipelineId={pipelineId}
         activeEnv={activeEnv}
         pipelineNodes={pipelineNodes}
+        pipelineType={rawPipelineSpec?.type}
+        requiresDates={(rawPipelineSpec as { requires_dates?: boolean } | undefined)?.requires_dates !== false}
+        hyperparams={mergedHyperparams(mlPlan?.nodes)}
+        upstream={upstream.map((u) => u.pipeline)}
         selectedInThisPipeline={selectedInThisPipeline}
         onCloseRunOptions={() => setRunOptionsOpen(false)}
         onRunWithOptions={(o) => {

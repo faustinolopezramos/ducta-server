@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -21,8 +21,8 @@ Which files make up a dataset: a file, or a folder of part files. Spark's bookke
 (``_delta_log``, ``_spark_metadata``, ``_temporary``, ``_SUCCESS``) and hidden files
 (``.crc``) are not data, so nothing under a ``_`` or ``.`` name is listed.
 
-The one place Ducta answers it (``ducta.runs.dataset_preview`` and ``ducta_server.data.query`` use
-it). Every package may import this module, so it imports nothing from ``ducta``.
+The one place ducta-server answers it (:mod:`ducta_server.data.dataset_preview` and
+:mod:`ducta_server.data.query` use it). Every package may import this module, so it imports nothing from ``ducta``.
 """
 
 from __future__ import annotations

@@ -242,11 +242,11 @@
   --status-running-bg:     color-mix(in oklab, var(--primary) 12%, transparent);
   --status-running-border: color-mix(in oklab, var(--primary) 32%, transparent);
 
-  --status-success-fg:     var(--success);
+  --status-success-fg:     color-mix(in oklab, var(--success) 86%, var(--text));
   --status-success-bg:     color-mix(in oklab, var(--success) 12%, transparent);
   --status-success-border: color-mix(in oklab, var(--success) 32%, transparent);
 
-  --status-warning-fg:     var(--warning);
+  --status-warning-fg:     color-mix(in oklab, var(--warning) 70%, var(--text));
   --status-warning-bg:     color-mix(in oklab, var(--warning) 14%, transparent);
   --status-warning-border: color-mix(in oklab, var(--warning) 34%, transparent);
 
@@ -254,11 +254,11 @@
   --status-failed-bg:     color-mix(in oklab, var(--danger) 12%, transparent);
   --status-failed-border: color-mix(in oklab, var(--danger) 32%, transparent);
 
-  --status-cancelled-fg:     var(--text-dim);
+  --status-cancelled-fg:     var(--text-muted);
   --status-cancelled-bg:     color-mix(in oklab, var(--text-dim) 10%, transparent);
   --status-cancelled-border: color-mix(in oklab, var(--text-dim) 24%, transparent);
 
-  --status-skipped-fg:     var(--text-dim);
+  --status-skipped-fg:     var(--text-muted);
   --status-skipped-bg:     color-mix(in oklab, var(--text-dim) 10%, transparent);
   --status-skipped-border: color-mix(in oklab, var(--text-dim) 24%, transparent);
 }

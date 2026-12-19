@@ -17,9 +17,7 @@ from ducta_server.ai.agents.sentinel.engine import Sentinel  # noqa: E402
 from ducta_server.ai.agents.sentinel.incidents import Incidents  # noqa: E402
 from ducta_server.ai.agents.sentinel.triage import RunEvent  # noqa: E402
 
-POLICY = (
-    "\nsentinel: {enabled: true, environments: [dev], retry_infra: {backoff_seconds: [3600]}}\n"
-)
+POLICY = "\nserver:\n  sentinel: {enabled: true, environments: [dev], retry_infra: {backoff_seconds: [3600]}}\n"
 INFRA = "py4j.protocol.Py4JJavaError: Connection refused"
 
 

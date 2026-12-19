@@ -1,11 +1,11 @@
-"""Per-project roles (ADR 0004 A): a role in one project, nothing in another."""
+"""Per-project roles: a role in one project, nothing in another."""
 
 from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
 
-from ducta_server.server.dependencies import get_current_user, project_of_request
+from ducta_server.server.dependencies import get_current_user
 from ducta_server.server.models.auth import User
 
 
@@ -59,20 +59,6 @@ def test_permissions_add_the_project_role_to_the_global_one():
     )
 
 
-def test_the_project_of_a_request_is_read_from_its_path_query_or_file_path():
-    class Req:
-        def __init__(self, path=None, query=None):
-            self.path_params, self.query_params = path or {}, query or {}
-
-    assert project_of_request(Req({"project_id": "sales"})) == "sales"
-    assert project_of_request(Req(query={"project": "finance"})) == "finance"
-    assert project_of_request(Req(query={"path": "projects/sales/pipelines/etl.yaml"})) == "sales"
-    assert project_of_request(Req(query={"path": "README.md"})) is None
-    # Read as the file API resolves it: authorized where the file really is.
-    assert project_of_request(Req(query={"path": "projects/A/../B/data.txt"})) == "B"
-    assert project_of_request(Req(query={"path": "projects/A/.."})) is None
-
-
 def test_a_member_sees_and_works_on_their_project_only(app, workspace):
     from ducta_server.server.db.stores.member_store import MemberStore
     from ducta_server.server.db.stores.user_store import get_db_user_store
@@ -122,3 +108,92 @@ def test_a_member_sees_and_works_on_their_project_only(app, workspace):
         app.dependency_overrides[get_current_user] = lambda: admin
         assert client.delete("/api/projects/sales/members/ana", params=src).status_code == 204
         assert client.delete("/api/projects/sales/members/ana", params=src).status_code == 404
+
+
+def _members_app(app):
+    ana = User(id="u1", username="ana", email="a@x", roles=["member"],
+               project_roles={"sales": ["developer"]})  # fmt: skip
+    app.dependency_overrides[get_current_user] = lambda: ana
+    return TestClient(app, base_url="http://localhost")
+
+
+@pytest.mark.parametrize(
+    "where",
+    [
+        {"project": "sales"},  # a parameter the file routes do not read
+        {"project_id": "sales"},
+    ],
+)
+def test_a_project_role_does_not_reach_another_project(app, workspace, where):
+    """Review 2026-12-12: `?project=<mine>` let a project's developer write, read and
+    delete files of every other project."""
+    root = str(workspace)
+    with _members_app(app) as client:
+        target = "projects/finance/src/evil.py"
+        put = client.put("/api/workspace/files/content", params={"source": root, **where},
+                         json={"path": target, "content": "x = 1"})  # fmt: skip
+        assert put.status_code == 403
+        assert not (workspace / target).exists()
+        finance = str(workspace / "projects" / "finance")
+        read = client.get("/api/workspace/files/content",
+                          params={"source": finance, **where, "path": "ducta.yaml"})  # fmt: skip
+        assert read.status_code == 403
+        for path in ("/api/nodes", "/api/executions"):
+            assert client.get(path, params={"source": finance, **where}).status_code == 403
+        # The whole workspace is no project of hers, whatever the request says.
+        assert client.get("/api/nodes", params={"source": root, **where}).status_code == 403
+
+
+def test_a_project_role_works_on_its_own_project(app, workspace):
+    root = str(workspace)
+    with _members_app(app) as client:
+        own = "projects/sales/src/mine.py"
+        put = client.put("/api/workspace/files/content", params={"source": root},
+                         json={"path": own, "content": "x = 1"})  # fmt: skip
+        assert put.status_code == 204, put.text
+        sales = str(workspace / "projects" / "sales")
+        assert client.get("/api/nodes", params={"source": sales}).status_code == 200
+        assert (
+            client.get(
+                "/api/executions", params={"source": root, "project_id": "sales"}
+            ).status_code
+            == 200
+        )
+        # A path into another project, next to her own: no single project.
+        mixed = client.post("/api/git/stage", params={"source": root},
+                            json={"paths": [own, "projects/finance/ducta.yaml"]})  # fmt: skip
+        assert mixed.status_code == 403
+        # Git is the whole workspace's: no project role grants it.
+        assert client.get("/api/git/status", params={"source": sales}).status_code == 403
+
+
+def test_me_says_what_each_project_role_allows(app, workspace):
+    with _members_app(app) as client:
+        me = client.get("/api/auth/me").json()
+    assert "pipeline.write" in me["project_permissions_by_id"]["sales"]
+    assert "git.write" not in me["project_permissions_by_id"]["sales"]
+    assert "pipeline.write" not in me["permissions"]
+
+
+def test_a_project_role_reads_its_own_projects_runs_by_id(app, workspace, monkeypatch):
+    """Review 2026-12-12: a member who ran a pipeline in their project got 403 on
+    ``/executions/{id}``: the check named no project."""
+    from datetime import datetime, timezone
+
+    from ducta_server.server.models.execution import ExecutionResponse, ExecutionStatus
+
+    def record(execution_id, project):
+        return ExecutionResponse(id=execution_id, pipeline_name="etl", user_id="u1",
+                                 project_id=project, env="dev", status=ExecutionStatus.SUCCESS,
+                                 started_at=datetime.now(timezone.utc))  # fmt: skip
+
+    with _members_app(app) as client:
+        manager = app.state.execution_manager
+
+        async def load(execution_id, user_id=None):
+            return record(execution_id, {"run-s": "sales", "run-f": "finance"}[execution_id])
+
+        monkeypatch.setattr(manager, "load_execution", load)
+        root = {"source": str(workspace)}
+        assert client.get("/api/executions/run-s", params=root).status_code == 200
+        assert client.get("/api/executions/run-f", params=root).status_code == 403

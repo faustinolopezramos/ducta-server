@@ -48,3 +48,14 @@
 @media (max-width: 720px) {
   .intent-draft { grid-template-columns: minmax(0, 1fr); }
 }
+
+.intent-draft__more {
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,9 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Nodes and their Python source: read, save (in place, not committed), delete, and find
+the file a node's ``run:`` points to.
 """
 
 from __future__ import annotations
@@ -127,7 +130,7 @@ class NodeService:
         return self._repo.save(name, spec, expected_sha, pipeline=pipeline)
 
     def delete_node(self, name: str, expected_sha: Optional[str] = None) -> None:
-        """Delete a node spec and git-commit."""
+        """Delete a node spec (not committed)."""
         self._repo.delete(name, expected_sha)
 
     def save_node_code(self, name: str, code: str) -> NodeFileInfo:

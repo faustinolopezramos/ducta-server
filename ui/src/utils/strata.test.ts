@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStrata } from "./strata";
+import { buildPhases, buildStrata } from "./strata";
 
 const out = (name: string) => [{ name }];
 
@@ -56,5 +56,17 @@ describe("buildStrata", () => {
   it("has nothing to stratify for a single pipeline", () => {
     expect(buildStrata(items.slice(3), order)).toBeNull();
     expect(buildStrata([{ id: "loose" }], order)).toBeNull();
+  });
+});
+
+describe("buildPhases", () => {
+  it("splits a hybrid pipeline into its batch and streaming phases", () => {
+    const s = buildPhases([{ id: "clean", kind: "batch" }, { id: "enrich", kind: "stream" }])!;
+    expect(s.bands.map((b) => b.pipeline)).toEqual(["Batch phase", "Streaming phase"]);
+    expect([s.bandOf("clean"), s.bandOf("enrich"), s.bandOf("other")]).toEqual([0, 1, undefined]);
+  });
+  it("draws no band when there is only one phase", () => {
+    expect(buildPhases([{ id: "a", kind: "stream" }])).toBeNull();
+    expect(buildPhases([{ id: "a" }])).toBeNull();
   });
 });

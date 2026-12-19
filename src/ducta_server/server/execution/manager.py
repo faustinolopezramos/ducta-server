@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,11 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+:class:`ExecutionManager`, the one object that runs pipelines for the server. It is
+assembled from four mixins, one per file: lifecycle (start, shutdown, orphaned runs,
+maintenance), dispatch (execute, sweeps, cancel, retry, breakpoints), reads (history and
+logs from memory, ``RUNS_DIR`` and the database) and streaming (status and log events).
 """
 
 from __future__ import annotations

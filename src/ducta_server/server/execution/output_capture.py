@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,9 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+What a run prints, captured into its log: stdout and stderr of the engine, Rich and the
+JVM (Spark), each line given a level; the server's own log lines are left out.
 """
 
 from __future__ import annotations
@@ -76,6 +79,7 @@ def looks_like_loguru_serialized(line: str) -> bool:
 
 
 _TABLE_ROW_CHARS = ("│", "┃", "|")
+_FAILED_CELL = re.compile(r"(✗\s*)?FAIL(ED)?")
 
 
 def _table_row_level(line: str) -> str:
@@ -84,10 +88,12 @@ def _table_row_level(line: str) -> str:
     A row's words are column values: the quality report has a Severity
     column that reads ERROR on every row, PASS or not, so keyword matching
     counted each passing check as an error. Only a failed row is a problem,
-    and its severity cell says how bad.
+    and its severity cell says how bad. A failed row says so in words, in one
+    cell ("✗ FAIL", "✗ failed"): a bare ✗ is a value, like the Nullable column
+    of the schema table, where it means "not nullable".
     """
-    if "✗" in line or " FAIL " in line.upper():
-        cells = [cell.strip().upper() for cell in line.strip().strip("│┃|").split("│")]
+    cells = [cell.strip().upper() for cell in re.split("[│┃|]", line.strip().strip("│┃|"))]
+    if any(_FAILED_CELL.fullmatch(cell) for cell in cells):
         return "WARNING" if "WARN" in cells or "WARNING" in cells else "ERROR"
     return "INFO"
 

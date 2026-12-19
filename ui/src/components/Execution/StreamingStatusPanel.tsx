@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { RateSpark } from "../ui/ThroughputChart";
 import { attentionRank, StreamNodeRow } from "./StreamNodeRow";
-import { StopStreamButton } from "./StopStreamButton";
 import {
   useExecutionStreaming,
   type StreamingPipelineStatus,
@@ -9,6 +8,7 @@ import {
 import { useRestartStreamingNode } from "../../api/mutations";
 import { useStreamHistory, type StreamHistory } from "../../hooks/useStreamHistory";
 import { computeStreamMetrics, formatRate, formatRowRate, runningText } from "../../utils/streaming";
+import { FoldedError } from "./FoldedError";
 import "./StreamingStatusPanel.css";
 
 // Kept as an export: other panels format rates the same way.
@@ -60,7 +60,6 @@ function PipelineBlock({
         {history.total.length >= 2 && (
           <RateSpark points={history.total.slice(-36)} width={72} height={18} label="Rows per second of the whole stream, recent polls" />
         )}
-        {canRestart && <StopStreamButton executionId={executionId} name={name} className="stream-panel__stop" />}
       </div>
 
       {pipeline.nodes.length === 0 ? (
@@ -82,7 +81,7 @@ function PipelineBlock({
       )}
       {pipeline.nodes.length > 0 && pipeline.error && !pipeline.nodes.some((n) => n.error) && (
         <div role="alert" className="stream-panel__note">
-          {pipeline.error}
+          <FoldedError text={pipeline.error} />
         </div>
       )}
     </section>
@@ -91,7 +90,7 @@ function PipelineBlock({
 
 /**
  * Live state of an execution's streaming nodes, small: one row per node above the logs, with
- * the stream's rate, a sparkline and Stop in its header. Rows that need a look come first; a
+ * the stream's rate and a sparkline in its header (Stop is in the page's top bar). Rows that need a look come first; a
  * row opens to what it reads and writes, its trigger, batch and checkpoint. Renders nothing for
  * an execution that streams nothing. The full monitor is its own page (`routes.stream`).
  *

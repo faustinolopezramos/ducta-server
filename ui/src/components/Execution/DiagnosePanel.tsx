@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { IconStethoscope } from "@tabler/icons-react";
 import type { Diagnosis } from "../../api/queries/executions";
+import { FoldedError } from "./FoldedError";
 import { routes } from "../../utils/routes";
 import { formatRelative } from "../../utils/timeLabels";
 import { QualityGateRows } from "./QualityGateRows";
@@ -68,7 +69,7 @@ export function DiagnosePanel({
         </div>
       </header>
 
-      {diagnosis.message && <pre className="diagnose__message">{diagnosis.message.split("\n").slice(0, 6).join("\n")}</pre>}
+      {diagnosis.message && <div className="diagnose__message"><FoldedError text={diagnosis.message} /></div>}
 
       <dl className="diagnose__facts">
         {diagnosis.frame && (

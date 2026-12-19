@@ -650,3 +650,6 @@ a.pipeline-chain-pill:hover {
   font-weight: var(--weight-bold);
   color: var(--text);
 }
+
+/* Kept in place, so it is measured again when there is room. */
+.pipeline-chain[data-hidden] > .pipeline-chain__list { visibility: hidden; }

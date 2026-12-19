@@ -4,7 +4,8 @@ import { useStreamPlan } from "../../api/queries/streamPlan";
 import type { StreamPlan } from "../../api/queries/streamPlan";
 import { useRestartStreamingNode } from "../../api/mutations";
 import { useStreamHistory } from "../../hooks/useStreamHistory";
-import { streamBadges, streamSummary } from "../../utils/streaming";
+import { streamBadges, streamFailure, streamSummary } from "../../utils/streaming";
+import { FAILURE_STATUSES } from "../../components/ui/statusMeta";
 import type { usePipelineGraph } from "./usePipelineGraph";
 
 type Graph = ReturnType<typeof usePipelineGraph>;
@@ -19,6 +20,7 @@ export function usePipelineStreaming({
   activeEnv,
   activeExecutionId,
   isExecuting,
+  lastRun,
   rawPipelineSpec,
   pipelineNodes,
   selectedNodeId,
@@ -30,6 +32,8 @@ export function usePipelineStreaming({
   activeEnv: string;
   activeExecutionId: string | null | undefined;
   isExecuting: boolean;
+  /** The pipeline's last recorded run: its streams are read while none is followed here. */
+  lastRun?: { id?: string; status: string } | null;
   rawPipelineSpec: Graph["rawPipelineSpec"];
   pipelineNodes: Graph["pipelineNodes"];
   selectedNodeId: string | null | undefined;
@@ -39,9 +43,13 @@ export function usePipelineStreaming({
   // A streaming (or hybrid) run: the top bar says how many queries are up, and each
   // stream node on the canvas shows its own query. Same poll as the status panel's.
   const pipelineKind = (rawPipelineSpec?.type ?? "batch").toLowerCase();
+  // Past the end of the run too: a query that failed reports nowhere else, so its node
+  // kept the look of an earlier good run. After a reload, the last run's is read.
+  const streamRunId = activeExecutionId ?? (lastRun && FAILURE_STATUSES.has(lastRun.status) ? lastRun.id : undefined) ?? "";
   const { data: streamingData, dataUpdatedAt: streamingUpdatedAt } = useExecutionStreaming(
-    activeExecutionId ?? "",
-    isExecuting && (pipelineKind === "streaming" || pipelineKind === "hybrid"),
+    streamRunId,
+    pipelineKind === "streaming" || pipelineKind === "hybrid",
+    isExecuting,
   );
   // Kept here, not in the Stream tab: closing the tab must not forget the last minutes.
   const streamHistory = useStreamHistory(streamingData, streamingUpdatedAt, activeExecutionId ?? "");
@@ -53,7 +61,13 @@ export function usePipelineStreaming({
         .map((n) => n.name ?? n.id),
     [pipelineNodes, pipelineId],
   );
-  const streamStates = useMemo(() => streamBadges(streamingData), [streamingData]);
+  // Once it is over only what went wrong is news: a query that ended well reads like any node.
+  const streamStates = useMemo(() => {
+    const badges = streamBadges(streamingData);
+    if (isExecuting) return badges;
+    return Object.fromEntries(Object.entries(badges).filter(([, b]) => b.state === "failed" || b.state === "skipped"));
+  }, [streamingData, isExecuting]);
+  const streamError = useMemo(() => (isExecuting ? null : streamFailure(streamingData)), [streamingData, isExecuting]);
   const runStreamSummary = useMemo(() => streamSummary(streamingData), [streamingData]);
   const isStreamPipeline = pipelineKind === "streaming" || pipelineKind === "hybrid";
   // What the stream would do, per node, before it starts (`ducta stream plan`). Only for a pure
@@ -103,6 +117,7 @@ export function usePipelineStreaming({
     streamHistory,
     ownNodeNames,
     streamStates,
+    streamError,
     runStreamSummary,
     isStreamPipeline,
     isPlainStream,

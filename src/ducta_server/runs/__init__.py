@@ -18,6 +18,6 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 
 Reading a project's runs for the app: metrics and freshness, failure diagnosis,
-alerts and node snapshot tests. Moved from ``ducta.runs`` (ADR 0001): Ducta itself never
+alerts and node snapshot tests. Moved from ``ducta.runs``: Ducta itself never
 used them.
 """

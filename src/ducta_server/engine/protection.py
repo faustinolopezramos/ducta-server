@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -20,8 +20,9 @@ SPDX-License-Identifier: Apache-2.0
 Protected environments: where running takes the ``pipeline.execute.protected``
 permission, and where Sentinel and the intent guard hold back.
 
-A project lists its own (``governance.protected_environments`` in ``ducta.yaml``, which
-Ducta validates); whoever runs the server sets a floor no project can lower. This policy
+A project lists its own (``server.protected_environments`` in ``ducta.yaml``, validated
+by :mod:`ducta_server.project_sections`); whoever runs the server sets a floor no project
+can lower. This policy
 used to live in Ducta (``ducta.setting.governance``), which never applied it: the engine
 runs wherever its caller says.
 """
@@ -63,8 +64,10 @@ def protected_environments(project_root: Optional[Path]) -> List[str]:
         try:
             from ducta import validate_project
 
-            project = validate_project(Path(project_root)).project
-            own = list(project.governance.protected_environments)
+            from ducta_server.project_sections import sections_of
+
+            project = validate_project(Path(project_root))
+            own = list(sections_of(project).protected_environments)
         except Exception as e:  # noqa: BLE001 — a broken project is still guarded by the defaults
             logger.warning(
                 "Could not read the protected environments of {} ({}): only {} and the "

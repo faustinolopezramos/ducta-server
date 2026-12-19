@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Analyst agents (ADR 0006): one interface, a registry, one agent implemented.
+Analyst agents: one interface, a registry, one agent implemented.
 
 An analyst answers a question within a :class:`AnalystContext`. It may ask its model
 for a plan, but it computes only through :func:`answering.answer_plan`, which applies the

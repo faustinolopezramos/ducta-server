@@ -22,7 +22,7 @@ def test_the_package_and_the_web_app_have_one_version():
 
 
 def test_ducta_is_pinned_to_one_minor_release():
-    """ADR 0001, point 8: ducta_server imports Ducta internals, which only a Ducta patch
+    """ducta_server imports Ducta internals, which only a Ducta patch
     release promises to keep: ``~X.Y.Z`` (that minor version's patches), nothing wider."""
     pin = _poetry()["dependencies"]["ducta"]
     pin = pin["version"] if isinstance(pin, dict) else pin  # with extras: {version, extras}

@@ -178,3 +178,20 @@ describe("PipelineDock after a CLI run", () => {
     expect(screen.getByRole("note")).toHaveTextContent("started from the CLI");
   });
 });
+
+describe("Stream tab after a failure", () => {
+  it("says which node failed and why, not just that the stream stopped", () => {
+    renderDock({
+      tab: "stream",
+      isStreamPipeline: true,
+      onStartStream: () => {},
+      lastRun: { id: "r1", status: "failed" },
+      streamError: { node: "enrich", error: "Wrong basePath\n=== Streaming Query ===\nplan" },
+    });
+    expect(screen.getByText("enrich failed")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Wrong basePath");
+    expect(screen.queryByText("Stream stopped")).toBeNull();
+    expect(screen.getByRole("button", { name: "Start again" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View run" })).toHaveAttribute("href", "/p/p1/runs/r1");
+  });
+});

@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
@@ -7,19 +7,27 @@ const FOCUSABLE =
  * Accessible dialog behavior shared by modals and drawers:
  * - Escape closes
  * - Tab/Shift+Tab are trapped within the container
- * - focus moves into the container on open and is restored on unmount
+ * - focus moves into the container on open (a field that took it with autoFocus
+ *   keeps it) and is restored on unmount
  *
  * Pass the container ref and an onClose callback.
  */
 export function useDialogA11y(ref: RefObject<HTMLElement | null>, onClose: () => void): void {
+  // The latest onClose, without re-running the effect: an inline callback would
+  // otherwise take the focus out of the field being typed in on every render.
+  const close = useRef(onClose);
+  useLayoutEffect(() => {
+    close.current = onClose;
+  });
+
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
+    if (!ref.current?.contains(previouslyFocused)) ref.current?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        onClose();
+        close.current();
         return;
       }
       if (e.key !== "Tab" || !ref.current) return;
@@ -41,5 +49,5 @@ export function useDialogA11y(ref: RefObject<HTMLElement | null>, onClose: () =>
       document.removeEventListener("keydown", onKeyDown, true);
       previouslyFocused?.focus?.();
     };
-  }, [ref, onClose]);
+  }, [ref]);
 }

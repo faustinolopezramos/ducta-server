@@ -74,14 +74,16 @@ const STREAM_KEYS = ["path", "format", "options", "table"];
  * `kafka:<topic>`.
  */
 export function streamEndpointName(entry: Record<string, any>): string | null {
-  const named = entry.name ?? entry.id;
+  // `dataset`: the endpoint says which catalog dataset it is.
+  const named = entry.name ?? entry.id ?? entry.dataset;
   if (named) return String(named);
-  const path = entry.path ?? entry.table;
+  const options = entry.options && typeof entry.options === "object" ? entry.options : {};
+  // A file stream declares its folder among its options.
+  const path = entry.path ?? entry.table ?? options.path;
   if (typeof path === "string" && path.trim()) {
     const p = path.trim();
     return p.replace(/^(?:\$\{[^}]*\}\/)+/, "").replace(/\/+$/, "") || p;
   }
-  const options = entry.options && typeof entry.options === "object" ? entry.options : {};
   const topic = options.subscribe ?? options.topic ?? entry.topic;
   return topic ? `${entry.format ?? "kafka"}:${topic}` : null;
 }
@@ -97,20 +99,53 @@ function isStreamEndpoints(value: unknown): value is Record<string, any>[] {
 }
 
 /** The format each stream endpoint declares, by its name; empty for a batch node. */
-export function streamEndpointFormats(spec: any, side: "input" | "output"): Map<string, string> {
+export function streamEndpointFormats(
+  spec: any,
+  side: "input" | "output",
+  aliases: Record<string, string> = {},
+): Map<string, string> {
   const value = spec?.[`${side}s`] ?? spec?.[side];
   const out = new Map<string, string>();
   if (!isStreamEndpoints(value)) return out;
   for (const e of value) {
     const name = streamEndpointName(e);
-    if (name && typeof e.format === "string") out.set(name, e.format);
+    if (name && typeof e.format === "string") out.set(aliases[name] ?? name, e.format);
   }
   return out;
 }
 
-/** Dataset names a node spec declares on `side` ("input" or "output"). */
-export function nodeIoNames(spec: any, side: "input" | "output"): string[] {
+/**
+ * The catalog datasets a stream node joins (`stream.lookups`): the engine hands them to
+ * the transform as `{param: {dataset, format, path}}`. Mirrors `lookup_names` in the API.
+ */
+function lookupNames(spec: any): string[] {
+  const params = spec?.function && typeof spec.function === "object" ? spec.function.params : null;
+  if (!params || typeof params !== "object") return [];
+  return Object.values(params as Record<string, any>)
+    .map((p) => (p && typeof p === "object" ? p.dataset : null))
+    .filter((d): d is string => typeof d === "string" && d.length > 0);
+}
+
+/**
+ * Dataset names a node spec reads or writes ("input" or "output"), a stream node's lookups
+ * included. `aliases` (from `GET …/datasets`) name an endpoint declared by path as the
+ * catalog does, so the writer's end and the reader's are one dataset.
+ */
+export function nodeIoNames(spec: any, side: "input" | "output", aliases: Record<string, string> = {}): string[] {
   if (!spec) return [];
+  const names = [...declaredIo(spec, side), ...(side === "input" ? lookupNames(spec) : [])];
+  return [...new Set(names.map((n) => aliases[n] ?? n))];
+}
+
+/** How a node runs, and so what the page can say about it: a stream has no duration, a batch no uptime. */
+export function nodeKind(spec: any, pipelineType?: string): "batch" | "stream" | "ml" {
+  const declared = String(spec?.kind ?? spec?.type ?? "").toLowerCase();
+  if (declared === "stream" || declared === "streaming" || spec?.streaming) return "stream";
+  if (spec?.ml_stage != null) return "ml";
+  return pipelineType?.toLowerCase() === "streaming" ? "stream" : "batch";
+}
+
+function declaredIo(spec: any, side: "input" | "output"): string[] {
   const plural = `${side}s`;
   const value = spec[plural] ?? spec[side];
   if (isStreamEndpoints(value)) {
@@ -196,6 +231,7 @@ function toNodeName(entry: any): string {
 export function pipelinesFromServer(
   rawPipelines: Record<string, any>,
   nodeSpecs: Record<string, any>,
+  aliases: Record<string, string> = {},
 ): Pipeline[] {
   return Object.entries(rawPipelines).map(([name, spec]) => ({
     id: name,
@@ -210,10 +246,10 @@ export function pipelinesFromServer(
       .map(({ name: nodeName, entry }: { name: string; entry: any }): Node => {
         const entryObj = entry && typeof entry === "object" ? entry : {};
         const ns = nodeSpecs[nodeName] ?? entryObj;
-        const inputNames = nodeIoNames(ns, "input");
-        const outputNames = nodeIoNames(ns, "output");
-        const inputFormats = streamEndpointFormats(ns, "input");
-        const outputFormats = streamEndpointFormats(ns, "output");
+        const inputNames = nodeIoNames(ns, "input", aliases);
+        const outputNames = nodeIoNames(ns, "output", aliases);
+        const inputFormats = streamEndpointFormats(ns, "input", aliases);
+        const outputFormats = streamEndpointFormats(ns, "output", aliases);
         // Streaming nodes carry `function: { key, module }` (object); coerce to
         // string fn/module so the graph never renders an object (React #31).
         const { fn, module } = coerceFnSpec(
@@ -231,6 +267,7 @@ export function pipelinesFromServer(
             inputs: inputNames,
             outputs: outputNames,
           }),
+          kind: nodeKind(ns, spec?.type),
           module,
           fn,
           description: ns.description ?? undefined,

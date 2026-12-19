@@ -97,3 +97,20 @@ def test_unknown_or_unconfigured_backends_say_so(monkeypatch):
         secret_backends.reference("keepass", "x")
     with pytest.raises(SecretsUnavailable, match="boto3"):
         secrets.decrypt("ref:aws:prod/erp")
+
+
+def test_who_may_point_a_credential_at_a_secret_store(monkeypatch):
+    """Review 2026-12-12: anyone who could add a connection read any secret the server's
+    identity reaches (``ref:aws:prod/db-admin``)."""
+    from ducta_server.connect.errors import ConnectError
+
+    monkeypatch.delenv("DUCTA_SECRET_REFERENCES", raising=False)
+    secret_backends.allowed("aws", "prod/db-admin", may_manage=True)  # an administrator
+    with pytest.raises(ConnectError) as refused:
+        secret_backends.allowed("aws", "prod/db-admin", may_manage=False)
+    assert refused.value.status == 403
+    monkeypatch.setenv("DUCTA_SECRET_REFERENCES", "vault:secret/data/ducta/, aws:ducta/")
+    secret_backends.allowed("vault", "secret/data/ducta/erp", may_manage=False)
+    for backend, locator in [("aws", "prod/db-admin"), ("vault", "secret/data/ducta/../root")]:
+        with pytest.raises(ConnectError):
+            secret_backends.allowed(backend, locator, may_manage=True)

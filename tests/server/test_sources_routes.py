@@ -292,7 +292,7 @@ def test_credentials_are_stored_encrypted_and_never_returned(app, project, tmp_p
     assert created.json()["has_credentials"] is True
     assert "password" not in created.json()["config"]
     db = sqlite3.connect(tmp_path / "server.db")
-    # The secret lives with the connection only (ADR 0003 §1), encrypted; the source keeps none.
+    # The secret lives with the connection only, encrypted; the source keeps none.
     assert db.execute("SELECT secret FROM sources").fetchone() == (None,)
     (secret,) = db.execute("SELECT ciphertext FROM connection_credentials").fetchone()
     (config,) = db.execute("SELECT config FROM connections").fetchone()
@@ -335,7 +335,7 @@ def test_an_upload_being_imported_is_not_purged_when_it_expires(tmp_path):
     assert importing.exists() and not idle.exists()
 
 
-# ── declared keys, explore, engine (ADR 0003 §6–§8) ─────────────────────────
+# ── declared keys, explore, engine ──────────────────────────────────────────
 
 
 @pytest.fixture
@@ -431,3 +431,115 @@ def test_the_engine_is_advised_and_only_a_configurer_changes_it(app, project):
         assert changed.json()["current"] == "pandas" and changed.json()["chosen_explicitly"]
         bad = client.put(_url(project, "/engine"), params=_src(project), json={"engine": "duckdb"})
         assert bad.status_code == 422
+
+
+# ── managing sources: usage, removal with data, duplicates, temporary ───────
+
+
+def _import_csv(client: TestClient, project: Path, name: str, data: bytes = SALES, **extra):
+    up = _upload(client, project, f"{name}.csv", data)
+    assert up.status_code == 201, up.text
+    imported = client.post(
+        _url(project, f"/uploads/{up.json()['upload_id']}/import"),
+        params=_src(project),
+        json={"name": name, **extra},
+    )
+    assert imported.status_code == 202, imported.text
+    source = client.get(_url(project, f"/{imported.json()['id']}"), params=_src(project))
+    return up.json(), source.json()
+
+
+def _read_in_a_pipeline(client: TestClient, project: Path, dataset: str) -> None:
+    made = client.post(
+        "/api/projects/proj/pipelines",
+        params=_src(project),
+        json={"name": "silver.uses", "spec": {"nodes": []}},
+    )
+    assert made.status_code in (200, 201), made.text
+    ops = client.post(
+        "/api/projects/proj/pipelines/silver.uses/ops",
+        params=_src(project),
+        json={
+            "ops": [{"op": "add_node", "node": "silver.reader", "run": "src.silver:reader",
+                     "inputs": {"sales": dataset}, "outputs": ["silver.sales.clean"]}],
+            "new_datasets": {"silver.sales.clean": {}},
+        },
+    )  # fmt: skip
+    assert ops.status_code == 200, ops.text
+
+
+def test_a_source_says_which_nodes_read_its_data(app, project):
+    with _client(app) as client:
+        _, source = _import_csv(client, project, "Sales")
+        assert source["used_by"] == [] and source["expires_at"] is None
+        _read_in_a_pipeline(client, project, "sources.sales")
+        listed = client.get(_url(project), params=_src(project)).json()
+        assert listed[0]["used_by"] == [
+            {"dataset": "sources.sales", "pipeline": "silver.uses", "node": "silver.reader"}
+        ]
+
+
+def test_removing_an_unused_source_with_its_data_clears_the_catalog_and_the_files(app, project):
+    from ducta_server.connect import importer
+
+    with _client(app) as client:
+        _, source = _import_csv(client, project, "Sales")
+        folder = project / "data" / "sources" / "sales"
+        assert folder.is_dir()
+        gone = client.delete(
+            _url(project, f"/{source['id']}"), params={**_src(project), "data": "delete"}
+        )
+        assert gone.status_code == 204, gone.text
+        assert client.get(_url(project), params=_src(project)).json() == []
+    assert not folder.exists()
+    assert "sources.sales" not in importer.store_for(project).project().catalog
+
+
+def test_data_a_node_reads_is_not_deleted_with_its_source(app, project):
+    from ducta_server.connect import importer
+
+    with _client(app) as client:
+        _, source = _import_csv(client, project, "Sales")
+        _read_in_a_pipeline(client, project, "sources.sales")
+        refused = client.delete(
+            _url(project, f"/{source['id']}"), params={**_src(project), "data": "delete"}
+        )
+        assert refused.status_code == 409
+        assert "silver.uses › silver.reader" in refused.text
+        # Still there: nothing changed.
+        assert [s["id"] for s in client.get(_url(project), params=_src(project)).json()] == [
+            source["id"]
+        ]
+        kept = client.delete(_url(project, f"/{source['id']}"), params=_src(project))
+        assert kept.status_code == 204
+    assert (project / "data" / "sources" / "sales").is_dir()
+    assert "sources.sales" in importer.store_for(project).project().catalog
+
+
+def test_the_same_file_again_is_flagged_and_can_replace_its_source(app, project):
+    with _client(app) as client:
+        _, first = _import_csv(client, project, "Sales")
+        again = _upload(client, project, "copy of sales.csv", SALES)
+        assert again.json()["duplicate_of"] == {"id": first["id"], "name": "Sales"}
+        other = _upload(client, project, "other.csv", SALES + b"3;Eva;1;2026-01-04\n")
+        assert other.json()["duplicate_of"] is None
+
+        replaced = client.post(
+            _url(project, f"/uploads/{other.json()['upload_id']}/import"),
+            params=_src(project),
+            json={"name": "Sales", "replace": first["id"]},
+        )
+        assert replaced.status_code == 202, replaced.text
+        listed = client.get(_url(project), params=_src(project)).json()
+        assert [(s["id"], s["slug"], s["details"]["rows"]) for s in listed] == [
+            (first["id"], "sales", 3)
+        ]
+
+
+def test_a_temporary_source_says_when_it_expires(app, project):
+    from datetime import datetime, timedelta, timezone
+
+    with _client(app) as client:
+        _, source = _import_csv(client, project, "Scratch", temporary_days=7)
+    expires = datetime.fromisoformat(source["expires_at"].replace("Z", "+00:00"))
+    assert timedelta(days=6) < expires - datetime.now(timezone.utc) <= timedelta(days=7)

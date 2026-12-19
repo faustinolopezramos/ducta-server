@@ -42,7 +42,7 @@ suggest removing it to get a draft.
 
 ```bash
 ducta-server new "paid amount per store; cancelled orders do not count"   # drafts an INTENT, no code
-ducta-server compile store_totals -e dev                     # after applying it and checking its examples
+ducta-server compile store_totals --env dev                  # after applying it and checking its examples
 ducta-server fix silver.clean                             # its validation problems
 ducta-server fix silver.clean --error-file failure.log    # a failed run's traceback
 ducta-server fix silver.clean --note "amounts come in cents"
@@ -101,7 +101,7 @@ for failed and late runs, Ducta Sentinel — see [agents](agents.md).
 **Review pipeline** and **Add nodes with AI** (at the top of a pipeline), **Create with AI** (next to *New pipeline*: opens Build, which carries a goal to a checked result), **Fix with AI** (on a pipeline's problems
 and on a failed run), **Explain with AI** (on a failed run), **Propose with AI** (a node's
 *Quality* tab), the node's **Review** tab, **Document with AI** (while something has no description), and
-**Settings → AI** (admins choose the model and key).
+**AI › Settings** (admins choose the model and key).
 
 ## Common problems
 

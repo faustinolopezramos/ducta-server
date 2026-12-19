@@ -17,8 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Source connectors: one interface for every system a project reads from (ADR 0003 §8,
-docs/design/connections.md §8).
+Source connectors: one interface for every system a project reads from.
 
 A connector is opened from a *connector type*: the kind it serves, a label, what it can
 do (:data:`CAPABILITIES`) and a function that opens it from a configuration (secrets
@@ -29,7 +28,7 @@ read are built in; other packages add types through the entry point group
 What every connector must keep, whoever wrote it: it only reads; it names schemas and
 tables only from what the system itself lists; previews carry a limit; statements time
 out; hosts go through Ducta's network guard
-(:mod:`ducta.gate.gateway.netguard`). :func:`check_type` checks what can be
+(``ducta.check_host``, ``ducta.is_metadata_host``). :func:`check_type` checks what can be
 checked without a live system; the rest is the connector author's contract.
 """
 

@@ -10,6 +10,8 @@ export interface CurrentUser {
   roles: string[];
   /** Permission names, or `["*"]` for an admin. */
   permissions: string[];
+  /** What a role held in one project adds there, by project id (missing on older servers). */
+  project_permissions_by_id?: Record<string, string[]>;
 }
 
 /**

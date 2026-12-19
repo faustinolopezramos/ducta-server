@@ -1,7 +1,8 @@
-import { useRef, useCallback, useId, useEffect } from "react";
+import { useRef, useId, useEffect } from "react";
 import type { ReactNode } from "react";
 import { IconX } from "@tabler/icons-react";
 import { useDialogA11y } from "../../hooks/useDialogA11y";
+import { Overlay } from "./Overlay";
 import "./Modal.css";
 import "./Modal.styles.css";
 
@@ -25,15 +26,18 @@ interface ModalProps {
  * - aria-labelledby for title
  * - Body scroll lock during open
  */
-export function Modal({
-  open = true,
+export function Modal({ open = true, ...props }: ModalProps) {
+  return open ? <OpenModal {...props} /> : null;
+}
+
+function OpenModal({
   title,
   children,
   onClose,
   width = 560,
   id,
   ariaDescribedBy,
-}: ModalProps) {
+}: Omit<ModalProps, "open">) {
   const generatedId = useId();
   const dialogId = id || `modal-${generatedId}`;
   const modalRef = useRef<HTMLDivElement>(null);
@@ -43,29 +47,14 @@ export function Modal({
 
   // Lock body scroll while open.
   useEffect(() => {
-    if (!open) return;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [open]);
-
-  const handleBackdropClick = useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (event.target === event.currentTarget) {
-        onClose();
-      }
-    },
-    [onClose]
-  );
-
-  if (!open) return null;
+  }, []);
 
   return (
-    // The backdrop is a redundant convenience: `useDialogA11y` binds Escape and
-    // the dialog has its own close control, so this needs no key handler of its
-    // own. `role="presentation"` says it is scenery, not a control.
-    <div className="modal-overlay" role="presentation" onClick={handleBackdropClick}>
+    <Overlay className="modal-overlay" onClose={onClose}>
       <div
         className="modal modal__s1"
         ref={modalRef}
@@ -91,6 +80,6 @@ export function Modal({
         </div>
         <div className="modal-content">{children}</div>
       </div>
-    </div>
+    </Overlay>
   );
 }

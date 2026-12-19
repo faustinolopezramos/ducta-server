@@ -7,6 +7,7 @@ import { usePermission } from "../../../hooks/usePermission";
 import { routes } from "../../../utils/routes";
 import { Button } from "../../ui/Button";
 import { gapsSentence } from "../aiText";
+import { mlRequest } from "./mlRequest";
 import type { AIDraftMode } from "./types";
 
 const PROMPT_STARTERS: Record<AIDraftMode["kind"], string[]> = {
@@ -38,6 +39,12 @@ const PROMPT_STARTERS: Record<AIDraftMode["kind"], string[]> = {
   ],
   intent: [],
 };
+
+const ML_STARTERS = [
+  "Split by date, not at random",
+  "Keep the features easy to explain",
+  "Missing a positive case costs more than a false alarm",
+];
 
 export function DescribeStep({
   projectId,
@@ -73,6 +80,7 @@ export function DescribeStep({
   // A new pipeline, or several designed first (Ducta Architect).
   const [scale, setScale] = useState<"one" | "several">(mode.kind === "new" ? (mode.scale ?? "one") : "one");
   const several = mode.kind === "new" && scale === "several";
+  const trains = mode.kind === "new" && several && Boolean(mode.trains);
   const { data: envData } = useEnvironments(projectId);
   const declared: string[] = envData?.environments ?? [];
   const envs = declared.length ? declared : env ? [env] : [];
@@ -94,7 +102,7 @@ export function DescribeStep({
             : mode.kind === "intent"
               ? { kind: "intent_compile", intent: mode.intent, env, note }
             : several
-              ? { kind: "architect_plan", request: text.trim() }
+              ? { kind: "architect_plan", request: trains ? mlRequest(text) : text.trim() }
               : { kind: "new", request: text.trim() },
     );
   };
@@ -170,7 +178,7 @@ export function DescribeStep({
           <legend>What to build</legend>
           <label htmlFor="ai-scale-one" className={`ai-scale__option${scale === "one" ? " is-selected" : ""}`}>
             <input id="ai-scale-one" type="radio" name="ai-scale" checked={scale === "one"} onChange={() => setScale("one")} />
-            <b>New intent</b>
+            <b>New result wanted</b>
             <span className="ai-dim">
               The model drafts what one dataset must be, with examples. You check the examples, then compile it.
             </span>
@@ -197,7 +205,9 @@ export function DescribeStep({
             ? "What should the new nodes do?"
             : mode.kind === "new" && !several
               ? "Describe the dataset"
-              : "Describe it"}
+              : trains
+                ? "What should the model predict, and from what data?"
+                : "Describe it"}
       </label>
       <textarea
         id="ai-request"
@@ -214,6 +224,8 @@ export function DescribeStep({
               ? "order_id is the key"
               : mode.kind === "docs"
                 ? "Write the descriptions in Spanish"
+                : trains
+                  ? "Which customers will not buy again next quarter, from their orders"
                 : several
                   ? "Revenue per store and day, and orders per day, from the cleaned silver orders"
                   : "Paid amount per store; cancelled orders do not count"
@@ -227,7 +239,7 @@ export function DescribeStep({
       <div className="ai-starters" role="region" aria-label="Suggested prompt starters">
         <span className="ai-starters__label">Quick ideas:</span>
         <div className="ai-starters__chips">
-          {PROMPT_STARTERS[mode.kind].map((starter) => (
+          {(trains ? ML_STARTERS : PROMPT_STARTERS[mode.kind]).map((starter) => (
             <button
               key={starter}
               type="button"
@@ -259,7 +271,7 @@ export function DescribeStep({
         </p>
       )}
 
-      <ModelLine projectId={projectId} loading={isLoading} />
+      <ModelLine loading={isLoading} />
 
       {error && (
         <p className="dash-form-error" role="alert">
@@ -293,10 +305,10 @@ const SUBMIT: Record<AIDraftMode["kind"], string> = {
 };
 
 /** Which model will answer, and whether anything leaves this machine. */
-function ModelLine({ projectId, loading }: { projectId: string; loading: boolean }) {
+function ModelLine({ loading }: { loading: boolean }) {
   const { data: s } = useAISettings();
   const canConfigure = usePermission("ai.configure");
-  const settingsLink = routes.ai(projectId, "settings");
+  const settingsLink = routes.serverSettings("ai");
   if (loading || !s) return <div className="ai-model ai-model--muted">Checking the AI model…</div>;
   if (!s.configured || !s.model) {
     return (

@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ICONS } from "../icons";
 import { useDialogA11y } from "../../hooks/useDialogA11y";
 import "./SlidePanel.styles.css";
@@ -65,16 +66,19 @@ export function SlidePanel({
 
   if (!overlay) return panel;
 
-  return (
+  // In the body, as `Overlay` is: the scrim must cover the rail and header too.
+  return createPortal(
     <>
       {/* Scrim: click-to-dismiss is a convenience next to Escape (bound by
           `useDialogA11y`) and the panel's own close control. */}
       <div
         role="presentation"
+        data-dialog-overlay=""
         onClick={onClose}
         className="slide-panel__s7 slide-panel__scrim"
       />
       {panel}
-    </>
+    </>,
+    document.body,
   );
 }

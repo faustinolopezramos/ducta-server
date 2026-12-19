@@ -6,6 +6,8 @@ export interface WorkspaceProject {
   /** The project directory relative to the workspace root; "" when the workspace is the project. */
   root?: string;
   pipeline_count: number;
+  /** Pipeline name → batch, streaming, ml or hybrid. */
+  pipeline_types?: Record<string, string>;
   /** "invalid" when the configuration does not load; listed anyway so it can be fixed. */
   config_status?: "ok" | "invalid";
   config_error?: string | null;

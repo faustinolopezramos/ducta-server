@@ -17,6 +17,7 @@ import { Field } from "../ui/Field";
 import "../ui/Input.css";
 import { IconPlayerPlay, IconPlus, IconTrash } from "@tabler/icons-react";
 import "./RunChecksModal.styles.css";
+import { useWorkMode } from "../../hooks/useWorkMode";
 
 // Used both as a section heading (Checks) and, further down, as the visual
 // style for the per-row check-builder cells — those are spreadsheet-like
@@ -84,6 +85,8 @@ export function RunChecksModal({
   const [format, setFormat] = useState<NonNullable<RunChecksVars["format"]>>("parquet");
   const [failFast, setFailFast] = useState(false);
   const [source, setSource] = useState<ChecksSource>("builder");
+  // Builder mode picks checks from the catalogue only: no config file, no JSON.
+  const engineering = useWorkMode().mode === "engineering";
   const [builderChecks, setBuilderChecks] = useState<BuilderCheck[]>([]);
   const [configPath, setConfigPath] = useState("");
   const [checksJson, setChecksJson] = useState("");
@@ -161,6 +164,7 @@ export function RunChecksModal({
   const sourceTab = (key: ChecksSource, text: string) => (
     <button
       type="button"
+      aria-pressed={source === key}
       onClick={() => setSource(key)}
       className="run-checks-modal__s21" style={{ border: `1px solid ${source === key ? colors.accent : colors.border}`, background: source === key ? `${colors.accent}12` : "transparent", color: source === key ? colors.accent : colors.textMuted, fontWeight: source === key ? 600 : 400 }}
     >
@@ -207,9 +211,13 @@ export function RunChecksModal({
         <div>
           <span className="run-checks-modal__s22">Checks</span>
           <div className="run-checks-modal__s5">
-            {sourceTab("builder", "Builder")}
-            {sourceTab("config", "Config file")}
-            {sourceTab("json", "Advanced JSON")}
+            {engineering && (
+              <>
+                {sourceTab("builder", "Pick checks")}
+                {sourceTab("config", "Config file")}
+                {sourceTab("json", "Advanced JSON")}
+              </>
+            )}
           </div>
 
           {source === "builder" && (

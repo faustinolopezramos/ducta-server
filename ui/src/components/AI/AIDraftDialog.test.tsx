@@ -323,7 +323,7 @@ describe("AIDraftDialog", () => {
 describe("AIDraftDialog drafted intent", () => {
   it("shows what the intent says and asks to check the examples the model proposed", async () => {
     renderDialog({ initialDraftId: "d2" });
-    expect(await screen.findByText("New intent · store_totals")).toBeInTheDocument();
+    expect(await screen.findByText("New result wanted · store_totals")).toBeInTheDocument();
     expect(screen.getByText("Paid amount per store. Cancelled orders do not count.")).toBeInTheDocument();
     expect(screen.getByText("new")).toBeInTheDocument();
     expect(screen.getByText(/proposed by the model: check every row/)).toBeInTheDocument();
@@ -337,9 +337,23 @@ describe("AIDraftDialog drafted intent", () => {
 
   it("offers a new intent, or Architect for several pipelines", async () => {
     renderDialog();
-    expect(await screen.findByText("New intent")).toBeInTheDocument();
+    expect(await screen.findByText("New result wanted")).toBeInTheDocument();
     expect(screen.getByText(/Architect: several pipelines/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Describe the dataset/)).toBeInTheDocument();
+  });
+
+  it("waits for what to predict, then asks Architect for an ML pipeline", async () => {
+    renderDialog({ mode: { kind: "new", scale: "several", trains: true } });
+    const goal = await screen.findByLabelText(/What should the model predict/);
+    const design = screen.getByRole("button", { name: "Design" }) as HTMLButtonElement;
+    expect(design.disabled).toBe(true);
+    fireEvent.change(goal, { target: { value: "Dropout risk" } });
+    await waitFor(() => expect(design.disabled).toBe(false));
+    fireEvent.click(design);
+    await waitFor(() => expect(posts).toHaveLength(1));
+    const { kind, request } = posts[0].body as { kind: string; request: string };
+    expect(kind).toBe("architect_plan");
+    expect(request).toMatch(/^Dropout risk\. Design it .*type: ml.*baseline/);
   });
 });
 

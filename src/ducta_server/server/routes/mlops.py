@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,11 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+``/api/mlops``: experiment tracking and the model registry: experiments and their runs,
+registered models and their versions and history, the promotion check and promotion
+(``model.promote``; Production needs ``model.promote.production``), deleting versions and
+garbage collection.
 """
 
 from __future__ import annotations
@@ -84,14 +89,15 @@ def _resolve_workspace_context(
     if not env:
         return None
     try:
-        from ducta_server.engine.run import normalize_execution_context_paths
+        from ducta import absolute_paths
+
         from ducta_server.server.workspace.manager import WorkspaceManager
 
         manager = WorkspaceManager(source_path)
         if project:
             manager = manager.for_project(project)
         context = manager.load_context(env)
-        normalize_execution_context_paths(context, manager.root)
+        absolute_paths(context, manager.root)
         return context
     except Exception as exc:  # noqa: BLE001 — logged: answered as an error, the server keeps serving
         logger.debug("Context-based mlops resolution failed for env='{}': {}", env, exc)

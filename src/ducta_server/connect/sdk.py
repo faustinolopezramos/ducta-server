@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The connector SDK's conformance check (ADR 0003 §8): what a connector of another package
+The connector SDK's conformance check: what a connector of another package
 must do before DUCTA lists it. Run it in that package's tests:
 
 .. code-block:: python

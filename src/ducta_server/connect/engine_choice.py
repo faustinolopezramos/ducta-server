@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-When CONNECT applies Ducta's engine advice (ADR 0003 §7). What a project *can* run on is
+When CONNECT applies Ducta's engine advice. What a project *can* run on is
 Ducta's to say (:func:`ducta.advise_engine`, :func:`ducta.set_engine`): this module only
 holds the platform's rule for acting on it.
 

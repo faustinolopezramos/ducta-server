@@ -85,6 +85,8 @@ export interface StreamSummary {
   failed?: number;
   /** Nodes still up but with no progress report for a long time. */
   stalled?: number;
+  /** Nodes whose query failed and is about to start again. */
+  restarting?: number;
 }
 
 /** `45 ms`, `250 ms`, `1.4 s`, `—`. */
@@ -209,6 +211,16 @@ export function computeStreamMetrics(
   };
 }
 
+/** The first error a run's streams ended with, if any: the node's own, else its pipeline's. */
+export function streamFailure(data?: StreamingStatusResponse): { node: string | null; error: string } | null {
+  for (const pipeline of data?.pipelines ?? []) {
+    const node = pipeline.nodes.find((n) => n.state === "failed");
+    if (node) return { node: node.node, error: node.error ?? pipeline.error ?? "The query ended with an error" };
+    if (pipeline.error) return { node: null, error: pipeline.error };
+  }
+  return null;
+}
+
 /** One line for the top bar: how many queries are up and how much they process. */
 export function streamSummary(data?: StreamingStatusResponse): StreamSummary | null {
   const pipelines = data?.pipelines ?? [];
@@ -222,6 +234,7 @@ export function streamSummary(data?: StreamingStatusResponse): StreamSummary | n
     rate: rates.length ? rates.reduce((a, b) => a + b, 0) : null,
     failed: nodes.filter((n) => n.state === "failed").length,
     stalled: nodes.filter((n) => n.state === "active" && n.health === "stalled").length,
+    restarting: nodes.filter((n) => n.state === "restarting").length,
   };
 }
 
@@ -238,6 +251,9 @@ export function streamChip(summary: StreamSummary): { text: string; state: strin
   if (failed > 0) {
     text = `${failed} of ${summary.total} ${noun} failed`;
     state = summary.up === 0 ? "failed" : "partial_failure";
+  } else if ((summary.restarting ?? 0) > 0) {
+    text = `${summary.restarting} of ${summary.total} ${noun} retrying`;
+    state = "partial_failure";
   } else if (stalled > 0) {
     text = `${stalled} of ${summary.total} ${noun} stalled`;
     state = "partial_failure";
@@ -256,7 +272,8 @@ export function startingText(nodes?: number): string {
 type NodeLike = Pick<StreamingNodeStatus, "state" | "health">;
 
 /** The dot of a stream node: its query's state, or what deserves a look about it. */
-export function streamNodeDot(n: NodeLike): "active" | "idle" | "stalled" | "failed" | "stopped" | "skipped" {
+export function streamNodeDot(n: NodeLike): "active" | "idle" | "stalled" | "failed" | "restarting" | "stopped" | "skipped" {
+  if (n.state === "restarting") return "restarting";
   if (n.state === "failed") return "failed";
   if (n.state === "skipped") return "skipped";
   if (n.state === "active") return n.health ?? "active";
@@ -264,7 +281,10 @@ export function streamNodeDot(n: NodeLike): "active" | "idle" | "stalled" | "fai
 }
 
 /** The word for how a node is, for a card header: `Running`, `Idle for 3 min`, `Failed`. */
-export function streamNodeStateWord(n: NodeLike & { idle_seconds?: number | null }): string {
+export function streamNodeStateWord(
+  n: NodeLike & { idle_seconds?: number | null; restarts?: number | null; next_restart_in_seconds?: number | null },
+): string {
+  if (n.state === "restarting") return retryText(n.restarts, n.next_restart_in_seconds);
   if (n.state === "failed") return "Failed";
   if (n.state === "skipped") return "Skipped";
   if (n.state !== "active") return "Stopped";
@@ -273,10 +293,18 @@ export function streamNodeStateWord(n: NodeLike & { idle_seconds?: number | null
   return "Running";
 }
 
+/** `Retrying (attempt 2) in 10 s`: a query that failed and that the engine starts again by itself. */
+export function retryText(restarts?: number | null, nextInSeconds?: number | null): string {
+  const attempt = restarts ? ` (attempt ${restarts})` : "";
+  const when = nextInSeconds != null && nextInSeconds >= 1 ? ` in ${Math.round(nextInSeconds)} s` : "";
+  return `Retrying${attempt}${when}`;
+}
+
 /** The one fact a live stream node shows on the canvas: its throughput, or why there is none. */
 export function streamNodeFact(stream: StreamNodeBadge): string {
   if (stream.state === "failed") return "failed";
   if (stream.state === "skipped") return "skipped";
+  if (stream.state === "restarting") return "retrying";
   if (stream.state !== "active") return "stopped";
   if (stream.health === "stalled") return "stalled";
   if (stream.health === "idle") return "idle";

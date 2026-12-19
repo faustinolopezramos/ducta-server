@@ -69,13 +69,15 @@ const upload: Upload = {
 let sources: Source[] = [];
 let permissions: string[] = ["*"];
 const posts: { url: string; body: unknown; params?: unknown }[] = [];
+const deletes: { url: string; params?: unknown }[] = [];
+let uploaded: Upload = upload;
 
 vi.mock("../../api/client", () => {
   const client = {
     get: (url: string) => {
       if (url === "/auth/me") return Promise.resolve({ data: { id: "u", username: "u", permissions } });
       if (url.endsWith("/sources")) return Promise.resolve({ data: sources });
-      if (url.includes("/uploads/") && url.endsWith("/preview")) return Promise.resolve({ data: upload });
+      if (url.includes("/uploads/") && url.endsWith("/preview")) return Promise.resolve({ data: uploaded });
       if (url.endsWith("/schemas")) return Promise.resolve({ data: ["main"] });
       if (url.endsWith("/tables")) return Promise.resolve({ data: [{ name: "orders", kind: "table" }] });
       if (url.endsWith("/tables/preview"))
@@ -112,7 +114,7 @@ vi.mock("../../api/client", () => {
     },
     post: (url: string, body: unknown, config?: { params?: unknown }) => {
       posts.push({ url, body, params: config?.params });
-      if (url.endsWith("/sources/uploads")) return Promise.resolve({ data: upload });
+      if (url.endsWith("/sources/uploads")) return Promise.resolve({ data: uploaded });
       if (url.endsWith("/import") && url.includes("/uploads/"))
         return Promise.resolve({ data: { ...ready, id: "s9", name: "Clientes", status: "importing" } });
       if (url.endsWith("/databases/test")) return Promise.resolve({ data: { ok: true, server_version: "3.45" } });
@@ -129,7 +131,10 @@ vi.mock("../../api/client", () => {
         });
       return Promise.resolve({ data: {} });
     },
-    delete: () => Promise.resolve({ data: {} }),
+    delete: (url: string, config?: { params?: unknown }) => {
+      deletes.push({ url, params: config?.params });
+      return Promise.resolve({ data: {} });
+    },
   };
   return { default: client, executionClient: client };
 });
@@ -152,6 +157,116 @@ beforeEach(() => {
   sources = [ready, failed, db];
   permissions = ["*"];
   posts.length = 0;
+  deletes.length = 0;
+  uploaded = upload;
+});
+
+const inAWeek = new Date(Date.now() + 7 * 86_400_000).toISOString();
+const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+const used: Source = {
+  ...ready,
+  used_by: [
+    { dataset: "sources.ventas_2026", pipeline: "silver.sales", node: "silver.clean_sales" },
+    { dataset: "sources.ventas_2026", pipeline: "gold.kpis", node: "gold.kpis" },
+  ],
+};
+const scratch: Source = { ...ready, id: "s4", name: "Prueba", slug: "prueba", used_by: [], expires_at: inAWeek,
+  details: { ...ready.details, datasets: ["sources.prueba"], rows: 10 } };
+const stale: Source = { ...scratch, id: "s5", name: "Vieja", slug: "vieja", expires_at: yesterday,
+  details: { ...ready.details, datasets: ["sources.vieja"], rows: 5 } };
+
+describe("managing sources", () => {
+  it("says who reads each source, and filters the unused and the temporary ones", async () => {
+    sources = [used, scratch, stale, failed];
+    renderAt();
+    const table = await screen.findByRole("region", { name: "Sources" });
+    const row = (await within(table).findByText("Ventas 2026")).closest("tr")!;
+    expect(within(row).getByText("2 pipelines").getAttribute("title")).toBe("silver.sales › silver.clean_sales\ngold.kpis › gold.kpis");
+    expect(within(table).getByText(/Temporary · expires in 7 days/)).toBeTruthy();
+    expect(within(table).getByText("Expired")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Unused/ }));
+    expect(within(table).queryByText("Ventas 2026")).toBeNull();
+    expect(within(table).getByText("Prueba")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Temporary/ }));
+    expect(within(table).queryByText("Clientes")).toBeNull();
+    expect(within(table).getByText("Vieja")).toBeTruthy();
+  });
+
+  it("removes the selected sources: the unused ones with their data, the used ones keeping it", async () => {
+    sources = [used, scratch];
+    renderAt();
+    fireEvent.click(await screen.findByLabelText("Select Ventas 2026"));
+    fireEvent.click(screen.getByLabelText("Select Prueba"));
+    fireEvent.click(screen.getByRole("button", { name: "Remove selected (2)" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/1 unused: their data leaves the catalog and the disk too/)).toBeTruthy();
+    expect(within(dialog).getByText(/1 still read by a pipeline: those keep their data/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove source" }));
+    await waitFor(() => expect(deletes).toHaveLength(2));
+    expect(deletes).toEqual([
+      { url: "/projects/demo/sources/s1", params: { data: "keep" } },
+      { url: "/projects/demo/sources/s4", params: { data: "delete" } },
+    ]);
+  });
+
+  it("offers to remove the temporary sources that expired with nothing using them", async () => {
+    sources = [used, scratch, stale];
+    renderAt();
+    expect(await screen.findByText("1 temporary source has expired and nothing uses it.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove them" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove source" }));
+    await waitFor(() => expect(deletes).toEqual([{ url: "/projects/demo/sources/s5", params: { data: "delete" } }]));
+  });
+
+  it("removes an unused source with its data unless told to keep it", async () => {
+    sources = [scratch];
+    renderAt("/p/demo/sources?source_id=s4");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove source" }));
+    const dialog = await screen.findByRole("dialog");
+    const box = within(dialog).getByLabelText(/Also delete its data \(10 rows\)/) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    fireEvent.click(box);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove source" }));
+    await waitFor(() => expect(deletes).toEqual([{ url: "/projects/demo/sources/s4", params: { data: "keep" } }]));
+  });
+
+  it("keeps the data of a source a pipeline reads, and says who reads it", async () => {
+    sources = [used];
+    renderAt("/p/demo/sources?source_id=s1");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove source" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/Pipelines still read its data/)).toBeTruthy();
+    expect(within(dialog).getByText(/silver.sales › silver.clean_sales, gold.kpis › gold.kpis/)).toBeTruthy();
+    expect(within(dialog).queryByLabelText(/Also delete its data/)).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove source" }));
+    await waitFor(() => expect(deletes).toEqual([{ url: "/projects/demo/sources/s1", params: { data: "keep" } }]));
+  });
+
+  it("flags a file already imported and replaces that source on request", async () => {
+    uploaded = { ...upload, duplicate_of: { id: "s1", name: "Ventas 2026" }, preview: { ...upload.preview, invalid_rows: 0, errors: [] } };
+    renderAt(`/p/demo/sources?add=file&upload=${upload.upload_id}`);
+    expect(await screen.findByText("This file is already imported as Ventas 2026")).toBeTruthy();
+    const importButton = screen.getByRole("button", { name: "Import 2 rows" }) as HTMLButtonElement;
+    expect(importButton.disabled).toBe(true); // decide first
+    fireEvent.click(screen.getByRole("button", { name: "Replace Ventas 2026" }));
+    expect(screen.getByText(/Replaces the data of Ventas 2026/)).toBeTruthy();
+    fireEvent.click(importButton);
+    await waitFor(() => expect(posts.some((p) => p.url.endsWith("/import"))).toBe(true));
+    expect(posts.find((p) => p.url.endsWith("/import"))!.body).toMatchObject({ name: "Ventas 2026", replace: "s1" });
+  });
+
+  it("imports test data as a temporary source", async () => {
+    uploaded = { ...upload, preview: { ...upload.preview, invalid_rows: 0, errors: [] } };
+    renderAt(`/p/demo/sources?add=file&upload=${upload.upload_id}`);
+    fireEvent.click(await screen.findByLabelText("Temporary (test data)"));
+    fireEvent.change(screen.getByLabelText(/Keep for/), { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Import 2 rows" }));
+    await waitFor(() => expect(posts.some((p) => p.url.endsWith("/import"))).toBe(true));
+    const sent = posts.find((p) => p.url.endsWith("/import"))!.body as Record<string, unknown>;
+    expect(sent.temporary_days).toBe(30);
+    expect(sent).not.toHaveProperty("replace");
+  });
 });
 
 describe("SourcesPage", () => {
@@ -184,7 +299,7 @@ describe("SourcesPage", () => {
   });
 
   it("shows one source: rows, columns in words and a link to its dataset", async () => {
-    renderAt("/p/demo/sources?source=s1");
+    renderAt("/p/demo/sources?source_id=s1");
     expect(await screen.findByRole("heading", { name: "Ventas 2026" })).toBeTruthy();
     expect(screen.getByText("12,478")).toBeTruthy();
     expect(screen.getByText("sources.ventas_2026")).toBeTruthy();
@@ -194,7 +309,7 @@ describe("SourcesPage", () => {
   });
 
   it("says why a source failed", async () => {
-    renderAt("/p/demo/sources?source=s2");
+    renderAt("/p/demo/sources?source_id=s2");
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("Clientes could not be imported")).toBeTruthy();
     expect(within(alert).getByText(/line 41/)).toBeTruthy();

@@ -13,6 +13,7 @@ export function toProjectSummary(sp: WorkspaceProject): ProjectSummary {
     name: sp.name,
     description: sp.description,
     pipelineCount: sp.pipeline_count,
+    pipelineTypes: sp.pipeline_types ?? {},
     createdAt: sp.created_at,
     updatedAt: sp.updated_at,
     configError: sp.config_status === "invalid" ? sp.config_error ?? "The configuration does not load" : null,

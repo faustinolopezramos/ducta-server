@@ -111,3 +111,5 @@
 tr:hover .und-add-desc svg, .und-add-desc:focus-visible svg { opacity: 1; }
 .und-add-desc:hover { color: var(--text); background: var(--surface-hover); }
 .und-add-desc:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.is-active > .und-item__sub { color: var(--text-muted); }

@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The project's say over Ducta AI: the ``ai:`` block of its ``ducta.*`` file.
+The project's say over Ducta AI: the ``server.ai`` block of its ``ducta.*`` file.
 
 Which model answers is a property of the machine (``~/.ducta/ai.toml``);
 whether a project may be sent to one is the project's. Every model request a
@@ -34,7 +34,7 @@ from ducta_server.ai.errors import AIPolicyError
 
 
 def project_policy(root: Path) -> Any:
-    """The project's ``ai:`` block (an ``AIPolicy``), read from its ``ducta.*`` file alone
+    """The project's ``server.ai`` block (an ``AIPolicy``), read from its ``ducta.*`` file alone
     (``ducta.yaml``, ``ducta.toml`` or ``ducta.json``).
 
     Only that block is read, so a project that does not validate — the one a fix
@@ -50,16 +50,19 @@ def project_policy(root: Path) -> Any:
     try:
         data = pf.load(path) if path.is_file() else {}
     except (OSError, UnicodeDecodeError, ValueError) as e:
-        raise AIPolicyError(f"{path.name} cannot be read, so its ai: block is unknown ({e})") from e
-    block = data.get("ai") if isinstance(data, dict) else None
+        raise AIPolicyError(
+            f"{path.name} cannot be read, so its server.ai block is unknown ({e})"
+        ) from e
+    server = data.get("server") if isinstance(data, dict) else None
+    block = server.get("ai") if isinstance(server, dict) else None
     try:
         return AIPolicy.model_validate(block or {})
     except ValidationError as e:
         first = e.errors()[0]
         where = ".".join(str(x) for x in first.get("loc", ()))
         raise AIPolicyError(
-            f"{path.name}: ai.{where}: {first.get('msg')} — nothing is sent to a model "
-            "until the ai: block is valid"
+            f"{path.name}: server.ai.{where}: {first.get('msg')} — nothing is sent to a "
+            "model until the server.ai block is valid"
         ) from e
 
 
@@ -70,10 +73,10 @@ def require_allowed(root: Path, config: AIConfig) -> None:
     policy = project_policy(root)
     name = project_file(Path(root)).name
     if not policy.enabled:
-        raise AIPolicyError(f"This project turns Ducta AI off (ai.enabled: false in {name})")
+        raise AIPolicyError(f"This project turns Ducta AI off (server.ai.enabled: false in {name})")
     if not policy.remote and not config.is_local:
         raise AIPolicyError(
-            f"This project allows only a local model (ai.remote: false in {name}), "
+            f"This project allows only a local model (server.ai.remote: false in {name}), "
             f"and {config.label} at {config.endpoint} is remote. Use a local one "
             "(`ducta-server setup --provider ollama`)."
         )

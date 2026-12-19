@@ -1,3 +1,4 @@
+import { statusLabel } from "../../components/ui/statusMeta";
 import { colors } from "../../theme/tokens";
 import "./PipelineHealthStrip.styles.css";
 
@@ -28,7 +29,7 @@ export function PipelineHealthStrip({
         {ticks.map((e, i) => (
           <span
             key={i}
-            title={e.status}
+            title={statusLabel(e.status)}
             className="pipeline-health-strip__s3" style={{ background: e.status === "success" ? colors.success : colors.danger, opacity: e.status === "success" ? 0.7 : 1 }}
           />
         ))}

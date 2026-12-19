@@ -11,6 +11,8 @@ export interface MenuItem {
   /** Shown checked and not actionable — the current choice. */
   current?: boolean;
   tone?: "danger";
+  /** Shown but not actionable; arrow keys skip it. */
+  disabled?: boolean;
   /** Draw a divider above this item. */
   divideBefore?: boolean;
 }
@@ -59,7 +61,7 @@ export function Menu({
   };
 
   const onListKey = (e: React.KeyboardEvent) => {
-    const all = Array.from(listRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? []);
+    const all = Array.from(listRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]:not([aria-disabled=true])") ?? []);
     const at = all.indexOf(document.activeElement as HTMLElement);
     if (e.key === "Escape") {
       e.preventDefault();
@@ -109,7 +111,9 @@ export function Menu({
                 className="ducta-menu__item"
                 data-tone={item.tone}
                 aria-current={item.current || undefined}
+                aria-disabled={item.disabled || undefined}
                 onClick={() => {
+                  if (item.disabled) return;
                   if (item.current) return close();
                   setOpen(false);
                   item.onSelect?.();

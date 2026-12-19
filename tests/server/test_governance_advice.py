@@ -31,6 +31,16 @@ from ducta.setting.governance import known_columns
 
 from tests.server.governance_support import project  # noqa: F401 — pytest fixtures, used by name
 
+#: New projects name an owner for gold; take it out to see the warning.
+_GOLD_OWNER = "  metadata: {owner: data-team}      # who answers for this table\n"
+
+
+def _without_gold_owner(project):
+    catalog = project / "catalog.yaml"
+    text = catalog.read_text()
+    assert _GOLD_OWNER in text
+    catalog.write_text(text.replace(_GOLD_OWNER, ""))
+
 
 def _problems(root):
     from ducta import validate_project
@@ -39,6 +49,7 @@ def _problems(root):
 
 
 def test_governance_warnings_cover_pii_and_outputs_that_leave(project):
+    _without_gold_owner(project)
     catalog = project / "catalog.yaml"
     catalog.write_text(catalog.read_text().replace("pii: [category]", "pii: [categroy]"))
     found = _problems(project)
@@ -72,6 +83,7 @@ def test_known_columns_read_ddl_and_contract():
 def test_ducta_check_json_lists_governance(project):
     import os
 
+    _without_gold_owner(project)
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
     r = subprocess.run(
         [sys.executable, "-m", "ducta", "check", "--output-format", "json"],

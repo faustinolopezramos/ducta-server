@@ -13,7 +13,9 @@ Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
 WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
 License for the specific language governing permissions and limitations
-under the License.SPDX-License-Identifier: Apache-2.0
+under the License.
+
+SPDX-License-Identifier: Apache-2.0
 
 ``ducta-server``: the entry point (``ducta_server.cli:main``).
 """
@@ -46,6 +48,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         from ducta_server.server.cli import rotate_main
 
         return rotate_main(argv[2:])
+    if argv[:2] == ["server", "import-env-credentials"]:
+        from ducta_server.server.cli import import_env_main
+
+        return import_env_main(argv[2:])
 
     from ducta_server.cli.parser import build_parser
 

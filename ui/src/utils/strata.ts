@@ -84,3 +84,21 @@ export function buildStrata(
 
   return { bands, bandOf: (id) => bandById.get(id) };
 }
+
+/**
+ * A hybrid pipeline as its two phases. Ducta runs every batch node to the end and only
+ * then starts the queries; drawn as one graph, a stream node looked like one more step.
+ * Null when the pipeline has nodes of only one phase.
+ */
+export function buildPhases(items: ReadonlyArray<{ id: string; kind?: string }>): Strata | null {
+  const streams = items.filter((i) => i.kind === "stream").map((i) => i.id);
+  const batch = items.filter((i) => i.kind !== "stream").map((i) => i.id);
+  if (streams.length === 0 || batch.length === 0) return null;
+  const band = (index: number, pipeline: string, nodeIds: string[]): StratumBand => ({ index, pipeline, layer: null, current: true, nodeIds });
+  const inStream = new Set(streams);
+  const known = new Set(items.map((i) => i.id));
+  return {
+    bands: [band(0, "Batch phase", batch), band(1, "Streaming phase", streams)],
+    bandOf: (id) => (known.has(id) ? (inStream.has(id) ? 1 : 0) : undefined),
+  };
+}

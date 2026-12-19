@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -83,7 +83,7 @@ def notify_run_finished(
         logger.warning("Alerts for run {} not evaluated: {}", record.get("id"), e)
 
 
-#: Live stream events an ``alerts:`` rule can name in ``when``.
+#: Live stream events an ``server.alerts`` rule can name in ``when``.
 STREAM_EVENT_KINDS = ("stream_failed", "stream_stalled", "stream_quarantine")
 
 

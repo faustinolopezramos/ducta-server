@@ -89,6 +89,13 @@ class TestQualityTableRowsLevel:
         )
         assert infer_process_output_level("│ nulls │ ✗ FAIL │ WARN  │ 2% nulls │") == "WARNING"
 
+    def test_a_required_column_of_a_schema_table_is_not_an_error(self):
+        """A green ML run showed "15 err": one per non-nullable column printed."""
+        from ducta_server.server.execution.output_capture import infer_process_output_level
+
+        assert infer_process_output_level("│  1 │ val_pr_auc │ double │ ✗ │") == "INFO"
+        assert infer_process_output_level("│ a │ ✗ failed │") == "ERROR"
+
     def test_plain_lines_keep_keyword_detection(self):
         from ducta_server.server.execution.output_capture import infer_process_output_level
 

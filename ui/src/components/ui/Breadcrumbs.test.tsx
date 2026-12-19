@@ -63,6 +63,11 @@ describe("Breadcrumbs", () => {
     expect(screen.getByRole("button", { name: "Switch pipeline" })).toBeInTheDocument();
   });
 
+  it("keeps a pipeline's name whole when it contains the project's id", () => {
+    renderAt("/p/proj-1/pipelines/gold.proj-1_daily");
+    expect(screen.getByText("gold.proj-1_daily")).toHaveAttribute("aria-current", "page");
+  });
+
   it("stops at the project on a page that names itself in its h1", () => {
     renderAt("/p/proj-1/runs");
     expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", "/p/proj-1");

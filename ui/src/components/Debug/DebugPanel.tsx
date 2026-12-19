@@ -1,3 +1,4 @@
+import { statusLabel } from "../ui/statusMeta";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { IconBug, IconPlayerPlay, IconPlayerStop, IconArrowForwardUp, IconArrowDownRight, IconArrowUpLeft, IconX } from "@tabler/icons-react";
@@ -52,7 +53,7 @@ export function DebugPanel({ projectId, executionId, onClose }: { projectId: str
       <header className="debug-panel__head">
         <IconBug size={16} aria-hidden="true" />
         <strong>{label}</strong>
-        {run?.status && s.status !== "stopped" && <span className="debug-panel__meta">run {run.status}</span>}
+        {run?.status && s.status !== "stopped" && <span className="debug-panel__meta">run {statusLabel(run.status).toLowerCase()}</span>}
         <button type="button" className="debug-panel__close" onClick={onClose} aria-label="Close">
           <IconX size={14} />
         </button>

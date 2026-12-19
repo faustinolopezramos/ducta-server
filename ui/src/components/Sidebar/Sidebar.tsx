@@ -22,7 +22,7 @@ import { DuctaMark } from "./DuctaMark";
 import { useUIStore } from "../../store/uiStore";
 import { projectIdFromPath, rememberedProject, routes } from "../../utils/routes";
 import { useServerProjectPipelines, useServerProjects } from "../../api/queries";
-import { usePermissions } from "../../hooks/usePermission";
+import { useWorkMode } from "../../hooks/useWorkMode";
 
 export interface RailItem {
   label: string;
@@ -57,7 +57,7 @@ export function railItems(
   const items: RailItem[] = [
     { label: "Projects", icon: IconLayoutDashboard, path: "/projects", exact: true, group: "home" },
     {
-      // The guided journey (ADR 0007): sources → result wanted → design → run → certify.
+      // The guided journey: sources → result wanted → design → run → certify.
       label: "Build",
       icon: IconRoute,
       path: none ? "/projects" : routes.build(p),
@@ -81,7 +81,7 @@ export function railItems(
       disabled: none,
     },
     {
-      // Horizon 2 (ADR 0008): analysis reads certified data products only.
+      // Horizon 2: analysis reads certified data products only.
       label: "Analysis",
       icon: IconChartBar,
       path: none ? "/projects" : routes.analysis(p),
@@ -122,7 +122,7 @@ export function railItems(
       label: "AI",
       icon: IconSparkles,
       path: none ? routes.newAIProject() : routes.ai(p),
-      also: ["/ai", ...(none ? [] : [`/p/${enc}/ai`, `/p/${enc}/ask`])],
+      also: ["/ai", ...(none ? [] : [`/p/${enc}/ai`])],
       group: "main",
     },
     { label: "Code", icon: IconCode, path: none ? "/projects" : routes.code(p), group: "tools", disabled: none },
@@ -135,7 +135,7 @@ export function railItems(
       disabled: none,
     },
   ];
-  // Builder mode shows no code tools; Engineering mode keeps them (ADR 0007 §1).
+  // Builder mode shows no code tools; Engineering mode keeps them.
   return opts.mode === "builder" ? items.filter((i) => i.group !== "tools") : items;
 }
 
@@ -162,23 +162,22 @@ export function Sidebar() {
   const collapsed = useUIStore((s) => s.sidebarCollapsed);
   const toggle = useUIStore((s) => s.toggleSidebar);
   const { data: serverProjects } = useServerProjects();
-  const firstProjectId = serverProjects?.projects?.[0]?.id ?? null;
+  // With one project there is nothing to choose. With more, the rail never points
+  // at the first one on its own: the sections wait for a project to be opened.
+  const onlyProjectId = serverProjects?.projects?.length === 1 ? serverProjects.projects[0].id : null;
   // The remembered project only if this server has it (see rememberedProject).
   const remembered = rememberedProject(lastProjectId, serverProjects);
   useEffect(() => {
     if (lastProjectId && remembered === null) setLastProjectId(null);
   }, [lastProjectId, remembered, setLastProjectId]);
-  const projectId = projectIdFromPath(location.pathname) ?? remembered ?? firstProjectId;
+  const openProjectId = projectIdFromPath(location.pathname);
+  const projectId = openProjectId ?? remembered ?? onlyProjectId;
+  const projectName = serverProjects?.projects?.find((p) => p.id === projectId)?.name ?? projectId;
   const { data: pipelines } = useServerProjectPipelines(projectId ?? "");
   const specs = Object.values((pipelines?.pipelines ?? {}) as Record<string, { type?: string } | undefined>);
   const onModels = Boolean(projectId) && location.pathname.startsWith(routes.section(projectId ?? "", "models"));
-  const workMode = useUIStore((s) => s.workMode);
   const setWorkMode = useUIStore((s) => s.setWorkMode);
-  const { can, isLoading: permsLoading } = usePermissions();
-  const canEngineer = can("pipeline.write");
-  // While the user's permissions load, keep the chosen mode: falling back to
-  // builder for that moment made Code and Git blink out of the menu.
-  const mode = canEngineer || permsLoading ? workMode : "builder";
+  const { mode, canEngineer } = useWorkMode();
   const items = railItems(projectId, { hasModels: onModels || specs.some((p) => p?.type === "ml"), mode });
 
   const render = (item: RailItem) => {
@@ -202,7 +201,8 @@ export function Sidebar() {
         key={item.label}
         to={item.path}
         className={`rail-item${isActive ? " active" : ""}`}
-        aria-label={collapsed ? item.label : undefined}
+        data-group={item.group}
+        aria-label={item.label}
         aria-current={isActive ? "page" : undefined}
       >
         {body}
@@ -221,8 +221,12 @@ export function Sidebar() {
       <nav className="ducta-rail-nav">
         {band("home")}
         <span className="rail-divider" aria-hidden="true" />
+        {/* Outside a project, the sections still lead to the last one opened: say which. */}
+        {projectId && !openProjectId && !collapsed && (
+          <span className="rail-project" title={`These sections open the project ${projectName}`}>{projectName}</span>
+        )}
         {band("main")}
-        <span className="rail-divider" aria-hidden="true" />
+        {items.some((i) => i.group === "tools") && <span className="rail-divider" aria-hidden="true" />}
         {band("tools")}
         <span className="rail-spacer" aria-hidden="true" />
         {band("settings")}
@@ -244,6 +248,7 @@ export function Sidebar() {
             <span className={`rail-mode__switch${mode === "engineering" ? " is-on" : ""}`} aria-hidden="true" />
           </button>
         )}
+        <div className="rail-toggle-row">
         <button
           type="button"
           className="rail-item rail-toggle"
@@ -253,8 +258,10 @@ export function Sidebar() {
           title={collapsed ? "Expand navigation" : "Collapse navigation"}
         >
           {collapsed ? <IconLayoutSidebarLeftExpand size={18} stroke={1.6} aria-hidden="true" /> : <IconLayoutSidebarLeftCollapse size={18} stroke={1.6} aria-hidden="true" />}
-          <span className="rail-item__label rail-version" title={`Ducta v${__APP_VERSION__}`}>v{__APP_VERSION__}</span>
         </button>
+        {/* Beside the toggle, not in it: the button is named by what it does. */}
+        <span className="rail-item__label rail-version" title={`Ducta v${__APP_VERSION__}`}>v{__APP_VERSION__}</span>
+        </div>
       </div>
     </aside>
   );
@@ -271,10 +278,10 @@ export function navSections(projectId: string): { label: string; path: string }[
     { label: "Runs › Schedules", path: routes.section(projectId, "schedules") },
     { label: "Runs › Reliability", path: routes.section(projectId, "reliability") },
     { label: "Runs › Certificates", path: routes.certificates(projectId) },
-    { label: "Quality › Intents", path: routes.intents(projectId) },
+    { label: "Quality › Results wanted", path: routes.intents(projectId) },
     { label: "AI › Drafts", path: routes.ai(projectId, "drafts") },
-    { label: "AI › Ask", path: routes.ai(projectId, "ask") },
-    { label: "AI › Settings", path: routes.ai(projectId, "settings") },
+    { label: "Analysis › Ask", path: routes.analysis(projectId, "ask") },
+    { label: "Server settings › AI model", path: routes.serverSettings("ai") },
     { label: "New project with AI", path: routes.newAIProject() },
   ];
 }

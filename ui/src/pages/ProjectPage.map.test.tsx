@@ -221,7 +221,8 @@ describe("Project map", () => {
     await screen.findByRole("button", { name: "Open pipeline ingest, 2 nodes" });
     // The title, the id/count meta line and the section heading used to sit
     // between the header and the canvas, leaving the graph a band.
-    expect(container.querySelector("h1")).toBeNull();
+    // The header's "Pipelines" is the page's only heading.
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelector("h2")).toBeNull();
     expect(container.querySelector(".project-intro")).toBeNull();
     expect(container.querySelector(".project-page--map")).not.toBeNull();
@@ -230,6 +231,6 @@ describe("Project map", () => {
   it("keeps the list view reachable from the map", async () => {
     renderMap();
     await userEvent.click(await screen.findByRole("button", { name: /List/ }));
-    expect(screen.getByRole("heading", { level: 1, name: "Batch project" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Batch project" })).toBeTruthy();
   });
 });

@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -19,7 +19,7 @@ SPDX-License-Identifier: Apache-2.0
 
 Where a catalog dataset is on this machine, as the project's configuration resolves it,
 with the files that make it up (:mod:`ducta_server.data.datafiles`). It reads the project's
-configuration, so it lives with the runs, not in :mod:`ducta.gate`.
+configuration through Ducta's public API.
 """
 
 from __future__ import annotations

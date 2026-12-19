@@ -6,7 +6,7 @@ from pathlib import Path
 
 import ducta
 
-from ducta_server.projects.store.draft_validation import code_problems
+from ducta_server.projects.store.draft_validation import preflight_problems
 from ducta_server.projects.store.store import V2ProjectStore
 
 SALES = (
@@ -15,4 +15,7 @@ SALES = (
 
 
 def test_the_example_projects_code_matches_its_nodes():
-    assert [p.message for p in code_problems(V2ProjectStore.detect(SALES))] == []
+    problems = preflight_problems(V2ProjectStore.detect(SALES))
+    assert [
+        p.message for p in problems if p.code == "function_not_found" or "parameter" in p.code
+    ] == []

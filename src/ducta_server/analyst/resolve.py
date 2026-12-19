@@ -141,7 +141,7 @@ class _Builder:
         if path is None:
             raise Unsupported(
                 f"Nothing links {self.base} to {dataset}: confirm the relationship between "
-                "them in Understand › Relationships."
+                "them in Data › Relationships."
             )
         parent = BASE_ALIAS
         for _, there, pairs in path:
@@ -256,7 +256,7 @@ def resolve(
         )
     base = next(iter(datasets))
     if base not in vocab.columns:
-        raise Unsupported(f"{base} has not been profiled; profile it in Understand › Data.")
+        raise Unsupported(f"{base} has not been profiled; profile it in Data › Profile.")
     for m in simple.values():
         for col in [m.body.get("column"), m.body.get("time_column")]:
             if col and col not in vocab.columns[base]:
@@ -270,7 +270,7 @@ def resolve(
         if missing:
             raise Unsupported(
                 f"'{missing[0]}' has no date defined, so it cannot be placed in time: give "
-                "the metric its date column (time_column) in Understand › Model."
+                "the metric its date column (time_column) in Data › Metrics."
             )
         if len(columns) > 1:
             raise Unsupported(

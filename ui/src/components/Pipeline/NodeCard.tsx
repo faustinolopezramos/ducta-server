@@ -1,4 +1,4 @@
-import { IconMessageCircle } from "@tabler/icons-react";
+import { IconMessageCircle, IconWaveSine } from "@tabler/icons-react";
 import {
   compactDuration,
   humanizeGate,
@@ -117,7 +117,7 @@ export function NodeCard({
   const members: number = isGroup ? (node.members?.length ?? 0) : 0;
   const label = isGroup
     ? `Group ${name}, ${groupSummary(members, execState)}, expand`
-    : `Node ${name}${dotState ? `, ${stream ? `stream ${dotState}` : dotState}` : ""}${notRun ? ", not in this run" : ""}` +
+    : `${node.kind === "stream" ? "Stream node" : node.kind === "ml" ? "ML node" : "Node"} ${name}${dotState ? `, ${stream ? `stream ${dotState}` : dotState}` : ""}${notRun ? ", not in this run" : ""}` +
     (design ? `, has ${design === "error" ? "errors" : "warnings"}` : "") +
     (freshness === "stale" ? ", stale since its last good run" : "") +
     (comments > 0 ? `, ${comments} open comment${comments === 1 ? "" : "s"}` : "") +
@@ -179,6 +179,11 @@ export function NodeCard({
           {/* Cut in the middle so nodes sharing a long prefix stay apart; the
               full name is the tooltip (and the card's aria-label). */}
           <MiddleTruncate className="node-card-name" text={name} />
+          {node.kind && node.kind !== "batch" && !isGroup && tier !== "shape" && (
+            <span className="node-card-kind" aria-hidden="true" title={node.kind === "stream" ? "Stream: runs until stopped" : "ML step"}>
+              {node.kind === "stream" ? <IconWaveSine size={13} stroke={2} /> : "ML"}
+            </span>
+          )}
           {design && (
             <span className={`node-card-design node-card-design--${design}`} aria-hidden="true" title={design === "error" ? "Has errors (see Problems)" : "Has warnings (see Problems)"}>
               {design === "error" ? "✕" : "⚠"}

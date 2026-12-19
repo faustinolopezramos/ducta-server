@@ -4,7 +4,7 @@ import type { DataTableColumn } from "../../components/ui/DataTable";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { useToggleSchedule, type PipelineSchedule } from "../../api/schedulesApi";
 import { describeCron } from "../../utils/cron";
-import { formatRelative, formatUtc } from "../../utils/timeLabels";
+import { formatLocal, formatRelative, formatUtc } from "../../utils/timeLabels";
 import { usePermission } from "../../hooks/usePermission";
 
 /**
@@ -142,7 +142,9 @@ export function scheduleColumns(
         s.enabled && s.next_run_at ? (
           <span>
             <span className="schedule-time">{formatUtc(s.next_run_at)}</span>{" "}
-            <span className="schedule-time-relative">{formatRelative(s.next_run_at)}</span>
+            <span className="schedule-time-relative">
+              {[formatLocal(s.next_run_at), formatRelative(s.next_run_at)].filter(Boolean).join(" · ")}
+            </span>
           </span>
         ) : (
           <span className="schedule-time">—</span>

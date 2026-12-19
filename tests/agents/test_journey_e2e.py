@@ -1,6 +1,6 @@
 """From a request to certified results with no code written by a model: the real
 explorer, stage configurator (scripted model), reviewer, runner and validator on the
-sample project; a person approves each gate and certifies (ADR 0006 acceptance)."""
+sample project; a person approves each gate and certifies."""
 
 from __future__ import annotations
 

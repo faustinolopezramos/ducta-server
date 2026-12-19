@@ -1,8 +1,11 @@
-/** Connections (ADR 0003): one catalogue for translation. */
+/** Connections: one catalogue for translation. */
 export const connectionsText = {
   title: "Connections",
   description: "The databases and storage your projects read from. Add one here, then use it in any project you work on.",
-  none: "No connection you can see yet.",
+  none: "No connections yet",
+  noneHelp: "Connect a database or a storage folder once, then read it from any of your projects. You can also add a file in Sources.",
+  addButton: "Add connection",
+  cancel: "Cancel",
   add: "New connection",
   name: "Name",
   kind: "Type",

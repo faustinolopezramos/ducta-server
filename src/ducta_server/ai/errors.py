@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,11 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+The AI layer's errors, one class per kind of failure, each with the HTTP status the
+server answers it with (``http_status``): a model that did not answer, a request or
+configuration that is wrong, something missing on this machine, a draft that no longer
+applies, a stop, a project policy that refuses.
 """
 
 from __future__ import annotations
@@ -79,6 +84,6 @@ class AICancelledError(AIError):
 
 
 class AIPolicyError(AIConfigError):
-    """The project's ``ai:`` block in ``ducta.yaml`` does not allow it."""
+    """The project's ``server.ai`` block in ``ducta.yaml`` does not allow it."""
 
     http_status = 403

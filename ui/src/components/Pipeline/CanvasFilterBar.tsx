@@ -53,7 +53,7 @@ export const CanvasFilterBar = forwardRef<HTMLInputElement, {
               (e.target as HTMLInputElement).blur();
             }
           }}
-          placeholder="Find on the canvas"
+          placeholder="Find a node"
           aria-label="Find nodes on the canvas"
           aria-describedby={nothing ? "canvas-search-none" : undefined}
         />

@@ -1,6 +1,6 @@
 """understand: dataset profiles, relationships, the semantic model and its revisions
 
-UNDERSTAND (ADR 0003). Profiles and revisions are written once; a revision only gains
+UNDERSTAND. Profiles and revisions are written once; a revision only gains
 its decision (who approved or rejected it, when).
 
 Revision ID: 0006

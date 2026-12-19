@@ -1,0 +1,144 @@
+name: Compatibility
+
+# ci.yml runs on every change. This workflow also runs every week, with no change at
+# all, because `pip install ducta-server` resolves the newest release inside every
+# range in pyproject.toml: a dependency released on PyPI can break it overnight.
+# The same policy as Ducta's compat.yml (CONTRIBUTING.md, "Dependency updates").
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - pyproject.toml
+      - .github/workflows/compat.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Ducta 0.4.0 is not on PyPI yet: built from its repository (see ci.yml).
+  DUCTA_REPO: faustinolopezramos/ducta
+  DUCTA_REF: release/0.4.0
+
+jobs:
+  # What a user installs today, on the oldest and newest Python ducta_server supports.
+  # A failure here is a user-facing break: fix it, or cap the dependency that caused it.
+  latest-in-range:
+    name: Latest in range (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.15"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ducta_server
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DUCTA_REPO }}
+          ref: ${{ env.DUCTA_REF }}
+          path: ducta
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install (no lock, no constraints)
+        working-directory: ducta_server
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir ../ducta-dist ../ducta
+          pip install "$(ls ../ducta-dist/ducta-*.whl)[spark,mlops,delta]"
+          pip install ".[spark]" pytest pytest-cov openpyxl xlwt
+      - name: Upload what was resolved
+        working-directory: ducta_server
+        run: pip freeze > resolved.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resolved-py${{ matrix.python-version }}
+          path: ducta_server/resolved.txt
+      - name: Run tests
+        working-directory: ducta_server
+        run: pytest
+
+  # Advisory: the releases ducta_server does not accept yet. A red leg is a forecast
+  # of work, not a broken build: read the failures before widening a range.
+  next-majors:
+    name: Next majors (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The newest release of ducta_server's own dependencies, ignoring its caps.
+          # The ranges it shares with Ducta move with Ducta (tests/test_shared_ranges.py).
+          - name: uncapped
+            python-version: "3.14"
+          # The next Python, still a pre-release (allow-prereleases below), which
+          # pyproject.toml does not accept yet.
+          - name: python-next
+            python-version: "3.16"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ducta_server
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DUCTA_REPO }}
+          ref: ${{ env.DUCTA_REF }}
+          path: ducta
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install
+        working-directory: ducta_server
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir ../ducta-dist ../ducta
+          pip install --ignore-requires-python "$(ls ../ducta-dist/ducta-*.whl)[spark,mlops,delta]"
+          pip install --ignore-requires-python ".[spark]" pytest pytest-cov openpyxl xlwt
+      - name: Lift the caps
+        if: matrix.name == 'uncapped'
+        working-directory: ducta_server
+        run: |
+          names=$(python - <<'PY'
+          import importlib.metadata as md
+          import re
+          import tomllib
+          from packaging.requirements import Requirement
+
+          def norm(n):
+              return re.sub(r"[-_.]+", "-", n).lower()
+
+          ducta = {norm(Requirement(r).name) for r in md.requires("ducta") or []}
+          deps = tomllib.load(open("pyproject.toml", "rb"))["tool"]["poetry"]["dependencies"]
+          print(" ".join(n for n in deps if norm(n) not in ducta | {"python", "ducta"}))
+          PY
+          )
+          pip install --upgrade --no-deps $names
+      - name: Conflicts with the declared ranges
+        run: pip check || true
+      - name: Upload what was resolved
+        working-directory: ducta_server
+        run: pip freeze > resolved.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: next-majors-${{ matrix.name }}
+          path: ducta_server/resolved.txt
+      - name: Run tests
+        working-directory: ducta_server
+        run: pytest

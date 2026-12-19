@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -229,7 +229,7 @@ class AICommands:
 
     @staticmethod
     def new(parsed_args) -> int:
-        # An intent, not code (Ducta's ADR 0002): a person checks its examples, then
+        # An intent, not code: a person checks its examples, then
         # `ducta-server compile` writes the code against them.
         from ducta_server.intent.draft import draft_intent
 

@@ -42,7 +42,7 @@ examples:
 | Goal | Command |
 |---|---|
 | create an intent to fill in | `ducta-server intent new <name> --from <ds> [<ds>…] --produces <ds>` |
-| compile with a model (draft → review → apply → lock) | `ducta-server compile <name> -e dev` (`--yes` in CI; needs `pip install ducta-server`) |
+| compile with a model (draft → review → apply → lock) | `ducta-server compile <name> --env dev` (`--yes` in CI) |
 | let a model draft the intent (no code) | `ducta-server new "<description>"`, check every example row, `ducta-server apply <draft>` |
 | write the function yourself | `ducta-server compile <name> --stub`, then `ducta-server compile --verify <name>` |
 | prove code again after an edit (no model) | `ducta-server compile --verify <name>` |

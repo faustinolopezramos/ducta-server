@@ -148,6 +148,16 @@ class TestPipelineWrites:
         assert etl["description"] == "new"
         assert list(etl["nodes"]) == ["load", "transform", "extract"]
 
+    @pytest.mark.parametrize("kind", ["batch", "streaming", "hybrid", "ml"])
+    def test_every_kind_the_web_app_creates(self, project, kind):
+        # The specs of KINDS in ui/src/pages/ProjectPage/NewPipelineModal.tsx.
+        spec = {"nodes": [], "type": kind}
+        if kind in ("streaming", "hybrid"):
+            spec["requires_dates"] = False
+        store = _store(project)
+        store.save_pipeline(f"made.{kind}", spec)
+        assert f"made.{kind}" in store.pipelines()
+
     def test_removing_a_node_from_the_list_is_refused(self, project):
         store = _store(project)
         spec = dict(store.pipelines()["etl"], nodes=["extract", "transform"])

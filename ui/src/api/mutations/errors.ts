@@ -60,8 +60,12 @@ export function extractError(error: unknown): ExtractedError {
  * extractError for the many `onError` callbacks that just need a string.
  */
 export function apiErrorMessage(error: unknown, fallback = "Operation failed"): string {
-  const { message } = extractError(error);
-  return message && message !== "Unknown error" ? shortenPaths(message) : fallback;
+  const { message, detail } = extractError(error);
+  if (!message || message === "Unknown error") return fallback;
+  // "Pipeline 'x' cannot be saved" says nothing without what is wrong with it.
+  const problems = (detail as { problems?: unknown } | null | undefined)?.problems;
+  const why = Array.isArray(problems) ? problems.filter((p) => typeof p === "string").join("; ") : "";
+  return shortenPaths(why ? `${message}: ${why}` : message);
 }
 
 /**

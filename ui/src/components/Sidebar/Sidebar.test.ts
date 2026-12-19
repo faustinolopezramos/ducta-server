@@ -4,7 +4,7 @@ import { isRailItemActive, navSections, railItems } from "./Sidebar";
 const labels = (items: { label: string }[]) => items.map((i) => i.label);
 
 describe("railItems", () => {
-  it("Builder mode offers no code tools; Engineering mode keeps them (ADR 0007)", () => {
+  it("Builder mode offers no code tools; Engineering mode keeps them", () => {
     expect(labels(railItems("batch", { mode: "builder" }))).not.toContain("Code");
     expect(labels(railItems("batch", { mode: "builder" }))).not.toContain("Git");
     expect(labels(railItems("batch", { mode: "builder" }))[1]).toBe("Build");
@@ -64,7 +64,8 @@ describe("railItems", () => {
     expect(active("/p/batch/runs/certificates")).toEqual(["Runs"]);
     expect(active("/p/batch/quality/intents")).toEqual(["Quality"]);
     expect(active("/p/batch/models")).toEqual(["Models"]);
-    expect(active("/p/batch/settings/about")).toEqual(["Settings"]);
+    expect(active("/p/batch/settings/alerts")).toEqual(["Settings"]);
+    expect(active("/p/batch/analysis/ask")).toEqual(["Analysis"]);
     expect(active("/workspace/executions")).toEqual(["Runs"]);
     expect(active("/workspace/certificates")).toEqual(["Runs"]);
     expect(active("/verify-certificate")).toEqual(["Runs"]);
@@ -81,7 +82,9 @@ describe("navSections", () => {
     const byLabel = Object.fromEntries(sections.map((s) => [s.label, s.path]));
     expect(byLabel["Data › Connections"]).toBe("/p/batch/data/connections");
     expect(byLabel["Runs › Certificates"]).toBe("/p/batch/runs/certificates");
-    expect(byLabel["Quality › Intents"]).toBe("/p/batch/quality/intents");
+    expect(byLabel["Quality › Results wanted"]).toBe("/p/batch/quality/intents");
+    expect(byLabel["Analysis › Ask"]).toBe("/p/batch/analysis/ask");
+    expect(byLabel["Server settings › AI model"]).toBe("/workspace/settings/ai");
     expect(byLabel.Models).toBe("/p/batch/models");
   });
 });

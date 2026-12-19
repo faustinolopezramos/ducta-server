@@ -142,10 +142,10 @@ beforeEach(() => {
 describe("IntentsPage", () => {
   it("lists every intent with its state and opens the first", async () => {
     renderAt();
-    const list = await screen.findByRole("list", { name: "Intents" });
+    const list = await screen.findByRole("list", { name: "Results wanted" });
     expect(await within(list).findByText("daily_store_sales")).toBeTruthy();
     expect(within(list).getByText("● Intent changed")).toBeTruthy();
-    const pane = await screen.findByRole("region", { name: "Intent daily_store_sales" });
+    const pane = await screen.findByRole("region", { name: "Result wanted daily_store_sales" });
     expect(within(pane).getByText("Examples 3/3")).toBeTruthy();
     expect(within(pane).getByText("Rules 5/5 on 5,000 sample rows")).toBeTruthy();
     expect(within(pane).getByText("freshness: checked when the pipeline runs")).toBeTruthy();
@@ -154,16 +154,16 @@ describe("IntentsPage", () => {
 
   it("tags the intents that are not batch, in the list and in the header", async () => {
     renderAt("/p/demo/intents?intent=events_clean");
-    const list = await screen.findByRole("list", { name: "Intents" });
+    const list = await screen.findByRole("list", { name: "Results wanted" });
     expect(await within(list).findByText("stream")).toBeTruthy();
     expect(within(list).getAllByText(/^(stream|ml)$/)).toHaveLength(1); // batch carries no tag
-    const pane = await screen.findByRole("region", { name: "Intent events_clean" });
+    const pane = await screen.findByRole("region", { name: "Result wanted events_clean" });
     expect(within(pane).getByText("stream")).toBeTruthy();
   });
 
   it("shows what a stream reads, links the intent behind a lookup, and how it was proved", async () => {
     renderAt("/p/demo/intents?intent=events_clean");
-    const pane = await screen.findByRole("region", { name: "Intent events_clean" });
+    const pane = await screen.findByRole("region", { name: "Result wanted events_clean" });
     expect(await within(pane).findByText("raw.shop.events")).toBeTruthy();
     expect(within(pane).getByText("Looks up")).toBeTruthy();
     const link = within(pane).getByRole("link", { name: "← customers_dim" });
@@ -175,7 +175,7 @@ describe("IntentsPage", () => {
 
   it("shows a batch intent's inputs", async () => {
     renderAt();
-    const pane = await screen.findByRole("region", { name: "Intent daily_store_sales" });
+    const pane = await screen.findByRole("region", { name: "Result wanted daily_store_sales" });
     expect(within(pane).getByText("From")).toBeTruthy();
     expect(within(pane).getByText("raw_returns")).toBeTruthy();
     expect(within(pane).queryByText("ML stage")).toBeNull();
@@ -183,7 +183,7 @@ describe("IntentsPage", () => {
 
   it("shows an ML intent's stage", async () => {
     renderAt("/p/demo/intents?intent=store_features");
-    const pane = await screen.findByRole("region", { name: "Intent store_features" });
+    const pane = await screen.findByRole("region", { name: "Result wanted store_features" });
     expect(await within(pane).findByText("ML stage")).toBeTruthy();
     expect(within(pane).getByText(/feature engineering/)).toBeTruthy();
     expect(within(pane).getByText("ml")).toBeTruthy();
@@ -191,14 +191,14 @@ describe("IntentsPage", () => {
 
   it("says why a stale intent is stale, and offers to compile one never compiled", async () => {
     renderAt("/p/demo/intents?intent=customer_ltv");
-    const pane = await screen.findByRole("region", { name: "Intent customer_ltv" });
+    const pane = await screen.findByRole("region", { name: "Result wanted customer_ltv" });
     expect(within(pane).getByText("want, examples")).toBeTruthy();
     expect(within(pane).getByText("Not compiled yet")).toBeTruthy();
   });
 
   it("verifies the code again without a model", async () => {
     renderAt();
-    const pane = await screen.findByRole("region", { name: "Intent daily_store_sales" });
+    const pane = await screen.findByRole("region", { name: "Result wanted daily_store_sales" });
     fireEvent.click(await within(pane).findByRole("button", { name: "Verify" }));
     await waitFor(() =>
       expect(calls.some((c) => c.method === "post" && c.url.endsWith("/intents/daily_store_sales/verify"))).toBe(true),
@@ -208,7 +208,7 @@ describe("IntentsPage", () => {
   it("keeps Verify from someone who cannot write pipelines", async () => {
     permissions = ["execution.read", "ai.use"];
     renderAt();
-    const pane = await screen.findByRole("region", { name: "Intent daily_store_sales" });
+    const pane = await screen.findByRole("region", { name: "Result wanted daily_store_sales" });
     const verify = await within(pane).findByRole("button", { name: "Verify" });
     await waitFor(() => expect((verify as HTMLButtonElement).disabled).toBe(true));
   });

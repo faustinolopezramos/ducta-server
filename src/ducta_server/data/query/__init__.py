@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -18,9 +18,9 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 
 Reading datasets that are already written: which files make one up
-(:func:`dataset_files`; :func:`ducta.runs.locate.locate_dataset` finds them in a project), read-only limited queries over them
-(:class:`QueryReader`, needs ``duckdb``) and the SQL a query may be
-(:mod:`ducta_server.data.query.sql`).
+(:func:`dataset_files`; :func:`ducta_server.data.locate.locate_dataset` finds them in a
+project) and read-only, limited queries over them (:class:`QueryReader`, needs
+``duckdb``). The SQL a query may be is :mod:`ducta_server.data.sql_select`.
 """
 
 from ducta_server.data.datafiles import READABLE, DatasetFiles, dataset_files

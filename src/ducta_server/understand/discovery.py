@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
 
 Discovery: what each column is, which columns identify a row, and how tables relate.
 
-Everything here is a **suggestion with its evidence** (ADR 0003 §2): a person confirms
+Everything here is a **suggestion with its evidence**: a person confirms
 or rejects it. The rules are deliberately plain so the evidence can say why:
 
 * a column's role comes from its type, cardinality, name and value shape;

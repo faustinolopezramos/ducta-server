@@ -199,7 +199,13 @@ export function DatasetRef({
       className={`inspector-io-row${declared ? "" : " undeclared"}`}
       data-layer={item.layer ?? undefined}
       onClick={() => onSelect?.(item.name)}
-      title={declared ? item.path ?? undefined : "No entry in input_config / output_config"}
+      title={
+        declared
+          ? item.path ?? undefined
+          : item.name.startsWith("sources.")
+            ? "Data imported in Data › Sources"
+            : "No entry in input_config / output_config"
+      }
       data-resolved={item.resolved_path ? "true" : undefined}
     >
       <span className="inspector-io-swatch" aria-hidden="true" />
@@ -208,7 +214,15 @@ export function DatasetRef({
       </span>
       <span className="inspector-io-text">
         <span className="inspector-io-name">{item.name}</span>
-        <span className="inspector-io-meta">{meta.length > 0 ? meta.join(", ") : "not declared"}</span>
+        <span className="inspector-io-meta">
+          {meta.length > 0
+            ? meta.join(", ")
+            : item.name.startsWith("sources.")
+              ? "imported source"
+              : declared
+                ? "default format and path"
+                : "not declared"}
+        </span>
       </span>
     </button>
   );
@@ -294,6 +308,17 @@ export function ModelResolution({ resolution }: { resolution?: MlPlanModelResolu
         </span>
       );
   }
+}
+
+/** A node of a pipeline without ML has a plan with nothing in it: no block of "none" for it. */
+export function hasMlFacts(plan: MlPlanNode): boolean {
+  return Boolean(
+    (plan.ml_stage && plan.ml_stage !== "none") ||
+      plan.split ||
+      plan.model ||
+      plan.model_version ||
+      Object.keys(plan.hyperparams ?? {}).length > 0,
+  );
 }
 
 /**

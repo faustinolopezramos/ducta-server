@@ -36,7 +36,7 @@ export const useBulkCancelExecutions = () => {
     onSuccess: (data: { cancelled?: string[]; skipped?: string[] }) => {
       queryClient.invalidateQueries({ queryKey: qk.executions.all() });
       const n = data?.cancelled?.length ?? 0;
-      toastStore.getState().show(`Cancelled ${n} execution${n !== 1 ? "s" : ""}.`, "success");
+      toastStore.getState().show(`Cancelled ${n} run${n !== 1 ? "s" : ""}.`, "success");
     },
     onError: defaultOnError,
   });

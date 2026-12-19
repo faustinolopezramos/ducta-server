@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,13 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+The FastAPI application (:func:`create_app`). At start it checks Ducta, refuses unsafe
+postures where others can connect (default credentials, accounts in SQLite) and warns
+about others (an open bind, unchecked ``Host`` names, runs inside this process); then it
+migrates the database, seeds the admin, starts the execution manager, the scheduler and,
+when set, the SLA watch and Sentinel. It registers the middleware and routes and serves
+the built web app (``ui_dist/``).
 """
 
 from __future__ import annotations

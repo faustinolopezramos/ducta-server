@@ -73,3 +73,20 @@ def test_update_refuses_an_undeclared_dataset_and_an_invalid_result(project: Pat
     with pytest.raises(Exception):  # noqa: B017 — the project's own validation error
         store.update_datasets({name: {"metadata": {"pii": "not a list"}}})
     assert {p: p.read_text() for p in project.rglob("catalog*.yaml")} == files
+
+
+def test_remove_datasets_takes_them_out_of_the_file_that_declares_them(tmp_path):
+    from ducta import TemplateGenerator, TemplateType
+
+    from ducta_server.engine.edit import V2ProjectStore
+
+    root = tmp_path / "p"
+    TemplateGenerator(root).generate_project(TemplateType.MEDALLION_BASIC, "p")
+    store = V2ProjectStore.detect(root)
+    assert store is not None
+    store.add_datasets({"sources.a": {"format": "parquet", "path": "data/sources/a"},
+                        "sources.b": {"format": "parquet", "path": "data/sources/b"}})  # fmt: skip
+    assert store.remove_datasets(["sources.a", "sources.unknown"]) == ["sources.a"]
+    catalog = store.project().catalog
+    assert "sources.a" not in catalog and "sources.b" in catalog
+    assert store.remove_datasets([]) == []

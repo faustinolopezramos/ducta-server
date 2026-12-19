@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+How errors become responses: Ducta's errors with the status
+:mod:`ducta_server.error_status` gives them, the platform's own with theirs, validation
+errors with their fields, and anything else as a 500 that hides internals.
 """
 
 from __future__ import annotations

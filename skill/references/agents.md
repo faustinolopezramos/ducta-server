@@ -68,19 +68,20 @@ credential. A blueprint draft is never applied; the draft `build` makes is.
 Off until the project enables it in `ducta.yaml`:
 
 ```yaml
-sentinel:
-  enabled: true
-  environments: [dev]            # where it may re-run; a protected one is a validation error
-  pipelines: ["*"]
-  retry_infra: {max_attempts: 2, backoff_seconds: [60, 300]}
-  wait_for_upstream: {max_wait_minutes: 60}
-  rerun_stale: false             # re-run nodes whose code changed since their last success
-  catch_up: false                # run a pipeline late for its SLA
-  max_actions_per_day: 10
-  propose: {explain: true, fix_draft: true, remote: false}   # L2; unasked, only a local model
-alerts:
-  - when: [sentinel]             # escalations and recoveries
-    channels: [{type: slack, webhook_env: SLACK_WEBHOOK}]
+server:
+  sentinel:
+    enabled: true
+    environments: [dev]            # where it may re-run; a protected one is a validation error
+    pipelines: ["*"]
+    retry_infra: {max_attempts: 2, backoff_seconds: [60, 300]}
+    wait_for_upstream: {max_wait_minutes: 60}
+    rerun_stale: false             # re-run nodes whose code changed since their last success
+    catch_up: false                # run a pipeline late for its SLA
+    max_actions_per_day: 10
+    propose: {explain: true, fix_draft: true, remote: false}   # L2; unasked, only a local model
+  alerts:
+    - when: [sentinel]             # escalations and recoveries
+      channels: [{type: slack, webhook_env: SLACK_WEBHOOK}]
 ```
 
 It runs inside the server (`ducta-server server start`: each finished run at once, and a

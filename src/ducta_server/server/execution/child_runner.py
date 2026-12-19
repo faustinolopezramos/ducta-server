@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -145,7 +145,7 @@ def sign_child_certificates(result: Dict[str, Any], key: Optional[bytes]) -> Non
     """Sign the certificates a run's process wrote (unsigned) for run ``certificate_run_id``.
 
     Only that run's certificates are signed, and only as written (see
-    :func:`ducta.core.certificate.sign_certificate_file`); anything else is logged and
+    :func:`ducta.sign_certificate_file`); anything else is logged and
     left unsigned, which ``ducta certify verify`` with the key then reports.
     """
     paths = result.get("certificates_to_sign") or []
@@ -421,7 +421,7 @@ def _run_in_child(
         spec_file.write_text(json.dumps(payload, default=str), encoding="utf-8")
         read_fd, write_fd = os.pipe()
         env = child_environment()
-        # Live sources: their credentials, in this process's environment only (ADR 0003 §4).
+        # Live sources: their credentials, in this process's environment only.
         from ducta_server.server.services.live_credentials import env_for_root
 
         env.update(env_for_root(source_path, getattr(spec, "started_by", None)))

@@ -16,7 +16,7 @@ from ducta_server.cli.parser import build_parser
 sys.path.insert(0, str(Path(__file__).parent))
 from test_architect import BLUEPRINT, SALES  # noqa: E402
 
-POLICY = "\nsentinel: {enabled: true, environments: [dev], retry_infra: {backoff_seconds: [0]}}\n"
+POLICY = "\nserver:\n  sentinel: {enabled: true, environments: [dev], retry_infra: {backoff_seconds: [0]}}\n"
 
 
 @pytest.fixture

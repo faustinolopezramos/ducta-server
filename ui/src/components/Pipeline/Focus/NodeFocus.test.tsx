@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { NodeSchema } from "../../../api/queries";
+import { hasMlFacts } from "./parts";
 import { NodeFocus } from "./NodeFocus";
+
+const view = vi.hoisted(() => ({ mode: "engineering" as "engineering" | "builder" }));
+vi.mock("../../../hooks/useWorkMode", () => ({ useWorkMode: () => ({ mode: view.mode, canEngineer: true }) }));
 
 const store = vi.hoisted(() => ({ isDirty: false, canRun: true }));
 
@@ -12,6 +16,14 @@ vi.mock("../../../hooks/usePermission", () => ({
 
 vi.mock("../../../api/queries", () => ({
   useNodeCode: () => ({ data: { code: "def train_performance_model(df): ..." } }),
+}));
+
+const code = vi.hoisted(() => ({ nodes: [] as Record<string, unknown>[], create: vi.fn() }));
+vi.mock("../../../api/queries/codeIndex", () => ({
+  useCodeIndex: () => ({ data: { nodes: code.nodes, files: {} } }),
+}));
+vi.mock("../functionStub", () => ({
+  useCreateFunction: () => ({ mutate: code.create, isPending: false, isError: false }),
 }));
 
 vi.mock("../../../api/queries/comments", () => ({
@@ -71,6 +83,8 @@ describe("NodeFocus", () => {
   beforeEach(() => {
     store.isDirty = false;
     store.canRun = true;
+    code.nodes = [];
+    code.create.mockClear();
   });
 
   it("lays the node out as a bow-tie: neighbours, data, the node, data, neighbours", () => {
@@ -108,6 +122,22 @@ describe("NodeFocus", () => {
     const props = renderFocus();
     fireEvent.click(screen.getByRole("button", { name: "Run node" }));
     expect(props.onRunNode).toHaveBeenCalledWith({ id: "uc.student_performance", name: "uc.student_performance" });
+  });
+
+  it("does not run a node whose function is not written yet, and offers to create it", () => {
+    code.nodes = [{
+      node: "uc.student_performance", module: "src.ml", function: "train_performance_model",
+      file: "src/ml.py", workspace_file: "demo/src/ml.py", line: null, exists: true, params: [],
+      inputs: { features: "uc.ml.performance_features" },
+    }];
+    const props = renderFocus();
+    expect(screen.getByText("Function missing")).toBeInTheDocument();
+    const run = screen.getByRole("button", { name: "Run node" });
+    expect(run).toBeDisabled();
+    fireEvent.click(run);
+    expect(props.onRunNode).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Create train_performance_model()" }));
+    expect(code.create).toHaveBeenCalledWith({ run: "src.ml:train_performance_model", params: ["features"] });
   });
 
   it("asks before running with unsaved changes", () => {
@@ -227,10 +257,20 @@ describe("NodeFocus", () => {
     expect(screen.queryByRole("region", { name: "ML" })).toBeNull();
   });
 
+  it("shows no ML section for a plan with nothing in it", () => {
+    expect(hasMlFacts({ ml_stage: "none", hyperparams: {} } as never)).toBe(false);
+    expect(hasMlFacts({ ml_stage: "train" } as never)).toBe(true);
+  });
+
+  it("shows no stream card on a batch node of a hybrid pipeline", () => {
+    renderFocus({ isStreamNode: false });
+    expect(screen.queryByRole("region", { name: "Streaming Query Status" })).toBeNull();
+  });
+
   it("shows live streaming query details when streamStatus is present", () => {
     const onRestartStreamNode = vi.fn();
     renderFocus({
-      isStreamPipeline: true,
+      isStreamNode: true,
       streamStatus: {
         node: "clean_results",
         state: "failed",
@@ -257,7 +297,7 @@ describe("NodeFocus", () => {
 
   it("says the same things as a row of the Stream tab: what it reads and writes, and its trend", () => {
     renderFocus({
-      isStreamPipeline: true,
+      isStreamNode: true,
       streamStatus: {
         node: "clean_results",
         state: "active",
@@ -279,14 +319,14 @@ describe("NodeFocus", () => {
 
   it("warns about backpressure in the same words as the Stream tab", () => {
     renderFocus({
-      isStreamPipeline: true,
+      isStreamNode: true,
       streamStatus: { node: "clean_results", state: "active", input_rows_per_second: 4000, processed_rows_per_second: 900 },
     });
     expect(screen.getByRole("region", { name: "Streaming Query Status" })).toHaveTextContent("Backpressure: input (4.0k/s) outpaces processing (900/s)");
   });
 
   it("shows streaming node card when in a stream pipeline but idle", () => {
-    renderFocus({ isStreamPipeline: true, streamStatus: null });
+    renderFocus({ isStreamNode: true, streamStatus: null });
     const streamRegion = screen.getByRole("region", { name: "Streaming Query Status" });
     expect(streamRegion).toHaveTextContent("Streaming node");
     expect(streamRegion).toHaveTextContent("Continuous streaming node");
@@ -306,7 +346,7 @@ describe("NodeFocus", () => {
     };
 
     it("says what it would do: reads, transform, writes, how often it fires, its checkpoint and its problems", () => {
-      renderFocus({ isStreamPipeline: true, isStreamNode: true, streamStatus: null, streamPlanNode: planNode });
+      renderFocus({ isStreamNode: true, streamStatus: null, streamPlanNode: planNode });
       const region = screen.getByRole("region", { name: "Streaming Query Status" });
       expect(region).toHaveTextContent("Stream not running");
       expect(region).toHaveTextContent("file_stream parquet data/dev/bronze/events");
@@ -320,7 +360,7 @@ describe("NodeFocus", () => {
 
     it("starts the stream instead of offering to run the node or a sample of it", () => {
       const onStartStream = vi.fn();
-      renderFocus({ isStreamPipeline: true, isStreamNode: true, streamStatus: null, streamPlanNode: planNode, onStartStream, onRunSample: vi.fn() });
+      renderFocus({ isStreamNode: true, streamStatus: null, streamPlanNode: planNode, onStartStream, onRunSample: vi.fn() });
       expect(screen.queryByRole("button", { name: "Run node" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Run on a sample" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Start stream" }));
@@ -328,7 +368,7 @@ describe("NodeFocus", () => {
     });
 
     it("cannot start a stream that is blocked, and says why", () => {
-      renderFocus({ isStreamPipeline: true, isStreamNode: true, streamStatus: null, onStartStream: vi.fn(), startBlocked: "prod is protected" });
+      renderFocus({ isStreamNode: true, streamStatus: null, onStartStream: vi.fn(), startBlocked: "prod is protected" });
       const button = screen.getByRole("button", { name: "Start stream" });
       expect(button).toBeDisabled();
       expect(button).toHaveAttribute("title", "prod is protected");
@@ -336,7 +376,6 @@ describe("NodeFocus", () => {
 
     it("offers no Start while its stream is up: the live card takes over", () => {
       renderFocus({
-        isStreamPipeline: true,
         isStreamNode: true,
         streamStatus: { node: "clean_results", state: "active", processed_rows_per_second: 10 },
         onStartStream: vi.fn(),
@@ -346,7 +385,7 @@ describe("NodeFocus", () => {
     });
 
     it("keeps Run node for a batch node, even in a hybrid pipeline", () => {
-      renderFocus({ isStreamPipeline: true, isStreamNode: false, streamStatus: null, onStartStream: vi.fn() });
+      renderFocus({ isStreamNode: false, streamStatus: null, onStartStream: vi.fn() });
       expect(screen.getByRole("button", { name: "Run node" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Start stream" })).toBeNull();
     });

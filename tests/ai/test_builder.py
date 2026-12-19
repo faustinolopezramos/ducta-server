@@ -55,6 +55,9 @@ def _project(tmp_path: Path, catalog_dir: bool = False) -> Path:
     )
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "m.py").write_text("def clean(orders):\n    return orders\n")
+    # The source is there: `ducta check` warns about a local source file that is not.
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "raw.csv").write_text("id\n1\n")
     return tmp_path
 
 
@@ -108,9 +111,10 @@ def test_validation_problems_go_back_to_the_model(tmp_path):
     provider = FakeProvider(BAD_SIGNATURE, GOOD)
     draft = generate(root, "totals", provider)
     assert draft.ok
-    assert [a.errors for a in draft.attempts] == [1, 0]
+    # The input no parameter takes, and the parameter no input fills (both refuse the run).
+    assert [a.errors for a in draft.attempts] == [2, 0]
     feedback = provider.calls[1][-1].content
-    assert "orders" in feedback and "no parameter" in feedback
+    assert "orders" in feedback and "is not a parameter" in feedback
 
 
 def test_attempts_run_out_with_the_last_draft_and_its_problems(tmp_path):
@@ -231,13 +235,15 @@ def test_a_fix_rewrites_the_pipelines_own_module(tmp_path):
     assert "-def clean(df):" in draft.diff(root) and "+def clean(orders):" in draft.diff(root)
     # The model saw the file and the problem.
     first = provider.calls[0][0].content
-    assert "```python file=src/m.py" in first and "no parameter" in first
+    assert "```python file=src/m.py" in first and "is not a parameter" in first
 
 
 def test_a_fix_may_not_touch_other_pipelines(tmp_path):
     root = _broken(tmp_path)
-    (root / "pipelines" / "other.yaml").write_text("nodes: {}\n")
-    answer = FIXED_MODULE + "\n```yaml file=pipelines/other.yaml\nnodes: {}\ndescription: x\n```\n"
+    other = "nodes:\n  other.read:\n    run: src.o:read\n    inputs: {clean: clean}\n"
+    (root / "pipelines" / "other.yaml").write_text(other)
+    (root / "src" / "o.py").write_text("def read(clean):\n    return clean\n")
+    answer = FIXED_MODULE + f"\n```yaml file=pipelines/other.yaml\n{other}description: x\n```\n"
     draft = fix(root, "etl", FakeProvider(answer), max_attempts=1)
     assert "pipelines/other.yaml" not in draft.files
     assert any("only" in p["message"] for p in draft.blocking)

@@ -13,6 +13,7 @@ import {
 } from "@tabler/icons-react";
 import { useBuilderStore } from "../../store/builderStore";
 import { useUIStore, type GraphDensitySetting, type PipelineLens, type PipelineOrientation } from "../../store/uiStore";
+import { useWorkMode } from "../../hooks/useWorkMode";
 import { CanvasPopover } from "./CanvasPopover";
 import { useCanvasZoom } from "./canvasZoom";
 
@@ -70,9 +71,12 @@ const LENSES: Array<{ id: PipelineLens; label: string; icon: React.ComponentType
 
 /** Flow / List / YAML: three ways to work on the same pipeline; switching keeps the selection. */
 export function LensTabs({ lens, onLensChange }: { lens: PipelineLens; onLensChange: (lens: PipelineLens) => void }) {
+  const { mode } = useWorkMode();
+  // The builder view shows no code; a link straight to the YAML still opens it.
+  const lenses = LENSES.filter((l) => l.id !== "yaml" || mode === "engineering" || lens === "yaml");
   return (
     <div className="canvas-segmented" role="tablist" aria-label="Pipeline lens">
-      {LENSES.map((v) => (
+      {lenses.map((v) => (
         <button
           key={v.id}
           type="button"
@@ -181,10 +185,11 @@ export function HUDToolbar({
                 <span className="canvas-view__name">
                   View<span className="canvas-view__colon">{summary.length > 0 ? ":" : ""}</span>
                 </span>
+                {summary.length > 0 && " "}
                 {summary.length > 0 && <span className="canvas-view__summary">{summary.join(" · ")}</span>}
               </>
             }
-            ariaLabel={`View${summary.length ? `: ${summary.join(", ")}` : ""}`}
+            ariaLabel={`View${summary.length ? `: ${summary.join(" · ")}` : ""}`}
             title="What the graph includes, which way it runs, groups"
           >
             {onScopeChange && (
@@ -293,8 +298,8 @@ export function HUDToolbar({
             <IconZoomIn size={16} stroke={1.75} />
           </button>
           <span className="canvas-controls-sep" aria-hidden="true" />
-          <button type="button" className="canvas-text-btn" onClick={onFitView} title="Fit the graph (F)" aria-label="Fit graph">
-            Fit <kbd className="canvas-popover__key">F</kbd>
+          <button type="button" className="canvas-text-btn" onClick={onFitView} title="Fit the graph (F)" aria-keyshortcuts="F">
+            Fit <kbd className="canvas-popover__key" aria-hidden="true">F</kbd>
           </button>
           {onToggleMinimap && (
             <button

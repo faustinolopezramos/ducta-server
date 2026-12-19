@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,13 +16,19 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+What routes ``Depends`` on. The current user (the JWT a password or SSO sign-in issued; with accounts off,
+a local admin) with the roles they hold in the project the request is about;
+:func:`require_permission`; the request's ``source`` resolved to a folder inside the
+workspace (or a cloned Git URL, for who may bring code onto the server); and the
+services, managers and locks bound to it. WebSocket handshakes are authenticated here too.
 """
 
 from __future__ import annotations
 
 import posixpath
 from pathlib import Path
-from typing import Annotated, Optional, cast
+from typing import Annotated, Any, Dict, List, Optional, cast
 
 from fastapi import Depends, HTTPException, Query, Request, WebSocket  # type: ignore
 from fastapi.security import OAuth2PasswordBearer  # type: ignore
@@ -274,23 +280,182 @@ async def _with_project_roles(user: User) -> User:
     return user.model_copy(update={"project_roles": roles}) if roles else user
 
 
-def project_of_request(request: Request) -> Optional[str]:
-    """The project a request is about: its ``project_id`` path parameter, a ``project``
-    or ``project_id`` query parameter, or a workspace path under ``projects/<id>/``."""
-    params = request.path_params
-    if params.get("project_id"):
-        return str(params["project_id"])
-    for name in ("project_id", "project"):
-        if request.query_params.get(name):
-            return str(request.query_params[name])
-    for name in ("path", "file_path", "directory"):
-        raw = params.get(name) or request.query_params.get(name)
-        if raw:
-            # Normalized as safe_path resolves it: projects/A/../B is project B.
-            parts = posixpath.normpath(str(raw).replace("\\", "/")).strip("/").split("/")
-            if len(parts) >= 2 and parts[0] == "projects" and parts[1]:
-                return parts[1]
+#: Routes whose ``project`` / ``project_id`` query parameter chooses the project they act
+#: on (``for_project``). Anywhere else the parameter is not what the route reads, so it
+#: cannot place a request in a project: ``/api/nodes?project=mine`` still lists every node.
+_PROJECT_QUERY_ROUTES = (
+    "/api/environments",
+    "/api/executions",
+    "/api/ingestion/",
+    "/api/mlops/",
+    "/api/quality/",
+)
+#: Request fields that name a workspace file: their project is where the file is.
+_PATH_FIELDS = ("path", "file_path", "directory")
+
+
+class _Outside(Exception):
+    """The request reaches something no single project holds."""
+
+
+def _project_folder(workspace: Path, rel: str) -> Optional[str]:
+    """The project of *rel* inside *workspace*: ``projects/<id>/...`` (normalized as
+    ``safe_path`` reads it: ``projects/A/../B`` is B); None for anything else."""
+    parts = posixpath.normpath(str(rel).replace("\\", "/")).strip("/").split("/")
+    if len(parts) >= 2 and parts[0] == "projects" and parts[1] not in ("", ".", ".."):
+        return parts[1] if (workspace / "projects" / parts[1]).is_dir() else None
     return None
+
+
+def _source_project(request: Request) -> tuple[Optional[Path], Optional[str], Optional[Path]]:
+    """``(workspace folder, project, source folder)`` of the request's source: the project when the
+    source is one (``projects/<id>`` or a project at the root), None for a workspace
+    root. Raises :class:`_Outside` for a Git URL or a folder that cannot be resolved."""
+    import os
+
+    from ducta import find_project_root
+
+    raw = (
+        request.query_params.get("source")
+        or request.headers.get("X-Source-Path")
+        or os.environ.get("DUCTA_WORKSPACE")
+    )
+    if not raw:
+        return None, None, None
+    if SourceResolver.is_git_url(raw.strip()):
+        raise _Outside()
+    try:
+        path = SourceResolver.resolve_local(raw)
+        base = SourceResolver._confinement_base().resolve()
+        rel = path.relative_to(base).parts
+    except (ValueError, OSError) as exc:
+        raise _Outside() from exc
+    for i, part in enumerate(rel[:-1]):
+        if part == "projects":
+            return base / Path(*rel[: i + 1]).parent, rel[i + 1], path
+    if find_project_root(path) == path and not (path / "projects").is_dir():
+        return path, path.name, path
+    if path == base or (path / "projects").is_dir():
+        return path, None, path
+    raise _Outside()
+
+
+async def _json_body(request: Request) -> Dict[str, Any]:
+    if "json" not in request.headers.get("content-type", ""):
+        return {}
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001 — not JSON: the route answers for it
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+async def _records_project(request: Request, ids: List[str]) -> List[Optional[str]]:
+    """The project of each execution *ids* names (None: unknown or no project)."""
+    manager = getattr(request.app.state, "execution_manager", None)
+    if manager is None:
+        return [None] * len(ids)
+    out: List[Optional[str]] = []
+    for execution_id in ids:
+        try:
+            record = await manager.load_execution(str(execution_id))
+        except Exception:  # noqa: BLE001 — unknown: the route says so
+            out.append(None)
+            continue
+        out.append(getattr(record, "project_id", None))
+    return out
+
+
+async def request_project(request: Request) -> Optional[str]:
+    """The one project a request is about, or None (:func:`request_projects`)."""
+    return (await request_projects(request))[0]
+
+
+async def request_projects(request: Request) -> tuple[Optional[str], set[str]]:
+    """The one project a request is about, or None.
+
+    A role held in a project applies only when *everything* the request names lies in
+    that project: its source, ``project_id`` in the path, the files it reads or writes
+    (query or JSON body), the runs it acts on, and a ``project`` query parameter on the
+    routes that use it. Two projects, or anything outside one (a workspace file, a Git
+    URL, a whole-workspace listing), and only the global roles count.
+
+    Returns ``(that project or None, every project the request names)``.
+    """
+    try:
+        workspace, source, folder = _source_project(request)
+    except _Outside:
+        return None, set()
+    claims: List[Optional[str]] = [source] if source else []
+    pinned = source is not None
+    params = request.path_params
+    body = await _json_body(request)
+    root = workspace or Path(".")
+
+    def claim_id(value: Any) -> None:
+        nonlocal pinned
+        name = str(value)
+        if source == name or (workspace is not None and (root / "projects" / name).is_dir()):
+            claims.append(name)
+            pinned = True
+        else:
+            claims.append(None)  # a project this workspace does not have
+
+    if params.get("project_id"):
+        claim_id(params["project_id"])
+    path = request.url.path
+    for name in ("project_id", "project"):
+        value = request.query_params.get(name)
+        if value:
+            if path.startswith(_PROJECT_QUERY_ROUTES):
+                claim_id(value)
+            elif value != source:
+                claims.append(None)
+    if body.get("project_id") and path.startswith("/api/schedules"):
+        claim_id(body["project_id"])
+
+    named: List[str] = [str(params[f]) for f in _PATH_FIELDS if params.get(f)]
+    named += [str(request.query_params[f]) for f in _PATH_FIELDS if request.query_params.get(f)]
+    for field in (*_PATH_FIELDS, "paths", "files"):
+        value = body.get(field)
+        named += [str(v) for v in (value if isinstance(value, list) else [value]) if v]
+    for rel in named:
+        found = source if source else _project_folder(root, rel)
+        claims.append(found)
+        pinned = pinned or found is not None
+
+    runs = [params[k] for k in ("execution_id", "stream_execution_id") if params.get(k)]
+    runs += [str(v) for v in body.get("execution_ids") or [] if v][:200]
+    if runs:
+        claims += await _records_project(request, runs)
+        pinned = True
+    if params.get("schedule_id") and folder is not None:
+        from ducta_server.server.execution.scheduler import get_cron_scheduler
+
+        sched = await get_cron_scheduler().get_schedule(str(params["schedule_id"]), str(folder))
+        claims.append(getattr(sched, "project_id", None))
+        pinned = True
+
+    distinct = set(claims)
+    projects = {c for c in distinct if c}
+    if not pinned or len(distinct) != 1 or None in distinct:
+        return None, projects
+    return distinct.pop(), projects
+
+
+async def _user_in_project(user: User, request: Request) -> User:
+    """*user*, their checks now made in the project the request is about (if one).
+
+    Whoever reads no project globally (the ``member`` role) is refused any request that
+    names a project they hold no role in: ``workspace.read`` opened every project's files.
+    """
+    if user.in_project(None).has_permission("project.read"):
+        return user.in_project(await request_project(request) if user.project_roles else None)
+    project, named = await request_projects(request)
+    foreign = sorted(p for p in named if not user.has_permission("project.read", p))
+    if foreign:
+        raise HTTPException(status_code=403, detail=f"No role in project '{foreign[0]}'")
+    return user.in_project(project)
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
@@ -326,6 +491,7 @@ async def authenticate_websocket(
     settings: Settings,
     *,
     permission: str | None = None,
+    project_id: str | None = None,
 ) -> User | None:
     """Full WebSocket handshake: origin check -> rate limit -> token extract ->
     auth -> permission check.
@@ -359,7 +525,8 @@ async def authenticate_websocket(
         await websocket.close(code=exc.code, reason=exc.reason)
         return None
 
-    if permission and settings.auth_enabled and not user.has_permission(permission):
+    user = await _with_project_roles(user)
+    if permission and settings.auth_enabled and not user.has_permission(permission, project_id):
         await websocket.close(code=1008, reason="Forbidden: insufficient permissions")
         return None
 
@@ -370,9 +537,9 @@ def require_either_permission(first: str, second: str):  # noqa: ANN201
     """A FastAPI dependency that lets through a user holding *first* or *second* (a route
     whose own checks then decide which applies, such as a goal's gates)."""
 
-    def _check(user: CurrentUserDep, request: Request):
-        project = project_of_request(request)
-        if not (user.has_permission(first, project) or user.has_permission(second, project)):
+    async def _check(user: CurrentUserDep, request: Request):
+        user = await _user_in_project(user, request)
+        if not (user.has_permission(first) or user.has_permission(second)):
             raise HTTPException(
                 status_code=403,
                 detail=f"Permission '{first}' or '{second}' required",
@@ -385,9 +552,10 @@ def require_either_permission(first: str, second: str):  # noqa: ANN201
 def require_permission(permission: str):  # noqa: ANN201
     """Return a FastAPI dependency that enforces a specific permission."""
 
-    def _check(user: CurrentUserDep, request: Request):
-        # In a project, the user's role there counts too (ADR 0004 A).
-        if not user.has_permission(permission, project_of_request(request)):
+    async def _check(user: CurrentUserDep, request: Request):
+        # In a project, the user's role there counts too.
+        user = await _user_in_project(user, request)
+        if not user.has_permission(permission):
             raise HTTPException(
                 status_code=403,
                 detail=f"Permission '{permission}' required",

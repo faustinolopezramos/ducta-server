@@ -81,22 +81,30 @@ def test_mask_pii_keeps_each_values_kind_so_tests_still_run():
     )
     out, masked = mask_pii(df, ["email", "name", "salary", "born"])
     assert masked == ["Email", "name", "salary", "born"]
-    assert list(out["Email"]) == ["Email_1@example.invalid", None, "Email_1@example.invalid"]
-    assert list(out["name"]) == ["name_1", "name_2", None]
+
+    # A null stays null in the column's own type: None on pandas 2, NaN in pandas 3's str.
+    def values(col):
+        return [None if pd.isna(v) else v for v in out[col]]
+
+    assert values("Email") == ["Email_1@example.invalid", None, "Email_1@example.invalid"]
+    assert values("name") == ["name_1", "name_2", None]
     assert list(out["salary"]) == [1, 2, 1] and out["salary"].dtype == df["salary"].dtype
     assert out["born"].dtype == df["born"].dtype and pd.isna(out["born"][1])
     assert "1990" not in str(out["born"][0]) and list(out["n"]) == [1, 2, 3]
-    assert list(df["Email"]) == ["ana@corp.com", None, "ana@corp.com"]  # caller's frame kept
+    assert [None if pd.isna(v) else v for v in df["Email"]] == [
+        "ana@corp.com",
+        None,
+        "ana@corp.com",
+    ]  # caller's frame kept
 
 
 def test_deleting_prod_quality_reports_takes_the_write_permission(project):
-    from ducta import ValidationPhaseRunner
+    from ducta import ValidationPhaseRunner, absolute_paths
 
-    from ducta_server.projects.context import normalize_execution_context_paths
     from ducta_server.server.workspace.manager import WorkspaceManager
 
     ctx = WorkspaceManager(project).load_context("prod")
-    normalize_execution_context_paths(ctx, project)
+    absolute_paths(ctx, project)
     ValidationPhaseRunner(context=ctx, fail_fast=False).run(
         dataset_name="gold.etl.final_output",
         df=pd.DataFrame({"a": [1]}),

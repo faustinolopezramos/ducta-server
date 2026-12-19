@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,13 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+The tables of the server's database, one class each: executions and their logs; users
+and project members; CONNECT's sources and connections (credentials encrypted, grants,
+access log); UNDERSTAND's profiles, relationships and semantic revisions; the analyst's
+conversations and audit; the agents' goals, tasks, artifacts and decisions; data
+products, dashboards and tile snapshots. Records described as append-only are inserted
+and never changed. A new table needs a migration in ``migrations/versions/``.
 """
 
 from __future__ import annotations
@@ -169,7 +176,7 @@ class SourceRow(Base):
     #: Fernet ciphertext of the credentials (``ducta_server.connect.secrets``), never plain.
     secret: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     _details_json: Mapped[str] = mapped_column("metadata", Text, nullable=False, default="{}")
-    #: The connection this source binds to the project (ADR 0003 §1); None for an upload.
+    #: The connection this source binds to the project; None for an upload.
     connection_id: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     #: What of the connection the project may use: ``{"schemas": [...], "tables": [...]}``.
     _scope_json: Mapped[str] = mapped_column("scope", Text, nullable=False, default="{}")
@@ -350,7 +357,7 @@ class SemanticRevisionRow(Base):
 
 
 class AnalystConversationRow(Base):
-    """A conversation with the analyst: one person's, in one project (ADR 0006)."""
+    """A conversation with the analyst: one person's, in one project."""
 
     __tablename__ = "analyst_conversations"
 
@@ -435,7 +442,7 @@ class AnalystAuditRow(Base):
         self._details_json = json.dumps(value, default=str)
 
 
-# ── agents: the task ledger (ADR 0006) ───────────────────────────────────────
+# ── agents: the task ledger ──────────────────────────────────────────────────
 
 
 class AgentGoalRow(Base):
@@ -487,7 +494,7 @@ class AgentDecisionRow(_AgentRecord, Base):
 
 
 class ProjectMemberRow(Base):
-    """A person's role in one project (ADR 0004 A), on top of their global roles."""
+    """A person's role in one project, on top of their global roles."""
 
     __tablename__ = "project_members"
 
@@ -502,7 +509,7 @@ class ProjectMemberRow(Base):
     __table_args__ = (Index("ix_project_members_project", "project_id"),)
 
 
-# ── connections (ADR 0003 §1–§5) ─────────────────────────────────────────────
+# ── connections ──────────────────────────────────────────────────────────────
 
 
 class ConnectionRow(Base):
@@ -584,7 +591,7 @@ class SourceAccessRow(Base):
     __table_args__ = (Index("ix_source_access_project", "project_id", "created_at"),)
 
 
-# ── Horizon 2: data products, dashboards, snapshots (ADR 0008) ───────────────
+# ── Horizon 2: data products, dashboards, snapshots ──────────────────────────
 
 
 class DataProductRow(Base):
@@ -626,6 +633,8 @@ class TileSnapshotRow(Base):
     )
     tile_id: Mapped[str] = mapped_column(Text, nullable=False)
     run_id: Mapped[str] = mapped_column(Text, nullable=False)
+    #: The environment it was computed in (None: taken before 0012, shown nowhere).
+    env: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     answer: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     created_at: Mapped[datetime] = mapped_column(default=_utcnow)
 

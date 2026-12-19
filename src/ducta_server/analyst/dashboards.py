@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Dashboards (Horizon 2, ADR 0008 §4): tiles are plans over data products, and what a
+Dashboards (Horizon 2): tiles are plans over data products, and what a
 tile shows is a *snapshot* — its answer computed on one certified run. A refresh takes a
 new snapshot only when the product has a newer certified run, so a failed or
 uncertified run never replaces what was certified. Reports render a dashboard as
@@ -48,13 +48,16 @@ async def refresh(store: Any, project_id: str, root: Path, env: str, dashboard_i
         product = await store.product(project_id, tile["product_id"])
         fresh = await asyncio.to_thread(products.freshness, root, env, product["dataset"])
         certified = (fresh.get("certified") or {}).get("run_id")
-        last = await store.latest_snapshot(dashboard_id, tile["id"])
+        last = await store.latest_snapshot(dashboard_id, tile["id"], env)
         if not certified or (last and last["run_id"] == certified):
             kept.append(tile["id"])
             continue
         scope = await scope_for()
+        # A snapshot is shown to everyone who reads the dashboard, not only to whoever
+        # refreshed it: it never holds personal data.
+        scope.can_read_pii = False
         answer = await asyncio.to_thread(products.answer_plan, product, tile["plan"], scope, fresh)
-        await store.add_snapshot(dashboard_id, tile["id"], certified, answer)
+        await store.add_snapshot(dashboard_id, tile["id"], certified, answer, env)
         refreshed.append(tile["id"])
     return {"refreshed": refreshed, "kept": kept}
 
@@ -82,7 +85,7 @@ async def view(
     for tile in board["tiles"]:
         product = await store.product(project_id, tile["product_id"])
         fresh = await asyncio.to_thread(products.freshness, root, env, product["dataset"])
-        snap = await store.latest_snapshot(dashboard_id, tile["id"])
+        snap = await store.latest_snapshot(dashboard_id, tile["id"], env)
         notes = products.warnings(product, fresh) + ([] if snap else ["Not computed yet: refresh."])
         tiles.append({**tile, "data_product": product["name"], "snapshot": snap, "warnings": notes})
     return {**board, "tiles": tiles}

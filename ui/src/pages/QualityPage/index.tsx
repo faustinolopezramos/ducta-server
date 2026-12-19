@@ -16,10 +16,8 @@ import { useQualitySummary, type QualityDatasetSummary } from "../../api/quality
 import { useExecutionList, useServerProjects } from "../../api/queries";
 import { useSourceStore } from "../../store/workspace";
 import { RunChecksModal } from "../../components/Quality/RunChecksModal";
-import { ValidateConfigModal } from "../../components/Quality/ValidateConfigModal";
 import {
   IconPlayerPlay,
-  IconShieldCheck,
   IconDatabase,
 } from "@tabler/icons-react";
 import { sectionTitle, scoreColor } from "./shared";
@@ -57,7 +55,6 @@ export default function QualityPage({ header }: { header?: SectionHeader } = {})
   const scoreRunId = searchParams.get("run_id") ?? "";
 
   const [showRunModal, setShowRunModal] = useState(false);
-  const [showValidateModal, setShowValidateModal] = useState(false);
   const { data: recentRunsData } = useExecutionList({ project_id: project || undefined, limit: 20 });
   const recentRuns = (recentRunsData?.executions ?? []) as Array<{
     id: string; pipeline_name: string; status: string; env?: string; started_at?: string | null; certificate_run_id?: string | null;
@@ -180,14 +177,6 @@ export default function QualityPage({ header }: { header?: SectionHeader } = {})
         tabs={header?.tabs}
         actions={
           <>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setShowValidateModal(true)}
-              leftIcon={<IconShieldCheck size={15} />}
-            >
-              Validate node config
-            </Button>
             {/* The empty state below offers the same action; one button is enough. */}
             {(summary.isLoading || datasets.length > 0) && (
               <Button
@@ -203,11 +192,13 @@ export default function QualityPage({ header }: { header?: SectionHeader } = {})
         }
       />
 
+      <div className="quality-page__cards">
       {shownRunId && (
         <ScoreSection
           runId={shownRunId}
           env={env || undefined}
-          pipelineName={pipelineName || undefined}
+          // Opening a dataset below names its pipeline, not the one this run's score is of.
+          pipelineName={selectedDataset ? undefined : pipelineName || undefined}
           project={project || undefined}
           title={scoreRunId ? "Pipeline quality score" : "Latest run score"}
           runLabel={shownRun ? runWords(shownRun) : undefined}
@@ -309,6 +300,7 @@ export default function QualityPage({ header }: { header?: SectionHeader } = {})
       )}
 
       <ChecksCard />
+      </div>
 
       {showRunModal && (
         <RunChecksModal
@@ -323,7 +315,6 @@ export default function QualityPage({ header }: { header?: SectionHeader } = {})
           }}
         />
       )}
-      {showValidateModal && <ValidateConfigModal onClose={() => setShowValidateModal(false)} />}
     </PageContainer>
   );
 }

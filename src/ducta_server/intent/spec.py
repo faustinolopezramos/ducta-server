@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -121,6 +121,11 @@ class Intent:
     stream: Dict[str, Any] = field(default_factory=dict)
     #: An ML intent's stage (:data:`ML_STAGES`).
     ml_stage: Optional[str] = None
+
+    def rows_given(self, example: Example, param: str) -> List[Dict[str, Any]]:
+        """The rows *example* gives the input *param*. ``given`` is written by dataset, and
+        the two names differ as soon as the dataset's has a dot (``orders``: ``sources.orders``)."""
+        return example.given.get(self.inputs[param], [])
 
     @property
     def is_stream(self) -> bool:

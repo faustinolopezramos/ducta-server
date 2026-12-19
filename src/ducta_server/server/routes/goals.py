@@ -17,8 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Goals: a person's request carried through the Horizon 1 journey by DUCTA's agents
-(ADR 0006, ADR 0007). The Director and the specialists run in a worker thread; the
+Goals: a person's request carried through the Horizon 1 journey by DUCTA's agents. The Director and the specialists run in a worker thread; the
 goal's timeline (tasks, artifacts, decisions) is read back from the ledger. Gates are
 passed only here, by a person with the gate's permission.
 
@@ -117,7 +116,7 @@ class DecisionIn(BaseModel):
 
 def _person(user: Any, project_id: str) -> Dict[str, Any]:
     """The person behind a goal, with what they may do in *this* project (their global
-    roles plus their role here, ADR 0004 A/D): every task runs with exactly that."""
+    roles plus their role here): every task runs with exactly that."""
     return {"id": user.id, "username": user.username,
             "permissions": list(user.project_permissions(project_id))}  # fmt: skip
 
@@ -290,7 +289,7 @@ async def decide_gate(
     except Exception as e:  # noqa: BLE001
         raise _http(e) from e
     if gate == "certified" and body.decision == "approved":
-        # A certified run refreshes the dashboards that read it (ADR 0008 §4).
+        # A certified run refreshes the dashboards that read it.
         from ducta_server.analyst import dashboards
         from ducta_server.server.routes.analyst import scope_for
         from ducta_server.server.routes.data_products import store
@@ -381,7 +380,7 @@ async def try_goal(
     return tried
 
 
-# ── stage cards: each step on sample rows, before and after (ADR 0007 §2) ───
+# ── stage cards: each step on sample rows, before and after ─────────────────
 
 
 class PreviewIn(BaseModel):
@@ -395,19 +394,20 @@ def preview_steps(root: Path, env: str, inputs: Dict[str, str], steps: List[Dict
                   rows: int, hidden: Set[str]) -> Dict[str, Any]:  # fmt: skip
     """The node's main input, then the data after each step, on a sample of its inputs.
     Everything is computed by Ducta (query service, stages); values of *hidden* columns
-    are masked."""
+    are masked in the inputs, before any step runs: masking the output by column name let
+    a rename or a derived column (``upper(email)``) show them."""
     from ducta import StageError, run_stages
 
     from ducta_server.connect.columns import jsonable
     from ducta_server.data.locate import locate_dataset
     from ducta_server.data.query.reader import QueryReader
     from ducta_server.design.describe import describe_stages
-    from ducta_server.server.services.data_access import mask_rows
+    from ducta_server.server.services.data_access import mask_frame, mask_rows
 
     frames: Dict[str, Any] = {}
     for param, dataset in inputs.items():
         with QueryReader([locate_dataset(root, env, dataset)]) as reader:
-            frames[param] = reader.sample(500, 0)
+            frames[param] = mask_frame(reader.sample(500, 0), hidden)
 
     def table(frame: Any) -> Dict[str, Any]:
         head = [{k: jsonable(v) for k, v in r.items()} for r in frame.head(rows).to_dict("records")]

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { IconDatabaseOff } from "@tabler/icons-react";
 import { useProjectDatasets, type ProjectDataset } from "../../api/queries";
@@ -9,6 +10,8 @@ import { EnvHint } from "../../components/Shell/EnvHint";
 import { useSourceStore } from "../../store/workspace";
 import { datasetLineage } from "../../utils/datasetLineage";
 import { routes } from "../../utils/routes";
+import { PermittedButton } from "../../components/ui/PermittedButton";
+import { UseInPipelineDialog } from "../../components/Sources/UseInPipelineDialog";
 import "./DatasetPage.css";
 
 const text = (v: unknown) => (v == null ? null : Array.isArray(v) ? v.join(", ") : String(v));
@@ -42,6 +45,7 @@ export function DatasetPage() {
   const pii = Array.isArray(meta.pii) ? (meta.pii as string[]) : [];
   const tags = Array.isArray(meta.tags) ? (meta.tags as string[]) : [];
   const trend = (quality ?? []).find((q) => q.dataset === dataset);
+  const [useIn, setUseIn] = useState(false);
 
   const chip = (name: string) => (
     <EntityChip key={name} kind="dataset" name={name} to={routes.dataset(projectId, name)} card={datasetCard(byName.get(name))} />
@@ -52,7 +56,15 @@ export function DatasetPage() {
       <PageHeader
         title={dataset}
         description={entry?.description ?? "Dataset"}
+        actions={
+          entry && (
+            <PermittedButton permission="pipeline.write" variant={entry.consumers.length ? "secondary" : "primary"} onClick={() => setUseIn(true)}>
+              Use in a pipeline
+            </PermittedButton>
+          )
+        }
       />
+      {useIn && <UseInPipelineDialog projectId={projectId} datasets={[dataset]} onClose={() => setUseIn(false)} />}
       {isLoading ? (
         <Skeleton variant="block" height="160px" />
       ) : !entry ? (

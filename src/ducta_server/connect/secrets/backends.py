@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Credentials kept outside DUCTA (ADR 0003 §8): a connection's credential may be a
+Credentials kept outside DUCTA: a connection's credential may be a
 *reference* — ``ref:<backend>:<locator>`` — instead of a value encrypted here. It is read
 from the backend each time it is needed and never stored in DUCTA's database.
 
@@ -27,6 +27,10 @@ from the backend each time it is needed and never stored in DUCTA's database.
 | ``aws`` | the secret's name or ARN (a JSON secret) | ``boto3`` and the AWS credential chain |
 | ``azure`` | ``<vault-name>/<secret-name>`` (a JSON secret) | ``azure-keyvault-secrets``, ``azure-identity`` |
 | ``databricks`` | ``<scope>/<key>`` (a JSON secret) | ``databricks-sdk`` and its configuration |
+
+The server reads a reference with its own identity, so who may point at what is limited:
+``DUCTA_SECRET_REFERENCES`` lists the allowed prefixes (``vault:secret/data/ducta/,
+aws:ducta/``); with it unset only an administrator (``connection.manage``) may add one.
 
 A secret's value is a JSON object (``{"username": ..., "password": ...}``); a plain text
 value is taken as the password.
@@ -39,13 +43,40 @@ import json
 import os
 from typing import Any, Callable, Dict
 
-from ducta_server.connect.errors import SecretsUnavailable
+from ducta_server.connect.errors import ConnectError, SecretsUnavailable
 
 PREFIX = "ref:"
 
 
 def is_reference(stored: str) -> bool:
     return isinstance(stored, str) and stored.startswith(PREFIX)
+
+
+def allowed(backend: str, locator: str, may_manage: bool) -> None:
+    """Refuse a reference this person may not make: one outside ``DUCTA_SECRET_REFERENCES``
+    (when set; ``*`` allows any), or any at all without ``connection.manage`` when unset.
+    The server's identity can read far more than one connection's secret."""
+    prefixes = [
+        p.strip() for p in os.environ.get("DUCTA_SECRET_REFERENCES", "").split(",") if p.strip()
+    ]
+    parts = locator.replace("\\", "/").split("/")
+    if ".." in parts or "." in parts:
+        raise ConnectError("A secret's location cannot contain '.' or '..'.", status=422)
+    if not prefixes:
+        if may_manage:
+            return
+        raise ConnectError(
+            "Only an administrator can point a credential at a secret store, unless "
+            "DUCTA_SECRET_REFERENCES names the locations others may use.",
+            status=403,
+        )
+    full = f"{backend}:{locator}"
+    if "*" in prefixes or any(full.startswith(p) for p in prefixes):
+        return
+    raise ConnectError(
+        f"'{full}' is outside the secret locations this server allows (DUCTA_SECRET_REFERENCES).",
+        status=403,
+    )
 
 
 def reference(backend: str, locator: str) -> str:

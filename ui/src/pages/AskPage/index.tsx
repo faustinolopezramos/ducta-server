@@ -21,7 +21,7 @@ import { ago } from "../../components/Understand/bits";
 import "../../components/Analyst/analyst.css";
 
 /**
- * ASK (ADR 0002, 0006): questions in plain language, answered from the approved
+ * ASK: questions in plain language, answered from the approved
  * semantic model. The open conversation is in the address (`?c=<id>`), so Back works.
  */
 export function AskPage({ header }: { header?: SectionHeader } = {}) {

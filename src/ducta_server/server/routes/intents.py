@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-A project's intents (Ducta's ADR 0002): list them with their state, read one, prove its
+A project's intents: list them with their state, read one, prove its
 code again without a model. Compiling one with a model is an AI job
 (``POST …/ai/jobs`` with ``kind: intent_compile``).
 """

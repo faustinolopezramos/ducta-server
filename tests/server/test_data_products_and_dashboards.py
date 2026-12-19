@@ -1,4 +1,4 @@
-"""Horizon 2 (ADR 0008): data products from certified runs, questions that read only them,
+"""Horizon 2: data products from certified runs, questions that read only them,
 dashboards whose tiles keep the last certified answer, Markdown reports, insights."""
 
 from __future__ import annotations
@@ -144,3 +144,33 @@ def test_the_gate_says_whether_it_is_met(app, project, monkeypatch):  # noqa: F8
             ]
             is True
         )
+
+
+def test_prod_data_takes_its_permission_and_each_env_keeps_its_own_tiles(app, project):  # noqa: F811
+    """Review 2026-12-12: a viewer read prod through data products and dashboards, and a
+    dashboard read for dev showed the snapshot a prod refresh had taken."""
+    src = {"source": str(project)}
+    viewer = User(id="v", username="vic", email="v@x", roles=["viewer", "member"])
+    with TestClient(app) as client:
+        pid = client.post("/api/projects/proj/data-products", params=src,
+                          json={"dataset": "sources.ventas", "name": "Sales", "metrics": ["Ingresos"]}).json()["id"]  # fmt: skip
+        did = client.post("/api/projects/proj/dashboards", params=src, json={"name": "W"}).json()[
+            "id"
+        ]
+        client.post(f"/api/projects/proj/dashboards/{did}/tiles", params=src,
+                    json={"title": "R", "product_id": pid, "plan": {"intent": "value", "metrics": ["Ingresos"]}})  # fmt: skip
+        prod = {**src, "env": "prod"}
+        assert client.post(f"/api/projects/proj/dashboards/{did}/refresh", params=prod).json()[
+            "refreshed"
+        ]
+        dev_tile = client.get(f"/api/projects/proj/dashboards/{did}", params=src).json()["tiles"][0]
+        assert dev_tile["snapshot"] is None  # prod's snapshot is not dev's
+
+        app.dependency_overrides[get_current_user] = lambda: viewer
+        for call in (
+            lambda: client.get(f"/api/projects/proj/dashboards/{did}", params=prod),
+            lambda: client.get(f"/api/projects/proj/dashboards/{did}/report", params=prod),
+            lambda: client.get(f"/api/projects/proj/data-products/{pid}/insights", params=prod),
+        ):
+            assert call().status_code == 403
+        assert client.get(f"/api/projects/proj/dashboards/{did}", params=src).status_code == 200

@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -23,7 +23,7 @@ Which engine a project can run on: Ducta's pandas engine (no JVM) or Spark.
 what Ducta can do:
 
 * **pandas** when every dataset is a local file in a format the pandas engine reads
-  (:data:`ducta.gate.pandas_io.READERS`), no node ingests from a database, and the data
+  (:data:`ducta.READERS`), no node ingests from a database, and the data
   on disk stays under ``DUCTA_PANDAS_MAX_MB`` (1024 by default);
 * **Spark** otherwise, with every reason.
 

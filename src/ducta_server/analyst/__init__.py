@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-AI ANALYST (ADR 0002, ADR 0006): business questions answered from the approved
+AI ANALYST: business questions answered from the approved
 semantic model.
 
 question → :mod:`.interpret` (a model writes a plan, never SQL) → :mod:`.resolve`

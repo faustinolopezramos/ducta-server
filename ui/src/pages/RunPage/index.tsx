@@ -6,7 +6,7 @@ import { usePermission } from "../../hooks/usePermission";
 import { useQuery } from "@tanstack/react-query";
 import client from "../../api/client";
 import { useDiagnosis, useExecutionLogs, useExecutionStatus } from "../../api/queries";
-import { useServerProjectPipelines } from "../../api/queries/projectPipelines";
+import { useMlPlan, useServerProjectPipelines } from "../../api/queries/projectPipelines";
 import { useCertificate, useReproduceCertificate } from "../../api/certificatesApi";
 import { RunOptionsDialog } from "../../components/Execution/RunOptionsDialog";
 import { useCallback, useState } from "react";
@@ -22,6 +22,9 @@ import { InlineLogs } from "../../components/Execution/InlineLogs";
 import { type LogEntry } from "../../store/logsStore";
 import { formatDuration } from "../../utils/formatDuration";
 import { formatRelative } from "../../utils/timeLabels";
+import { pipelineType } from "../../utils/pipelineType";
+import { mergedHyperparams } from "../../components/Execution/RunOptionsDialog";
+import { RunModelFacts } from "./RunModelFacts";
 import { routes } from "../../utils/routes";
 import { toLogEntry } from "../../utils/logEntries";
 import type { RunRetrain } from "../../types/execution";
@@ -86,6 +89,9 @@ export function RunPage() {
   const { data: logsData } = useExecutionLogs(isShortId ? "" : runId);
   // A stream (or a hybrid pipeline) has a live monitor of its own.
   const { data: pipelineSpecs } = useServerProjectPipelines(projectId);
+  const spec = pipelineSpecs?.pipelines?.[run?.pipeline_name ?? ""] as { type?: string; requires_dates?: boolean } | undefined;
+  const isMl = pipelineType(spec?.type) === "ml";
+  const { data: mlPlan } = useMlPlan(projectId, isMl ? run?.pipeline_name ?? "" : "", run?.env ?? "");
   const { mutate: retry } = useRetryExecution();
   const { mutate: cancel, isPending: cancelling } = useCancelExecution();
   const { mutate: execute } = useExecutePipeline();
@@ -266,6 +272,10 @@ export function RunPage() {
         />
       )}
 
+      {isMl && (
+        <RunModelFacts projectId={projectId} pipeline={run.pipeline_name} env={run.env} certificateId={run.certificate_run_id} />
+      )}
+
       <section className="run-page__section" aria-labelledby="run-graph">
         <h2 id="run-graph" className="run-page__h">On the graph</h2>
         <RunGraph
@@ -290,7 +300,7 @@ export function RunPage() {
           <h2 id="run-timeline" className="run-page__h">
             {nodeTimeHeading(certificate.nodes as any, run.duration_seconds)}
           </h2>
-          <RunTimeline nodes={certificate.nodes as any} />
+          <RunTimeline nodes={certificate.nodes as any} onSelect={(node) => navigate(routes.node(projectId, run.pipeline_name, node))} />
         </section>
       )}
 
@@ -313,6 +323,9 @@ export function RunPage() {
           env={run.env}
           nodes={((certificate?.nodes as any[]) ?? []).map((n) => n.name)}
           initialNode={diagnosis?.node ?? null}
+          type={spec?.type}
+          requiresDates={spec?.requires_dates !== false}
+          hyperparams={mergedHyperparams(mlPlan?.nodes)}
           onCancel={() => setOptionsOpen(false)}
           onRun={(o) => {
             setOptionsOpen(false);

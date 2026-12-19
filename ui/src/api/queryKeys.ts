@@ -104,7 +104,7 @@ export const qk = {
       ["ingestion", sourceKey(), project ?? null, "connections", name, "usage"] as const,
   },
 
-  /** Intents (ADR-0002): each project's list, and one intent with its lock. */
+  /** Intents: each project's list, and one intent with its lock. */
   sources: {
     all: () => ["sources", sourceKey()] as const,
     list: (projectId: string) => ["sources", sourceKey(), projectId] as const,
@@ -120,7 +120,7 @@ export const qk = {
       ["sources", sourceKey(), projectId, id, "describe", schema, table] as const,
     engine: (projectId: string) => ["sources", sourceKey(), projectId, "engine"] as const,
   },
-  /** UNDERSTAND (ADR 0003): profiles, relationships, the dictionary, the semantic model. */
+  /** UNDERSTAND: profiles, relationships, the dictionary, the semantic model. */
   understand: {
     all: (projectId: string) => ["understand", sourceKey(), projectId] as const,
     datasets: (projectId: string, env: string) => ["understand", sourceKey(), projectId, "datasets", env] as const,
@@ -132,7 +132,7 @@ export const qk = {
     definition: (projectId: string, id: string) => ["understand", sourceKey(), projectId, "semantic", id] as const,
     review: (projectId: string) => ["understand", sourceKey(), projectId, "review"] as const,
   },
-  /** AI ANALYST (ADR 0002, 0006): what it knows, and one person's conversations. */
+  /** AI ANALYST: what it knows, and one person's conversations. */
   analyst: {
     all: (projectId: string) => ["analyst", sourceKey(), projectId] as const,
     vocabulary: (projectId: string, env: string) => ["analyst", sourceKey(), projectId, "vocabulary", env] as const,

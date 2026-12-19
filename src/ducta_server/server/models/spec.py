@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,9 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Pipeline and node specifications as the API receives them, and the checks before one is
+written: names, references to nodes that exist, no dependency cycles.
 """
 
 from __future__ import annotations
@@ -163,10 +166,10 @@ def pipeline_node_names(spec: Dict[str, Any]) -> List[str]:
 
 
 def validate_pipeline(name: str, spec: Dict[str, Any], known_nodes: Dict[str, Any]) -> None:
-    """Every check a pipeline spec must pass before it is saved."""
+    """The API checks a pipeline spec must pass before it is saved; the store then
+    refuses a write Ducta's loader finds problems in (a dependency cycle among them)."""
     validate_pipeline_spec(name, spec)
     validate_pipeline_nodes(name, spec, known_nodes)
-    check_no_cycles(name, spec, known_nodes)
 
 
 def validate_pipeline_nodes(name: str, spec: Dict[str, Any], known_nodes: Dict[str, Any]) -> None:
@@ -177,42 +180,6 @@ def validate_pipeline_nodes(name: str, spec: Dict[str, Any], known_nodes: Dict[s
             f"Pipeline '{name}' references unknown node(s): {', '.join(missing)}",
             detail={"pipeline": name, "missing_nodes": missing},
         )
-
-
-def check_no_cycles(name: str, spec: Dict[str, Any], known_nodes: Dict[str, Any]) -> None:
-    """Reject a pipeline spec whose nodes form a dependency cycle."""
-    pipeline_nodes = set(pipeline_node_names(spec))
-    graph: Dict[str, List[str]] = {
-        n: [d for d in (known_nodes.get(n, {}).get("dependencies") or []) if d in pipeline_nodes]
-        for n in pipeline_nodes
-    }
-
-    WHITE, GRAY, BLACK = 0, 1, 2
-    color: Dict[str, int] = dict.fromkeys(graph, WHITE)
-    path: List[str] = []
-
-    def visit(node: str) -> Optional[List[str]]:
-        color[node] = GRAY
-        path.append(node)
-        for dep in graph.get(node, []):
-            if color.get(dep) == GRAY:
-                return path[path.index(dep) :] + [dep]
-            if color.get(dep, WHITE) == WHITE:
-                found = visit(dep)
-                if found:
-                    return found
-        path.pop()
-        color[node] = BLACK
-        return None
-
-    for start in graph:
-        if color[start] == WHITE:
-            cycle = visit(start)
-            if cycle:
-                raise ConfigValidationError(
-                    f"Pipeline '{name}' has a dependency cycle: {' -> '.join(cycle)}",
-                    detail={"pipeline": name, "cycle": cycle},
-                )
 
 
 def validate_node_spec(name: str, spec: Dict[str, Any]) -> None:

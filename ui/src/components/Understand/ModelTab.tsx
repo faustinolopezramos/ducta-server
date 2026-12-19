@@ -10,6 +10,8 @@ import {
   type Definition,
   type Kind,
 } from "../../api/understandApi";
+import { IconMath } from "@tabler/icons-react";
+import { EmptyState } from "../ui/EmptyState";
 import { PermittedButton } from "../ui/PermittedButton";
 import { understandText as t } from "../../i18n/understand.en";
 import { Chip, definitionStatus, who } from "./bits";
@@ -346,11 +348,22 @@ export function ModelTab({ projectId, selected, onSelect }: { projectId: string;
     ([term, names]) => !current || names.includes(current.name) || term === current.name.toLowerCase(),
   );
 
+  if (data && !objects.length && !creating)
+    return (
+      <EmptyState
+        icon={IconMath}
+        title={t.emptyModel}
+        description={t.emptyModelHelp}
+        action={
+          <PermittedButton permission="semantic.write" variant="primary" onClick={() => setCreating(true)}>{t.newDefinition}</PermittedButton>
+        }
+      />
+    );
+
   return (
     <div className="und-layout">
       <aside className="und-side" aria-label="Definitions">
         <PermittedButton permission="semantic.write" variant="primary" onClick={() => { setCreating(true); onSelect(null); }}>{t.newDefinition}</PermittedButton>
-        {!objects.length && <p className="und-muted">{t.emptyModel}</p>}
         {GROUPS.map((g) => {
           const items = objects.filter((o) => o.kind === g);
           if (!items.length) return null;

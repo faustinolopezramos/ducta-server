@@ -17,6 +17,7 @@ import {
   streamNodeDot,
   streamNodeFact,
   streamNodeStateWord,
+  streamFailure,
   streamSummary,
   throughputTrend,
 } from "./streaming";
@@ -39,6 +40,29 @@ const data: StreamingStatusResponse = {
   ],
 };
 
+describe("a query the engine starts again by itself", () => {
+  const retrying: StreamingStatusResponse = {
+    ...data,
+    pipelines: [{ ...data.pipelines[0], active_queries: 0, nodes: [{ node: "a", state: "restarting", restarts: 2, next_restart_in_seconds: 9.6 }] }],
+  };
+
+  it("says retrying, never stopped", () => {
+    const node = retrying.pipelines[0].nodes[0];
+    expect(streamNodeDot(node)).toBe("restarting");
+    expect(streamNodeStateWord(node)).toBe("Retrying (attempt 2) in 10 s");
+    expect(streamNodeFact(streamBadges(retrying).a)).toBe("retrying");
+    expect(streamChip(streamSummary(retrying)!)).toEqual({ text: "1 of 2 nodes retrying", state: "partial_failure" });
+  });
+});
+
+describe("streamFailure", () => {
+  it("names the node that failed and why", () => {
+    const failed = { ...data, active: false, pipelines: [{ ...data.pipelines[0], nodes: [{ node: "a", state: "failed", error: "Wrong basePath" }] }] };
+    expect(streamFailure(failed)).toEqual({ node: "a", error: "Wrong basePath" });
+    expect(streamFailure(data)).toBeNull();
+  });
+});
+
 describe("streaming helpers", () => {
   it("formats rates coarsely", () => {
     expect(formatRate(null)).toBe("—");
@@ -51,7 +75,7 @@ describe("streaming helpers", () => {
   });
 
   it("sums the rates and counts the queries that are up", () => {
-    expect(streamSummary(data)).toEqual({ status: "running", up: 2, total: 2, rate: 140, failed: 0, stalled: 0 });
+    expect(streamSummary(data)).toEqual({ status: "running", up: 2, total: 2, rate: 140, failed: 0, stalled: 0, restarting: 0 });
   });
 
   it("names the first pipeline status that is not running", () => {

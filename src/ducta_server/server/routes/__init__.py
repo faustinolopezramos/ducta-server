@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,9 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Every router of the API and where it is mounted (:func:`register_routes`): health probes
+without a prefix or authentication, everything else under ``/api``.
 """
 
 from __future__ import annotations
@@ -90,13 +93,13 @@ def register_routes(app: FastAPI) -> None:
     # UNDERSTAND: profiles, relationships, the data dictionary and the semantic model
     app.include_router(understand_router, prefix=API_PREFIX)
     app.include_router(analyst_router, prefix=API_PREFIX)
-    # Agents: goals carried through the journey by the Director (ADR 0006)
+    # Agents: goals carried through the journey by the Director
     app.include_router(goals_router, prefix=API_PREFIX)
-    # Per-project roles (ADR 0004 A)
+    # Per-project roles
     app.include_router(members_router, prefix=API_PREFIX)
-    # Connections managed apart from projects (ADR 0003)
+    # Connections managed apart from projects
     app.include_router(connections_router, prefix=API_PREFIX)
-    # Horizon 2: analysis on certified data products (ADR 0008)
+    # Horizon 2: analysis on certified data products
     app.include_router(data_products_router, prefix=API_PREFIX)
     app.include_router(dashboards_router, prefix=API_PREFIX)
     app.include_router(nodes_router, prefix=API_PREFIX)
@@ -111,7 +114,7 @@ def register_routes(app: FastAPI) -> None:
     app.include_router(execution_router, prefix=API_PREFIX)
     app.include_router(execution_ws_router, prefix=API_PREFIX)
     app.include_router(certificates_router, prefix=API_PREFIX)
-    # Intents (Ducta's ADR 0002): their state, and proving their code without a model.
+    # Intents: their state, and proving their code without a model.
     app.include_router(intents_router, prefix=API_PREFIX)
     # Standalone certificate verification: no project/workspace scope and
     # deliberately no `Depends(require_permission(...))` — this is meant to be

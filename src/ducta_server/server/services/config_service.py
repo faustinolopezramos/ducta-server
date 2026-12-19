@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,9 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Reading, writing (in place, not committed) and validating a workspace's configuration
+documents, with optimistic concurrency.
 """
 
 from __future__ import annotations
@@ -90,7 +93,7 @@ class ConfigService:
         env: str = "base",
         expected_sha: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Write *data* to the config file and git-commit.
+        """Write *data* to the config file (not committed).
 
         Returns an enriched response dict (same shape as :meth:`get_config`
         plus a ``commit_sha`` key).

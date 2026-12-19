@@ -19,6 +19,8 @@ interface RunsPanelProps {
   onCancelStuck?: (ids: string[]) => void;
   /** The next scheduled run, named in the all-clear line (the stat row is hidden then). */
   next?: PipelineSchedule | null;
+  /** Failures of the last 24 hours, those a later run already fixed included. */
+  failedLast24h?: number;
 }
 
 interface Row {
@@ -32,12 +34,13 @@ interface Row {
 }
 
 /**
- * What needs a look: failures first, then what is running. A single plain
- * list under one small label — no panel, no border box. When nothing needs a
+ * What needs a look (failures, runs stuck in the queue), then what is simply
+ * running, each under its own small label: a healthy live stream listed as needing
+ * attention taught people to ignore the list. When nothing needs a
  * look, one quiet line says so rather than leaving the section blank, which on
  * first load reads as unfinished rather than as good news.
  */
-export function RunsPanel({ active, attention, projectName, loading = false, onCancelStuck, next = null }: RunsPanelProps) {
+export function RunsPanel({ active, attention, projectName, loading = false, onCancelStuck, next = null, failedLast24h = 0 }: RunsPanelProps) {
   if (loading) return null;
 
   const historyLink = (run: RunLike) =>
@@ -53,7 +56,7 @@ export function RunsPanel({ active, attention, projectName, loading = false, onC
     stuckGroups.set(key, [...(stuckGroups.get(key) ?? []), run]);
   }
 
-  const rows: Row[] = [
+  const problems: Row[] = [
     ...attention.map((item) => ({
       key: item.run.id,
       run: item.run,
@@ -79,7 +82,8 @@ export function RunsPanel({ active, attention, projectName, loading = false, onC
         stuckIds: runs.map((r) => r.id),
       };
     }),
-    ...active
+  ];
+  const running: Row[] = active
       .filter((run) => !isStuckQueued(run))
       .map((run) => {
         const since = formatRelative(run.started_at ?? run.finished_at);
@@ -90,19 +94,18 @@ export function RunsPanel({ active, attention, projectName, loading = false, onC
           status: run.status,
           meta: run.status === "pending" ? `queued · ${since}` : `running · started ${since}`,
         };
-      }),
-  ];
-  const shown = rows.slice(0, MAX_ROWS);
-  const overflow = rows.length - shown.length;
+      });
 
   // Nothing to look at: one line, with no section label above it. The stat row
   // is hidden in this case too, so the next run is named here.
-  if (shown.length === 0) {
+  if (problems.length === 0 && running.length === 0) {
     return (
       <p className="dash-all-clear" role="status">
         <IconCircleCheck size={15} stroke={1.8} aria-hidden="true" />
         <span>
-          Nothing failed or running right now.{" "}
+          {failedLast24h > 0
+            ? `Nothing needs attention: the ${failedLast24h === 1 ? "failure" : `${failedLast24h} failures`} of the last 24 h ${failedLast24h === 1 ? "was" : "were"} fixed by a later run.`
+            : "Nothing failed or running right now."}{" "}
           <span className="dash-all-clear__next">
             Next run:{" "}
             {next ? (
@@ -119,9 +122,30 @@ export function RunsPanel({ active, attention, projectName, loading = false, onC
   }
 
   return (
-    <section className="dash-attention-section" aria-labelledby="dash-attention-title">
-      <h2 id="dash-attention-title" className="dash-section-title">
-        Needs attention
+    <>
+      {problems.length > 0 && (
+        <RunRows id="dash-attention-title" title="Needs attention" rows={problems} projectName={projectName} onCancelStuck={onCancelStuck} />
+      )}
+      {running.length > 0 && (
+        <RunRows id="dash-running-title" title="Running now" rows={running} projectName={projectName} onCancelStuck={onCancelStuck} />
+      )}
+    </>
+  );
+}
+
+function RunRows({
+  id,
+  title,
+  rows,
+  projectName,
+  onCancelStuck,
+}: { id: string; title: string; rows: Row[] } & Pick<RunsPanelProps, "projectName" | "onCancelStuck">) {
+  const shown = rows.slice(0, MAX_ROWS);
+  const overflow = rows.length - shown.length;
+  return (
+    <section className="dash-attention-section" aria-labelledby={id}>
+      <h2 id={id} className="dash-section-title">
+        {title}
       </h2>
 
       <ul className="dash-attention">

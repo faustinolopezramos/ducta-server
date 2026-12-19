@@ -1,10 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let configured = true;
 let drafts: unknown[] = [];
-let sources: unknown[] = [];
 const createProject = vi.fn();
 
 vi.mock("../../api/aiApi", () => ({
@@ -15,8 +14,6 @@ vi.mock("../../api/queries", () => ({
   useServerProjectPipelines: () => ({ data: { pipelines: { "silver.clean": {}, "bronze.ingest": {} } } }),
   useCreateServerProject: () => ({ mutate: createProject, isPending: false, isError: false }),
 }));
-vi.mock("../../api/sourcesApi", () => ({ useSources: () => ({ data: sources }) }));
-vi.mock("../../api/intentsApi", () => ({ useCreateIntent: () => ({ mutate: vi.fn(), isPending: false, isError: false }) }));
 // The dialog itself is tested on its own: here, only what the section opens it with.
 vi.mock("../../components/AI/AIDraftDialog", () => ({
   AIDraftDialog: ({ mode, initialDraftId }: { mode: unknown; initialDraftId?: string }) => (
@@ -24,10 +21,8 @@ vi.mock("../../components/AI/AIDraftDialog", () => ({
   ),
   draftLabel: (d: { kind: string }) => `kind:${d.kind}`,
 }));
-vi.mock("../AskPage", () => ({ AskPage: () => <div>ask page</div> }));
-vi.mock("../ProjectSettingsPage/AISettings", () => ({ AISettings: () => <div>ai settings</div> }));
 
-const { AIPage, mlRequest } = await import("./index");
+const { AIPage } = await import("./index");
 const { NewAIProject, projectSlug } = await import("./NewAIProject");
 
 function Where() {
@@ -46,70 +41,39 @@ const renderAt = (path: string) =>
     </MemoryRouter>,
   );
 
-const dialogMode = () => JSON.parse(screen.getByTestId("dialog").textContent ?? "{}").mode;
-
 beforeEach(() => {
   configured = true;
   drafts = [];
-  sources = [];
   createProject.mockReset();
 });
 
-describe("AI › Build", () => {
-  it("builds from a goal in Build, the one place for it", () => {
+describe("AI › Improve", () => {
+  it("sends creating to Build, the one place for it, keeping what an old link asked for", () => {
     renderAt("/p/demo/ai/build");
-    fireEvent.click(screen.getByRole("button", { name: "Open Build" }));
     expect(screen.getByTestId("where").textContent).toBe("/p/demo/build");
-  });
-
-  it("takes an old link with a goal to Build, with the request written", () => {
+    cleanup();
     renderAt("/p/demo/ai/build?start=goal&goal=Revenue%20per%20store");
     expect(screen.getByTestId("where").textContent).toBe("/p/demo/build?want=Revenue+per+store");
-  });
-
-  it("asks the Architect for an ML pipeline when training a model", () => {
-    renderAt("/p/demo/ai/build");
-    fireEvent.click(screen.getByRole("button", { name: "Describe the model" }));
-    const mode = dialogMode();
-    expect(mode.scale).toBe("several");
-    expect(mode.request).toMatch(/type: ml/);
-  });
-
-  it("starts from an intent, drafted by the model or written by hand", () => {
-    renderAt("/p/demo/ai/build");
-    fireEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
-    expect(dialogMode()).toEqual({ kind: "new", scale: "one" });
-    fireEvent.click(screen.getByRole("button", { name: "Write it" }));
-    expect(screen.getByRole("dialog", { name: "Write an intent" })).toBeTruthy();
-  });
-
-  it("opens what the new-project wizard asked for", () => {
+    cleanup();
     renderAt("/p/demo/ai/build?start=ml&goal=Predict%20fraud");
-    expect(dialogMode().request.startsWith("Predict fraud")).toBe(true);
-    expect(screen.getByTestId("where").textContent).toBe("/p/demo/ai/build");
-  });
-
-  it("starting from data lists the project's sources and leads to adding one", () => {
-    sources = [{ id: "s1", name: "ventas_2026" }];
-    renderAt("/p/demo/ai/build?start=source");
-    const region = screen.getByRole("region", { name: "Start from your data" });
-    fireEvent.click(within(region).getByRole("button", { name: "Design pipelines from it" }));
-    expect(dialogMode().request).toMatch(/"ventas_2026"/);
-    expect(within(region).getByRole("link", { name: "Add data" }).getAttribute("href")).toBe("/p/demo/data/sources?add=new");
+    expect(screen.getByTestId("where").textContent).toBe("/p/demo/build?start=ml&goal=Predict+fraud");
   });
 
   it("reviews a chosen pipeline on its page", () => {
-    renderAt("/p/demo/ai/build");
+    renderAt("/p/demo/ai/improve");
+    expect(screen.getByRole("button", { name: "Review" }).title).toBe("Choose a pipeline first");
     fireEvent.change(screen.getByLabelText("Pipeline to review"), { target: { value: "silver.clean" } });
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(screen.getByTestId("where").textContent).toBe("/p/demo/pipelines/silver.clean?review=1");
   });
 
-  it("says when no model is configured, and where to choose one", () => {
+  it("says when no model is configured, where to choose one, and why an action waits", () => {
     configured = false;
-    renderAt("/p/demo/ai/build");
-    expect(screen.getByRole("link", { name: "Choose a provider and model" }).getAttribute("href")).toBe("/p/demo/ai/settings");
-    expect((screen.getByRole("button", { name: "Describe the model" }) as HTMLButtonElement).disabled).toBe(true);
+    renderAt("/p/demo/ai/improve");
+    expect(screen.getByRole("link", { name: "Choose a provider and model" }).getAttribute("href")).toBe("/workspace/settings/ai");
+    const write = screen.getByRole("button", { name: "Write descriptions" }) as HTMLButtonElement;
+    expect(write.disabled).toBe(true);
+    expect(write.title).toMatch(/Needs an AI model/);
   });
 });
 
@@ -121,30 +85,29 @@ describe("AI › other tabs", () => {
     expect(JSON.parse(screen.getByTestId("dialog").textContent ?? "{}").initialDraftId).toBe("d1");
   });
 
-  it("holds Ask and the provider's settings", () => {
-    renderAt("/p/demo/ai/ask");
-    expect(screen.getByText("ask page")).toBeTruthy();
+  it("offers Improve and Drafts only: Ask is in Analysis, the AI model in Server settings", () => {
+    renderAt("/p/demo/ai/improve");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Improve", "Drafts"]);
   });
 
-  it("sends an unknown tab to Build", () => {
+  it("sends an unknown tab to Improve", () => {
     renderAt("/p/demo/ai/nope");
-    expect(screen.getByTestId("where").textContent).toBe("/p/demo/ai/build");
+    expect(screen.getByTestId("where").textContent).toBe("/p/demo/ai/improve");
   });
 });
 
 describe("New project with AI", () => {
-  it("names the project from the goal and hands over to its AI section", () => {
+  it("names the project from the goal and hands over to its Build", () => {
     createProject.mockImplementation((_body, opts) => opts.onSuccess({ id: "fraud_detection" }));
     renderAt("/ai/new");
-    fireEvent.click(screen.getByLabelText(/A model to train/));
-    fireEvent.change(screen.getByLabelText(/What should the model predict/), {
+    fireEvent.click(screen.getByLabelText(/An ML model to train/));
+    fireEvent.change(screen.getByLabelText(/What should the ML model predict/), {
       target: { value: "Fraud detection on card transactions" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Create and continue" }));
     expect(createProject.mock.calls[0][0].name).toBe("fraud_detection_on_card");
-    // The AI section opens the Architect on the goal, then clears ?start= from the address.
-    expect(screen.getByTestId("where").textContent).toBe("/p/fraud_detection/ai/build");
-    expect(dialogMode().request.startsWith("Fraud detection on card transactions")).toBe(true);
+    // Build opens the Architect on the goal.
+    expect(screen.getByTestId("where").textContent).toBe("/p/fraud_detection/build?start=ml&goal=Fraud+detection+on+card+transactions");
   });
 
   it("takes a goal to Build in the new project", () => {
@@ -166,8 +129,5 @@ describe("New project with AI", () => {
 describe("helpers", () => {
   it("makes a folder name the server accepts", () => {
     expect(projectSlug("Detección de fraude!")).toBe("deteccion_de_fraude");
-  });
-  it("asks for a whole ML pipeline", () => {
-    expect(mlRequest("Predict churn")).toMatch(/^Predict churn .*baseline/);
   });
 });

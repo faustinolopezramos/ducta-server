@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Node snapshot tests: a node's inputs frozen as fixtures (personal-data columns masked)
+and a pytest test that checks its output stays the same (:func:`generate_snapshot_test`);
+finding a node's tests and running them with per-test outcomes (:func:`run_tests`).
 """
 
 from __future__ import annotations

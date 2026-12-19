@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
 
 AI suggestions for the semantic model: proposals for people to review, never definitions.
 
-What the model receives (ADR 0003 §2): dataset and column names, types, roles and
+What the model receives: dataset and column names, types, roles and
 profile **statistics** (counts, missing values, ranges of non-personal numbers), the
 relationships discovery found, the catalog's descriptions, and the names of what is
 already defined — all through Ducta's redaction (``ducta.redact_text``). It never receives rows, any value of

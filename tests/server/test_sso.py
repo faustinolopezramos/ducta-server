@@ -125,3 +125,29 @@ def test_the_routes_redirect_and_create_a_member_account(app):
         assert me["username"] == "eva" and me["roles"] == ["member"]
         refused = client.post("/api/auth/login", json={"username": "eva", "password": "anything"})
         assert refused.status_code == 401  # an SSO account has no password
+
+
+def test_sso_never_signs_into_a_local_account_or_another_subject(app, monkeypatch):
+    """Review 2026-12-12: an IdP user named like a local admin was signed in as that admin."""
+    import asyncio
+
+    from ducta_server.server.db.stores.user_store import get_db_user_store
+
+    with TestClient(app, follow_redirects=False) as client:
+        store = get_db_user_store()
+        asyncio.run(store.create_user("eva", "LongEnough-Passw0rd!", ["admin"], "eva@local"))
+        back = client.get("/api/auth/oidc/callback", params={"code": "c", "state": "s"})
+        assert back.status_code == 403 and "access_token" not in back.headers.get("set-cookie", "")
+
+        sso = {"sub": "9", "preferred_username": "leo", "email": "leo@corp"}
+        monkeypatch.setattr(oidc, "finish", lambda *a, **k: dict(sso))
+        assert (
+            client.get("/api/auth/oidc/callback", params={"code": "c", "state": "s"}).status_code
+            == 302
+        )
+        client.cookies.clear()
+        sso["sub"] = "10"  # another person of the provider, same name
+        assert (
+            client.get("/api/auth/oidc/callback", params={"code": "c", "state": "s"}).status_code
+            == 403
+        )

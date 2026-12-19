@@ -1,4 +1,6 @@
 import { problemsOf, useDecideRelationship, useDiscover, useRelationships, type Relationship } from "../../api/understandApi";
+import { IconArrowsJoin } from "@tabler/icons-react";
+import { EmptyState } from "../ui/EmptyState";
 import { PermittedButton } from "../ui/PermittedButton";
 import { understandText as t } from "../../i18n/understand.en";
 import { Chip, ago } from "./bits";
@@ -79,16 +81,22 @@ export function RelationshipsTab({ projectId }: { projectId: string }) {
   const discover = useDiscover(projectId);
   const order = { suggested: 0, confirmed: 1, rejected: 2 } as const;
   const sorted = [...items].sort((a, b) => order[a.status] - order[b.status] || (b.confidence ?? 0) - (a.confidence ?? 0));
+  const empty = !isLoading && !items.length;
+  const find = (
+    <PermittedButton permission="understand.run" variant="primary" disabled={discover.isPending} onClick={() => discover.mutate(undefined)}>
+      {discover.isPending ? t.finding : t.findRelationships}
+    </PermittedButton>
+  );
   return (
     <div className="und-main">
-      <div className="und-actions">
-        <span className="und-grow" />
-        <PermittedButton permission="understand.run" variant="primary" disabled={discover.isPending} onClick={() => discover.mutate(undefined)}>
-          {discover.isPending ? t.finding : t.findRelationships}
-        </PermittedButton>
-      </div>
+      {!empty && (
+        <div className="und-actions">
+          <span className="und-grow" />
+          {find}
+        </div>
+      )}
       {discover.isError && <p role="alert" className="und-error">{problemsOf(discover.error).join("; ")}</p>}
-      {!isLoading && !items.length && <p className="und-muted">{t.noRelationships}</p>}
+      {empty && <EmptyState icon={IconArrowsJoin} title={t.noRelationships} description={t.noRelationshipsHelp} action={find} />}
       <div className="und-layout">
         <Map items={items} />
         <section className="und-main" aria-label="Relationship list">

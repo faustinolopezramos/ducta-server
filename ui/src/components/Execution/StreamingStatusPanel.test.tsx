@@ -5,7 +5,6 @@ import type { StreamingStatusResponse } from "../../api/queries/executions";
 
 const store: { data?: StreamingStatusResponse; enabled?: boolean; updatedAt?: number } = {};
 const restart = vi.fn();
-const cancel = vi.fn();
 
 vi.mock("../../api/queries/executions", () => ({
   STREAMING_POLL_MS: 5000,
@@ -16,7 +15,6 @@ vi.mock("../../api/queries/executions", () => ({
 }));
 vi.mock("../../api/mutations", () => ({
   useRestartStreamingNode: () => ({ mutate: restart, isPending: false }),
-  useCancelExecution: () => ({ mutate: cancel, isPending: false }),
 }));
 vi.mock("../../hooks/usePermission", () => ({ usePermission: () => true, requiresPermission: () => "" }));
 
@@ -71,7 +69,6 @@ beforeEach(() => {
   store.data = undefined;
   store.updatedAt = undefined;
   restart.mockClear();
-  cancel.mockClear();
 });
 
 describe("StreamingStatusPanel — compact (above the logs)", () => {
@@ -107,24 +104,10 @@ describe("StreamingStatusPanel — compact (above the logs)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("stops the whole stream, after asking", async () => {
+  it("leaves Stop to the page's top bar", () => {
     store.data = running;
     render(<StreamingStatusPanel executionId="e1" isActive />);
-    await userEvent.click(screen.getByRole("button", { name: "Stop stream" }));
-    expect(cancel).not.toHaveBeenCalled();
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("Stop live?");
-    expect(dialog).toHaveTextContent("resumes each from its checkpoint");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Stop stream" }));
-    expect(cancel).toHaveBeenCalledWith("e1", expect.anything());
-  });
-
-  it("does not stop anything when the question is dismissed", async () => {
-    store.data = running;
-    render(<StreamingStatusPanel executionId="e1" isActive />);
-    await userEvent.click(screen.getByRole("button", { name: "Stop stream" }));
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
-    expect(cancel).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Stop stream" })).toBeNull();
   });
 
   it("a healthy row is its state, its name, what it moves and its rate", () => {

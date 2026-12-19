@@ -1,11 +1,14 @@
 import type React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { IconCheck, IconChevronDown, IconPlayerPlay, IconPlayerStop, IconShieldExclamation } from "@tabler/icons-react";
 import { Button } from "../../components/ui/Button";
 import { envKind } from "../../components/Shell/envKind";
 import { useSourceStore } from "../../store/workspace";
 import { routes } from "../../utils/routes";
+import { StopStreamButton } from "../../components/Execution/StopStreamButton";
+import { PipelineTypeTag } from "../../components/ui/PipelineTypeTag";
+import { statusLabel } from "../../components/ui/statusMeta";
 import { Menu } from "../../components/ui/Menu";
 import { startingText, streamChip, type StreamSummary } from "../../utils/streaming";
 
@@ -34,6 +37,10 @@ interface PipelineTopBarProps {
   chainStatus?: Record<string, string>;
   /** Partial runs offered beside Run: only stale nodes, from the selected one… */
   runOptions?: RunOption[];
+  /** The upstream pipelines Run executes before this one. */
+  runsFirst?: string[];
+  /** The stream to stop: asked first, since it ends every query. */
+  streamExecutionId?: string | null;
   /** Why this user may not run in this environment (a protected one), if so. */
   runBlocked?: string | null;
   /** What the AI offers on this pipeline (review it, add nodes), before Validate. */
@@ -53,56 +60,15 @@ export interface RunOption {
   onSelect: () => void;
 }
 
-/** The ▾ beside Run: ways to run part of the pipeline. */
+/** The ▾ beside Run: ways to run part of the pipeline (the shared Menu: arrow keys, focus return). */
 function RunMenu({ options }: { options: RunOption[] }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("keydown", close);
-    return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("keydown", close);
-    };
-  }, [open]);
   return (
-    <div className="run-menu" ref={ref}>
-      <button
-        type="button"
-        className="run-menu__toggle"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="Run part of the pipeline"
-        onClick={() => setOpen((v) => !v)}
-      >
-        <IconChevronDown size={14} />
-      </button>
-      {open && (
-        <ul className="run-menu__list" role="menu">
-          {options.map((o) => (
-            <li key={o.label} role="none">
-              <button
-                type="button"
-                role="menuitem"
-                className="run-menu__item"
-                disabled={o.disabled}
-                onClick={() => {
-                  setOpen(false);
-                  o.onSelect();
-                }}
-              >
-                <span>{o.label}</span>
-                {o.hint && <span className="run-menu__hint">{o.hint}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <Menu
+      trigger={<IconChevronDown size={14} />}
+      triggerLabel="Run part of the pipeline"
+      triggerClassName="run-menu__toggle"
+      items={options.map((o) => ({ key: o.label, label: o.label, hint: o.hint, disabled: o.disabled, onSelect: o.onSelect }))}
+    />
   );
 }
 
@@ -158,6 +124,8 @@ export function PipelineTopBar({
   chain,
   chainStatus,
   runOptions,
+  runsFirst = [],
+  streamExecutionId = null,
   streamSummary = null,
   streamNodeCount,
   onOpenStream,
@@ -177,12 +145,7 @@ export function PipelineTopBar({
         {/* Every type wears the same quiet tag: colour is for state (a stream
             that is running), not for what kind of pipeline this is. The
             pipeline's name is in the header trail, with its switcher. */}
-        <span
-          className="pipeline-type-tag"
-          title={isStream ? "Streaming pipeline (Spark Structured Streaming)" : "Pipeline type (change it in the YAML lens)"}
-        >
-          {pipelineType.toLowerCase() === "ml" ? "ML" : pipelineType}
-        </span>
+        <PipelineTypeTag type={pipelineType} />
       </div>
 
       {chain && chain.length > 1 && (
@@ -213,7 +176,15 @@ export function PipelineTopBar({
         {isStream && isExecuting && (
           <StreamPill summary={streamSummary} nodeCount={streamNodeCount} onOpen={onOpenStream} />
         )}
-        {isExecuting ? (
+        {!isExecuting && runsFirst.length > 0 && (
+          <span className="pipeline-runs-first" title={`Run executes these first: ${runsFirst.join(" → ")}`}>
+            <span className="pipeline-runs-first__long">Runs {runsFirst.length} upstream first</span>
+            <span className="pipeline-runs-first__short" aria-hidden="true">+{runsFirst.length} upstream</span>
+          </span>
+        )}
+        {isExecuting && isStream && streamExecutionId ? (
+          <StopStreamButton executionId={streamExecutionId} name={pipelineId} />
+        ) : isExecuting ? (
           <Button
             variant="danger"
             size="sm"
@@ -229,14 +200,12 @@ export function PipelineTopBar({
             size="sm"
             onClick={onExecute}
             disabled={!hasNodes || !!runBlocked}
-            title={runBlocked ?? (isStream ? `Start the stream in ${activeEnv}` : `Run pipeline in ${activeEnv}`)}
+            title={runBlocked ?? (isStream ? `Start the stream in ${activeEnv}` : `Run pipeline in ${activeEnv}${runsFirst.length ? `, after ${runsFirst.join(", ")}` : ""}`)}
             leftIcon={<IconPlayerPlay size={15} stroke={1.75} />}
           >
             {isStream ? "Start stream" : "Run"}
-            {/* The environment is in the header; only production is repeated, as a warning. */}
-            {envKind(activeEnv) === "prod" && (
-              <span className="pipeline-run-env" data-env-kind="prod">{activeEnv}</span>
-            )}
+            {/* Where it runs, on the button itself; production is coloured as a warning. */}
+            <span className="pipeline-run-env" data-env-kind={envKind(activeEnv)}><span className="sr-only"> in </span>{activeEnv}</span>
           </Button>
         )}
         {!isStream && !isExecuting && !runBlocked && runOptions && runOptions.length > 0 && (
@@ -249,6 +218,8 @@ export function PipelineTopBar({
 
 /** Room a collapsed "N upstream ▾" takes, with its arrow. */
 const CHAIN_SUMMARY_W = 120;
+/** The same, shortened to "2 up ▾". */
+const CHAIN_SHORT_W = 72;
 const CHAIN_GAP = 4;
 const CHAIN_PADDING = 24;
 
@@ -276,7 +247,7 @@ function ChainStrip({
   const navigate = useNavigate();
   const boxRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
-  const [fold, setFold] = useState<0 | 1 | 2 | 3>(0);
+  const [fold, setFold] = useState<0 | 1 | 2 | 3 | 4>(0);
   const at = Math.max(chain.indexOf(current), 0);
   const upstream = chain.slice(0, at);
   const downstream = chain.slice(at + 1);
@@ -292,10 +263,12 @@ function ChainStrip({
       const mine = widths[at];
       const after = widths.slice(at + 1);
       if (sum(widths) <= room) setFold(0);
-      else if (CHAIN_SUMMARY_W + sum([mine, ...after]) <= room || downstream.length === 0) setFold(1);
-      else if (mine + 2 * (CHAIN_SUMMARY_W + CHAIN_GAP) <= room) setFold(2);
+      else if (CHAIN_SUMMARY_W + sum([mine, ...after]) <= room) setFold(1);
+      else if (after.length > 0 && mine + 2 * (CHAIN_SUMMARY_W + CHAIN_GAP) <= room) setFold(2);
       // Narrower still: the folds shrink to "2 up ▾" / "3 down ▾"; this pipeline stays whole.
-      else setFold(3);
+      else if (mine + (Number(at > 0) + Number(after.length > 0)) * (CHAIN_SHORT_W + CHAIN_GAP) <= room) setFold(3);
+      // Not even that: a cut name says nothing, and the trail above already has it.
+      else setFold(4);
     };
     // Folding changes what the box holds, so deciding inside the callback can
     // resize it again in the same frame (the "ResizeObserver loop" warning).
@@ -311,11 +284,11 @@ function ChainStrip({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [chain, at, downstream.length]);
+  }, [chain, at]);
 
   const pill = (pipeline: string) => {
     const s = status?.[pipeline];
-    const dot = s ? <span className={`node-card-status status-dot-${s}`} title={s} aria-label={s} /> : null;
+    const dot = s ? <span className={`node-card-status status-dot-${s}`} role="img" title={statusLabel(s)} aria-label={statusLabel(s)} /> : null;
     return pipeline === current ? (
       <span className="pipeline-chain-pill" aria-current="page">
         {dot}
@@ -333,7 +306,7 @@ function ChainStrip({
       trigger={
         <>
           {/* Tightest fold: still says which side ("+2" said nothing). */}
-          {fold === 3 ? `${pipelines.length} ${side === "upstream" ? "up" : "down"}` : `${pipelines.length} ${side}`} <span aria-hidden="true">▾</span>
+          {fold >= 3 ? `${pipelines.length} ${side === "upstream" ? "up" : "down"}` : `${pipelines.length} ${side}`} <span aria-hidden="true">▾</span>
         </>
       }
       triggerLabel={`${pipelines.length} ${side} pipeline${pipelines.length === 1 ? "" : "s"}: ${pipelines.join(", ")}`}
@@ -356,7 +329,7 @@ function ChainStrip({
   else downstream.forEach((p) => shown.push(pill(p)));
 
   return (
-    <div className="pipeline-chain" ref={boxRef}>
+    <div className="pipeline-chain" data-hidden={fold === 4 || undefined} ref={boxRef}>
       <ol className="pipeline-chain__list" aria-label="Pipeline chain, in execution order">
         {shown.map((node, i) => (
           <li key={i}>

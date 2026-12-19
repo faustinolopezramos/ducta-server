@@ -1,4 +1,4 @@
-"""Connections managed apart from projects (ADR 0003): personal and organization,
+"""Connections managed apart from projects: personal and organization,
 grants, scoped bindings, credential versions, life cycle and the access log."""
 
 from __future__ import annotations

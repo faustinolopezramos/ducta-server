@@ -38,7 +38,7 @@ export function BreakpointBanner({
       <span className="breakpoint-banner__icon" aria-hidden="true">⏸</span>
       <span>
         {status === "paused" ? (
-          <>Paused after <strong>{data?.paused_at ?? breakpoint.node}</strong> — its output is written; nothing after it has started.</>
+          <>Paused after <strong>{data?.paused_at ?? breakpoint.node}</strong>. Its output is written; nothing after it has started.</>
         ) : status === "success" ? (
           <>The run went past <strong>{breakpoint.node}</strong> and finished.</>
         ) : status === "failed" || status === "cancelled" ? (

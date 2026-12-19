@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Data products (Horizon 2, ADR 0008): a certified output published for analysis. What
+Data products (Horizon 2): a certified output published for analysis. What
 may be read of one, and how fresh it is, comes from Ducta's run certificates
 (:mod:`ducta_server.trust.freshness`); a question over a product reads that dataset only and
 names the certified run its answer came from.
@@ -48,10 +48,26 @@ def freshness(root: Path, env: str, dataset: str) -> Dict[str, Any]:
     return dict(dataset_freshness(root, env, dataset))
 
 
+class ChangedSinceCertified(NotCertified):
+    """The dataset's files are no longer the certified run's: answering from them would
+    label uncertified data as certified."""
+
+    def __init__(self, dataset: str, run_id: str) -> None:
+        super().__init__(dataset)
+        self.message = (
+            f"{dataset} changed after its certified run {run_id}: certify the newer run "
+            "to analyse it."
+        )
+        self.args = (self.message,)
+
+
 def require_certified(dataset: str, fresh: Dict[str, Any]) -> Dict[str, Any]:
-    """The certified run of *fresh*; raises :class:`NotCertified` when there is none."""
+    """The certified run of *fresh*; raises :class:`NotCertified` when there is none, and
+    :class:`ChangedSinceCertified` when the files now there are not that run's."""
     if not fresh.get("certified"):
         raise NotCertified(dataset)
+    if not fresh.get("current_is_certified", True):
+        raise ChangedSinceCertified(dataset, str(fresh["certified"].get("run_id")))
     return dict(fresh["certified"])
 
 
@@ -60,7 +76,8 @@ def warnings(product: Dict[str, Any], fresh: Dict[str, Any]) -> List[str]:
     out = []
     if fresh.get("newer_uncertified"):
         out.append(
-            f"A newer run of {product['dataset']} is not certified: showing the last certified one."
+            f"A newer run of {product['dataset']} is not certified; it did not change the "
+            "certified data shown here."
         )
     expected = product.get("freshness_hours")
     stale = fresh.get("stale_hours")

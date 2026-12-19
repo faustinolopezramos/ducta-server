@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Horizon 2 (ADR 0008): data products, dashboards and their tiles' certified snapshots.
+Horizon 2: data products, dashboards and their tiles' certified snapshots.
 """
 
 from __future__ import annotations

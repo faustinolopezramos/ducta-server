@@ -51,6 +51,10 @@ describe("ConnectionsPanel", () => {
 
   it("creates a connection with its secrets sent once", async () => {
     renderPanel();
+    await screen.findByText("ERP");
+    // The form waits behind its button.
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add connection" }));
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Sales DB" } });
     fireEvent.change(screen.getByLabelText("Host"), { target: { value: "db.corp" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "pw" } });

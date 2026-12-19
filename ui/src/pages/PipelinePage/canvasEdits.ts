@@ -37,6 +37,38 @@ export function runError(run: string): string | null {
   return /^[A-Za-z_][\w.]*:[A-Za-z_]\w*$/.test(run) ? null : "Write it as module.path:function, e.g. src.silver:clean";
 }
 
+/**
+ * A new output the catalog can place: its name has exactly three parts
+ * (`layer.folder.table`), from which Ducta derives where it is written. A
+ * dataset the catalog already declares is fine whatever its name.
+ */
+export function outputNameError(name: string, known: readonly string[]): string | null {
+  if (!name || known.includes(name)) return null;
+  const parts = name.replace(/\//g, ".").split(".").filter(Boolean);
+  if (parts.length === 3) return null;
+  return `A new dataset is named layer.folder.table, e.g. ${suggestOutputName(name)}`;
+}
+
+/** A three-part name close to *name*: `silver.orders_clean` → `silver.orders.orders_clean`. */
+export function suggestOutputName(name: string): string {
+  const parts = name.replace(/\//g, ".").split(".").filter(Boolean);
+  if (parts.length === 3) return parts.join(".");
+  const table = parts[parts.length - 1] || "table";
+  const layer = parts.length > 1 ? parts[0] : "silver";
+  const folder = parts.length > 3 ? parts[1] : table.split("_")[0] || table;
+  return `${layer}.${folder}.${table}`;
+}
+
+/** A server refusal without the file:line it points at in the catalog or a pipeline. */
+export function plainServerError(message: string): string {
+  return message
+    .replace(/^The change would leave the project invalid:\s*/i, "")
+    .replace(/\b[\w./-]+\.ya?ml:\d+\s*/g, "")
+    .replace(/\s+—\s+/g, ": ")
+    .replace(/^[\s—:-]+/, "")
+    .trim();
+}
+
 /** The parameter name a dataset gets: its last segment as an identifier (as the server does). */
 export function aliasFor(dataset: string): string {
   const base = (dataset.split(".").pop() ?? "data").replace(/[^A-Za-z0-9_]/g, "_") || "data";
@@ -62,4 +94,16 @@ export function suggestNodeName(run: string): string {
 export function datasetForParam(param: string | undefined, datasets: string[]): string | undefined {
   if (!param) return undefined;
   return datasets.find((d) => aliasFor(d) === param) ?? datasets.find((d) => aliasFor(d).endsWith(param));
+}
+
+/** What "Use in a pipeline" proposes for a dataset: `sources.orders` → pipeline, node, output and function. */
+export function proposalFor(dataset: string) {
+  const slug = aliasFor(dataset).toLowerCase();
+  return {
+    pipeline: `silver.${slug}`,
+    node: `silver.clean_${slug}`,
+    output: `silver.${slug}.${slug}_clean`,
+    run: `src.silver:clean_${slug}`,
+    alias: aliasFor(dataset),
+  };
 }

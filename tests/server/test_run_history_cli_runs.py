@@ -107,6 +107,34 @@ class TestCliRuns:
         assert total == 2
         assert [(r.id, r.origin) for r in runs] == [("exec-1", "server"), ("cert-2", "cli")]
 
+    def test_a_run_made_by_a_server_run_is_linked_to_it(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(cli_runs, "_upstream_of", lambda _w, _p: {"gold": {"silver", "bronze"}})
+
+        def record(run_id, pipeline, offset, seconds=60, **extra):
+            started = NOW + timedelta(seconds=offset)
+            return _record(
+                run_id,
+                pipeline_name=pipeline,
+                started_at=started,
+                finished_at=started + timedelta(seconds=seconds),
+                **{"project_id": "batch", "env": "dev", **extra},
+            )
+
+        server = record("exec-1", "gold", 0)
+        silver = record("c1", "silver", 5, 3, origin="cli")
+        other = record("c2", "reports", 5, 3, origin="cli")  # not upstream of gold
+        late = record("c3", "silver", 500, 3, origin="cli")  # after it ended
+
+        linked = cli_runs.link_chain_runs([silver, other, late], [server], tmp_path)
+        assert [(r.origin, r.parent_execution_id) for r in linked] == [
+            ("chain", "exec-1"),
+            ("cli", None),
+            ("cli", None),
+        ]
+        # Two runs it could belong to: it is not guessed.
+        twice = cli_runs.link_chain_runs([silver], [server, record("exec-2", "gold", 1)], tmp_path)
+        assert twice[0].origin == "cli"
+
     def test_without_a_workspace_nothing_is_merged(self, monkeypatch):
         monkeypatch.setattr(
             cli_runs, "workspace_cli_runs", lambda *_a: pytest.fail("must not scan")

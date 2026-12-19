@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+``/api/executions``: the run history, one run, its logs (also over the WebSocket
+``/api/ws/logs/{id}``), errors and diagnosis, the live state of its streams, and
+cancelling, resuming and retrying. Starting a run is under ``/api/projects``.
 """
 
 from __future__ import annotations
@@ -45,6 +49,7 @@ from ducta_server.server.dependencies import (
     SourcePathDep,
     WebSocketAuthError,
     WorkspaceManagerDep,
+    _with_project_roles,
     authenticate_websocket,
     extract_ws_token,
     require_permission,
@@ -620,7 +625,14 @@ async def stream_logs_ws(
     exec_manager: ExecutionManager = Depends(_get_exec_manager_ws),
     settings: Settings = Depends(get_settings),
 ) -> None:
-    user = await authenticate_websocket(websocket, settings, permission="execution.read")
+    try:
+        # A role held in the run's project counts, as for the run's other routes.
+        project_id = getattr(await exec_manager.load_execution(execution_id), "project_id", None)
+    except Exception:  # noqa: BLE001 — unknown run: the stream below says so
+        project_id = None
+    user = await authenticate_websocket(
+        websocket, settings, permission="execution.read", project_id=project_id
+    )
     if user is None:
         return
 
@@ -653,9 +665,11 @@ async def stream_logs_ws(
 
                 if (now - token_validated_at).total_seconds() > _WS_TOKEN_REVALIDATION_INTERVAL:
                     try:
-                        revalidated_user = await resolve_websocket_user(settings, token)
+                        revalidated_user = await _with_project_roles(
+                            await resolve_websocket_user(settings, token)
+                        )
                         if settings.auth_enabled and not revalidated_user.has_permission(
-                            "execution.read"
+                            "execution.read", project_id
                         ):
                             await websocket.close(
                                 code=1008, reason="Token invalid or permissions revoked"

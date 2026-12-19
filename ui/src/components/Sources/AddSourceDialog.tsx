@@ -64,6 +64,8 @@ export function AddSourceDialog({
             accept={ACCEPT}
             className="src-visually-hidden"
             aria-label={t.chooseFile}
+            aria-hidden="true"
+            tabIndex={-1}
             onChange={(e) => send(e.target.files?.[0])}
           />
           <Button variant="primary" loading={upload.isPending} onClick={() => input.current?.click()}>
@@ -89,7 +91,7 @@ export function AddSourceDialog({
             ))}
           </span>
         </button>
-        {/* ADR 0003: a connection made once (yours or the organization's) serves many projects. */}
+        {/* A connection made once (yours or the organization's) serves many projects. */}
         <Link className="src-choice" to={routes.data(projectId, "connections")} onClick={onClose}>
           <span className="src-choice__icon src-choice__icon--brand" aria-hidden="true">
             <IconPlugConnected size={22} />

@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -113,7 +113,7 @@ def build_user_parser() -> argparse.ArgumentParser:
     with_password(passwd)
     for name, text in (("disable", "Refuse a user's logins"), ("enable", "Allow it again")):
         commands.add_parser(name, help=text).add_argument("username")
-    grant = commands.add_parser("grant", help="Give a user a role in one project (ADR 0004 A)")
+    grant = commands.add_parser("grant", help="Give a user a role in one project")
     grant.add_argument("username")
     grant.add_argument("project")
     grant.add_argument("role")
@@ -287,12 +287,24 @@ def user_main(argv: List[str]) -> int:
 
 def import_env_main(argv: List[str]) -> int:
     """``ducta-server server import-env-credentials PROJECT_ID PROJECT_ROOT --owner USER``: move
-    the project's engine connections out of its .env into encrypted connections (ADR 0003 §4)."""
-    parser = argparse.ArgumentParser(prog="ducta-server server import-env-credentials")
-    parser.add_argument("project_id")
-    parser.add_argument("project_root")
+    the project's engine connections out of its .env into encrypted connections."""
+    parser = argparse.ArgumentParser(
+        prog="ducta-server server import-env-credentials",
+        description=(
+            "Move the database logins kept in a project's .env into encrypted connections "
+            "owned by --owner. The moved lines leave the .env."
+        ),
+    )
+    parser.add_argument("project_id", help="The project's name, as in its address: /p/<project>")
+    parser.add_argument("project_root", help="The project's folder")
     parser.add_argument("--owner", required=True, help="The user who will own the connections")
-    parser.add_argument("--db-path", default=None)
+    parser.add_argument(
+        "--db",
+        "--db-path",
+        dest="db_path",
+        default=None,
+        help="SQLite database (default: ~/.ducta/executions.db; DATABASE_URL wins if set)",
+    )
     args = parser.parse_args(argv)
     _use_database(args.db_path)
     from ducta_server.server.config import get_settings

@@ -242,7 +242,7 @@ function GcModal({
         className="model-registry-tab__s8"
         >
         <input type="checkbox" checked={dryRun} onChange={(e) => setDryRun(e.target.checked)} />
-        Dry run (preview only, no deletion)
+        Only preview: list what would go, delete nothing
       </label>
 
       {result && (
@@ -250,9 +250,9 @@ function GcModal({
           className="model-registry-tab__s25"
           >
           <div>Models processed: {result.models_processed}</div>
-          <div>Versions removed: {result.versions_removed}</div>
+          <div>{result.dry_run ?? dryRun ? "Versions that would be removed" : "Versions removed"}: {result.versions_removed}</div>
           <div>
-            Bytes freed: {result.bytes_freed > 0 ? `${(result.bytes_freed / 1024).toFixed(1)} KB` : "0"}
+            Space freed: {result.bytes_freed > 0 ? `${(result.bytes_freed / 1024).toFixed(1)} KB` : "0"}
           </div>
           {(result.versions ?? []).length > 0 && (
             <ul aria-label="Versions removed" className="model-registry-tab__s9">
@@ -275,7 +275,7 @@ function GcModal({
           Close
         </Button>
         <Button variant="primary" size="sm" onClick={handleGc} disabled={gc.isPending}>
-          {gc.isPending ? "Running…" : dryRun ? "Preview" : "Run GC"}
+          {gc.isPending ? "Working…" : dryRun ? "Preview" : "Delete old versions"}
         </Button>
       </div>
     </Modal>
@@ -736,7 +736,7 @@ export function ModelRegistryTab({
             leftIcon={<IconTrash size={14} />}
             title="Delete old, unused model versions to free disk space"
           >
-            Run GC
+            Clean up old versions
           </PermittedButton>
         </div>
       </div>

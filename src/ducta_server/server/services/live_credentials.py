@@ -17,10 +17,10 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Credentials for live sources at run time (ADR 0003 §4): when a run's process starts, the
+Credentials for live sources at run time: when a run's process starts, the
 credentials of the project's live sources are read from the store, decrypted in memory
 and put in that process's environment as ``<ALIAS>_USER`` / ``<ALIAS>_PASSWORD`` — where
-Ducta looks first (``ducta.gate.gateway.credentials.resolve_credentials``). Nothing is
+Ducta looks first when it resolves a source's credentials. Nothing is
 written to disk: no ``.env``, no spec file.
 
 The run's process may start from a worker thread, so this reads the server's database

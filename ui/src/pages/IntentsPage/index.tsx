@@ -18,6 +18,7 @@ import {
 } from "../../api/intentsApi";
 import { useEnvironments } from "../../api/queries/source";
 import { apiErrorMessage } from "../../api/mutations/errors";
+import { useWorkMode } from "../../hooks/useWorkMode";
 import { toastStore } from "../../hooks/useModalStack";
 import { routes } from "../../utils/routes";
 import "./intents.css";
@@ -51,7 +52,7 @@ function StateChip({ state }: { state: IntentStateName }) {
 }
 
 /**
- * Intents (ADR-0002): what each dataset must be, and whether the code on disk
+ * Intents: what each dataset must be, and whether the code on disk
  * still answers it. The left list is every intent with its state; the right
  * pane is one intent — what it asks for, and what Ducta proved about its code.
  * Compile asks the model (the usual AI draft dialog); Verify proves the code
@@ -63,38 +64,41 @@ export function IntentsPage({ header }: { header?: SectionHeader } = {}) {
   const [params, setParams] = useSearchParams();
   const { data: intents = [], isLoading } = useIntents(projectId);
   const selected = params.get("intent") ?? intents[0]?.name ?? null;
+  const engineering = useWorkMode().mode === "engineering";
 
   return (
     <PageContainer>
       <PageHeader
-        title={header?.title ?? "Intents"}
-        description="Say what a dataset must be. AI drafts the code; Ducta checks it against your examples and rules."
+        title={header?.title ?? "Results wanted"}
+        description="Say what a dataset must be. The AI model drafts the code; Ducta checks it against your examples and rules."
         tabs={header?.tabs}
       />
       {!isLoading && intents.length === 0 ? (
         <EmptyState
           icon={IconTarget}
-          title="No intents yet"
+          title="No result wanted yet"
           description={
             <>
-              An intent says what a dataset must be: its columns, examples and rules. Write one here,
+              A result wanted says what a dataset must be: its columns, examples and rules. Write one here,
               then compile it into code that Ducta checks.
+              {engineering && (
               <div className="intents__cli-hint">
                 From a terminal:{" "}
                 <span className="empty-state__command">
-                  ducta intent new &lt;name&gt;
-                  <CopyButton label="command" value="ducta intent new " />
+                  ducta-server intent new &lt;name&gt;
+                  <CopyButton label="command" value="ducta-server intent new " />
                 </span>
               </div>
+              )}
             </>
           }
           action={
             <PermittedButton
               permission="pipeline.write"
               variant="primary"
-              onClick={() => navigate(routes.ai(projectId, "build", { start: "intent" }))}
+              onClick={() => navigate(routes.build(projectId, undefined, { start: "intent" }))}
             >
-              Write an intent
+              Write a result wanted
             </PermittedButton>
           }
         />
@@ -122,7 +126,7 @@ function IntentList({
   onSelect: (name: string) => void;
 }) {
   return (
-    <ul className="intents__list" aria-label="Intents">
+    <ul className="intents__list" aria-label="Results wanted">
       {intents.map((it) => (
         <li key={it.name}>
           <button
@@ -152,7 +156,7 @@ function IntentPane({ projectId, name }: { projectId: string; name: string }) {
   const env = envs.includes("dev") ? "dev" : envs[0] ?? "dev";
 
   if (isLoading) return <section className="intent intent--loading" aria-busy="true" />;
-  if (error || !intent) return <section className="intent">Couldn’t read this intent.</section>;
+  if (error || !intent) return <section className="intent">Couldn’t read this result wanted.</section>;
 
   const runVerify = () =>
     verify.mutate(
@@ -166,13 +170,13 @@ function IntentPane({ projectId, name }: { projectId: string; name: string }) {
               locked ? "success" : "error",
               locked ? 4000 : 8000,
             ),
-        onError: (err) => toastStore.getState().error(apiErrorMessage(err, "Couldn’t verify the intent.")),
+        onError: (err) => toastStore.getState().error(apiErrorMessage(err, "Couldn’t verify the result wanted.")),
       },
     );
   const module = intent.files.find((f) => f.endsWith(".py"));
 
   return (
-    <section className="intent" aria-label={`Intent ${name}`}>
+    <section className="intent" aria-label={`Result wanted ${name}`}>
       <header className="intent__bar">
         <div className="intent__title">
           <h2>{name}</h2>
@@ -362,7 +366,7 @@ function WhatWasProved({ intent }: { intent: IntentDetail }) {
         <h3>Not compiled yet</h3>
         <p className="intent__dim">
           Compile asks the model for the code and proves it here. Or write the function yourself
-          (<code>ducta compile --stub {intent.name}</code>) and verify it.
+          (<code>ducta-server compile --stub {intent.name}</code>) and verify it.
         </p>
       </div>
     );

@@ -13,7 +13,9 @@ Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
 WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
 License for the specific language governing permissions and limitations
-under the License.SPDX-License-Identifier: Apache-2.0
+under the License.
+
+SPDX-License-Identifier: Apache-2.0
 
 The data sources of each project (CONNECT), in the server's database.
 
@@ -217,7 +219,7 @@ class SourceStore:
                     unreadable.append(row.id)
                     continue
                 rotated += 1
-            # Connections' credentials (ADR 0003 §1): every version still kept.
+            # Connections' credentials: every version still kept.
             creds = await session.execute(
                 select(ConnectionCredentialRow).where(
                     ConnectionCredentialRow.ciphertext.is_not(None)

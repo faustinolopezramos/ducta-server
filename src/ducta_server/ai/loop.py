@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -278,10 +278,10 @@ def feedback_message(
     return "\n".join(lines)
 
 
-#: Warnings that usually mean a mistake in a draft (a dataset nothing writes, a
-#: required parameter no input fills): a draft that adds one is sent back once,
-#: and accepted the second time whatever the model decides.
-ADVISED = ("wiring.", "parameter_not_given")
+#: Warnings that usually mean a mistake in a draft (a dataset nothing writes): a draft
+#: that adds one is sent back once, and accepted the second time whatever the model
+#: decides. (A required parameter no input fills is an error of Ducta's preflight.)
+ADVISED = ("wiring.",)
 
 
 def advised_warnings(

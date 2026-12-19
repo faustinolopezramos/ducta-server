@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+``/api/nodes``: node specifications across a workspace's projects, and their code: read,
+update in place (not committed), delete, the code's syntax tree, and the node's recent
+runs.
 """
 
 from __future__ import annotations
@@ -148,7 +152,7 @@ async def update_node(
         "project, where every node lives in a pipeline.",
     ),
 ) -> NodeResponse:
-    """Update or create a node spec and commit to git."""
+    """Update or create a node spec in place (not committed)."""
     _validate_node_name(name, body.spec)
     try:
         commit_sha = node_svc.save_node(
@@ -170,7 +174,7 @@ async def delete_node(
     node_svc: NodeServiceDep,
     expected_commit_sha: Optional[str] = None,
 ) -> None:
-    """Remove a node from the workspace config and commit to git."""
+    """Remove a node from the workspace config (not committed)."""
     _validate_node_name(name)
     try:
         node_svc.delete_node(name, expected_sha=expected_commit_sha)
@@ -359,7 +363,7 @@ async def update_node_code(
     body: NodeCodeUpdateRequest,
     node_svc: NodeServiceDep,
 ) -> NodeCodeResponse:
-    """Validate syntax, write the source file, and commit to git."""
+    """Validate syntax and write the source file (not committed)."""
     _validate_node_name(name)
     # NodeNotFoundError (404) and SyntaxValidationError (400, with line/offset
     # detail) reach the global StoreError handler with their error codes.

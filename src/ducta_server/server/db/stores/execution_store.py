@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Execution history in the database: runs and their log lines, written in batches
+(``EXECUTION_LOG_DB_BATCH_SIZE``), so a run can still be read once it left memory and
+``RUNS_DIR``.
 """
 
 from __future__ import annotations

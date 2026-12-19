@@ -39,7 +39,7 @@ export interface CanvasQuality {
 
 /** A running stream node, as the canvas shows it: a dot's state and its throughput. */
 export interface StreamNodeBadge {
-  /** active · failed · skipped · stopped */
+  /** active · restarting · failed · skipped · stopped */
   state: string;
   health?: "idle" | "stalled" | null;
   /** Rows per second processed by its latest batch. */
@@ -51,6 +51,8 @@ export interface DagCanvasItem {
   id: string;
   name?: string;
   type?: string;
+  /** How it runs: to its end, until stopped, or as a step of an ML pipeline. */
+  kind?: "batch" | "stream" | "ml";
   module?: string;
   fn?: string;
   description?: string;

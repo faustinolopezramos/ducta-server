@@ -12,7 +12,7 @@ export function QueueIndicator() {
     <div
       role="status"
       aria-live="polite"
-      aria-label={`${running} of ${max_concurrent} executions running${queued > 0 ? `, ${queued} queued` : ""}`}
+      aria-label={`${running} of ${max_concurrent} runs running${queued > 0 ? `, ${queued} queued` : ""}`}
       className="queue-indicator__s3"
     >
       <span style={{ color: running > 0 ? colors.accent : colors.textMuted }}>

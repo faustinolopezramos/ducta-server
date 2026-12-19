@@ -40,7 +40,7 @@ export function SchedulesPage({ projectId, header }: { projectId?: string; heade
     <PageContainer>
       <PageHeader
         title={header?.title ?? "Schedules"}
-        description={header?.description ?? "Pipelines that run on their own. Times are UTC."}
+        description={header?.description ?? "Pipelines that run on their own. Schedules follow UTC; your local time is beside it."}
         tabs={header?.tabs}
         // With no schedules the empty state carries the one "New schedule";
         // the header gets it back once there is a list to add to.
@@ -121,6 +121,7 @@ export function SchedulesPage({ projectId, header }: { projectId?: string; heade
         <ScheduleFormModal
           key={editingSchedule?.id ?? "create"}
           schedule={editingSchedule ?? undefined}
+          defaultProjectId={projectId}
           onClose={() => {
             setShowCreateModal(false);
             setEditingSchedule(null);

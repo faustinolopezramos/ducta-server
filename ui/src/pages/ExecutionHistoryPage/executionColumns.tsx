@@ -1,6 +1,10 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { formatDuration as formatUptime } from "../../utils/formatDuration";
+import { pipelineType } from "../../utils/pipelineType";
+import { routes } from "../../utils/routes";
 import { IconAlertTriangle, IconGauge, IconPlayerStop, IconRefresh, IconShieldCheck } from "@tabler/icons-react";
 import { StatusBadge } from "../../components/ui/StatusBadge";
+import { PipelineTypeTag } from "../../components/ui/PipelineTypeTag";
 import type { DataTableColumn } from "../../components/ui/DataTable";
 import { useCancelExecution, useRetryExecution } from "../../api/mutations";
 import { formatDuration } from "./helpers";
@@ -13,7 +17,9 @@ export interface ExecutionListItem {
   id: string;
   status: string;
   /** `cli`: started with `ducta start`, known only from its certificate. */
-  origin?: "server" | "cli";
+  origin?: "server" | "cli" | "chain";
+  /** For a `chain` run: the server run that ran it first. */
+  parent_execution_id?: string | null;
   pipeline_name: string;
   node_name?: string;
   project_id?: string;
@@ -79,7 +85,7 @@ function ExecutionActions({
   const { mutate: cancel, isPending: isCancelling } = useCancelExecution();
   const { mutate: retry, isPending: isRetrying } = useRetryExecution();
 
-  const cli = execution.origin === "cli";
+  const cli = execution.origin === "cli" || execution.origin === "chain";
   const active = !cli && isActiveExecution(execution);
   // A CLI run is not the server's to retry: it has no request to repeat.
   const retryable = !cli && ["failed", "cancelled", "skipped"].includes(execution.status);
@@ -92,7 +98,7 @@ function ExecutionActions({
         <button
           className="exec-action exec-action--danger"
           title={detailOpen ? "Hide error" : "Preview error without opening the full log"}
-          aria-label={detailOpen ? `Hide error for execution ${shortId}` : `Preview error for execution ${shortId}`}
+          aria-label={detailOpen ? `Hide error for run ${shortId}` : `Preview error for run ${shortId}`}
           aria-expanded={detailOpen}
           onClick={() => onToggleDetail(execution.id)}
         >
@@ -102,8 +108,8 @@ function ExecutionActions({
       {active && (
         <button
           className="exec-action exec-action--danger"
-          title="Cancel execution"
-          aria-label={`Cancel execution ${shortId}`}
+          title="Cancel run"
+          aria-label={`Cancel run ${shortId}`}
           onClick={() => cancel(execution.id)}
           disabled={isCancelling}
         >
@@ -113,8 +119,8 @@ function ExecutionActions({
       {retryable && (
         <button
           className="exec-action"
-          title="Retry execution"
-          aria-label={`Retry execution ${shortId}`}
+          title="Retry run"
+          aria-label={`Retry run ${shortId}`}
           onClick={() => retry(execution.id)}
           disabled={isRetrying}
         >
@@ -125,7 +131,7 @@ function ExecutionActions({
         <button
           className="exec-action"
           title="Pipeline quality score for this run"
-          aria-label={`Quality score for execution ${shortId}`}
+          aria-label={`Quality score for run ${shortId}`}
           onClick={() =>
             navigate(
               `/workspace/quality?run_id=${encodeURIComponent(
@@ -143,7 +149,7 @@ function ExecutionActions({
         <button
           className="exec-action exec-action--accent"
           title="View Run Certificate (tamper-evident proof of this run)"
-          aria-label={`View run certificate for execution ${shortId}`}
+          aria-label={`View run certificate for run ${shortId}`}
           onClick={() => onShowCertificate(execution.project_id!, execution.certificate_run_id!)}
         >
           <IconShieldCheck size={15} stroke={1.75} aria-hidden="true" />
@@ -158,7 +164,16 @@ export function executionColumns(
   onToggleDetail: (id: string) => void,
   expandedId: string | null,
   sweepStats: Map<string, SweepStats>,
-  { showProject = true, projectName = (id) => id ?? "—" }: { showProject?: boolean; projectName?: (id: string | null | undefined) => string } = {},
+  {
+    showProject = true,
+    projectName = (id) => id ?? "—",
+    typeOf = () => undefined,
+  }: {
+    showProject?: boolean;
+    projectName?: (id: string | null | undefined) => string;
+    /** A run's pipeline type; undefined when the pipeline is gone. */
+    typeOf?: (ex: ExecutionListItem) => string | undefined;
+  } = {},
 ): DataTableColumn<ExecutionListItem>[] {
   const columns: DataTableColumn<ExecutionListItem>[] = [
     {
@@ -178,6 +193,16 @@ export function executionColumns(
             <span className="exec-origin" title="Started with ducta start: known from its Run Certificate, without server logs">
               CLI
             </span>
+          )}
+          {ex.origin === "chain" && ex.parent_execution_id && ex.project_id && (
+            <Link
+              className="exec-origin"
+              to={routes.run(ex.project_id, ex.parent_execution_id)}
+              title="Ran first, as an upstream of another run. Open that run."
+              onClick={(e) => e.stopPropagation()}
+            >
+              via {ex.parent_execution_id.slice(0, 8)}
+            </Link>
           )}
         </span>
       ),
@@ -210,6 +235,11 @@ export function executionColumns(
       },
     },
     {
+      key: "type",
+      header: "Type",
+      cell: (ex) => (typeOf(ex) ? <PipelineTypeTag type={typeOf(ex)} /> : "—"),
+    },
+    {
       key: "project_id",
       header: "Project",
       sortable: true,
@@ -240,7 +270,17 @@ export function executionColumns(
       sortable: true,
       align: "right",
       mono: true,
-      cell: (ex) => formatDuration(ex.duration_seconds),
+      cell: (ex) => {
+        // A live stream has no duration yet: how long it has been up, and its monitor.
+        const streams = ["streaming", "hybrid"].includes(pipelineType(typeOf(ex)));
+        if (!streams || ex.status !== "running" || !ex.started_at) return formatDuration(ex.duration_seconds);
+        const up = formatUptime(Math.max(0, (Date.now() - Date.parse(ex.started_at)) / 1000), "uptime");
+        return ex.project_id ? (
+          <Link to={routes.stream(ex.project_id, ex.id)} title="Open the live monitor" onClick={(e) => e.stopPropagation()}>
+            up {up}
+          </Link>
+        ) : `up ${up}`;
+      },
     },
     {
       key: "id",
@@ -251,7 +291,7 @@ export function executionColumns(
     {
       key: "actions",
       header: "",
-      headerLabel: "Execution actions",
+      headerLabel: "Run actions",
       align: "right",
       cell: (ex) => (
         <ExecutionActions

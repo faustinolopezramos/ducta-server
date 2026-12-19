@@ -1,4 +1,5 @@
 import type React from "react";
+import { useEffect } from "react";
 import type { Icon } from "@tabler/icons-react";
 import "./Tabs.css";
 
@@ -34,6 +35,14 @@ interface TabsProps<T extends string> {
  * between tabs, Home/End to jump to the ends.
  */
 export function Tabs<T extends string>({ items, value, onChange, label }: TabsProps<T>) {
+  // Only a panel that is on the page is named: a section's tabs lead to pages of their
+  // own, and pointing at an id that is not there misleads a screen reader.
+  useEffect(() => {
+    const panel = `tabpanel-${value}`;
+    if (document.getElementById(panel)) document.getElementById(`tab-${value}`)?.setAttribute("aria-controls", panel);
+    return () => document.getElementById(`tab-${value}`)?.removeAttribute("aria-controls");
+  });
+
   const move = (delta: number) => {
     const index = items.findIndex((t) => t.id === value);
     if (index < 0) return;
@@ -80,7 +89,6 @@ export function Tabs<T extends string>({ items, value, onChange, label }: TabsPr
             type="button"
             role="tab"
             aria-selected={active}
-            aria-controls={`tabpanel-${tab.id}`}
             // Only the selected tab is in the tab order; arrows move within.
             tabIndex={active ? 0 : -1}
             title={tab.hint}

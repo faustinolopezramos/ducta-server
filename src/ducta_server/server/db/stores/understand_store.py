@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-UNDERSTAND's records (ADR 0003): profiles, relationships, the semantic model.
+UNDERSTAND's records: profiles, relationships, the semantic model.
 
 Profiles and revisions are append-only. A revision is created as ``draft`` (by a person)
 or ``suggested`` (by a model or by discovery) — never ``approved``: only

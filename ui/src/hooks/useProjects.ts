@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useNodes, useServerProjectPipelines, useServerProjects } from "../api/queries";
+import { useNodes, useProjectDatasets, useServerProjectPipelines, useServerProjects } from "../api/queries";
 import { pipelinesFromServer } from "../utils/pipelineAdapter";
 import { toProjectSummary } from "../utils/projectAdapter";
 import type { Pipeline, ProjectSummary } from "../types";
@@ -40,9 +40,11 @@ export function useProjectList(): {
 export function useProjectPipelines(projectId: string | undefined) {
   const query = useServerProjectPipelines(projectId ?? "");
   const { data: nodesData } = useNodes();
+  const { data: datasetsData } = useProjectDatasets(projectId ?? "");
+  const aliases = datasetsData?.aliases;
   const pipelines = useMemo<Pipeline[]>(
-    () => pipelinesFromServer(query.data?.pipelines ?? {}, nodesData?.nodes ?? {}),
-    [query.data, nodesData]
+    () => pipelinesFromServer(query.data?.pipelines ?? {}, nodesData?.nodes ?? {}, aliases),
+    [query.data, nodesData, aliases]
   );
   return { pipelines, raw: query.data, isLoading: query.isLoading, error: query.error };
 }

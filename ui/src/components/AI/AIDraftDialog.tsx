@@ -117,7 +117,7 @@ export function AIDraftDialog({
               : opened?.kind === "extend"
                 ? `New nodes for ${opened.pipeline}`
                 : opened?.kind === "intent_spec"
-                  ? `New intent · ${opened.target ?? opened.request}`
+                  ? `New result wanted · ${opened.target ?? opened.request}`
                   : "Draft"
           : step === "progress" && job?.kind === "architect_plan"
             ? "Designing with Ducta Architect"

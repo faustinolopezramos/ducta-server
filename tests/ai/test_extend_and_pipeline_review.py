@@ -216,9 +216,10 @@ def test_the_models_findings_must_name_a_real_node_and_line(sales):
 
 
 def test_a_pipeline_review_changes_nothing_and_is_kept(sales):
-    before = {p: p.read_text() for p in sales.rglob("*") if p.is_file()}
+    # Bytes: a wheel install also ships compiled __pycache__/*.pyc next to the example.
+    before = {p: p.read_bytes() for p in sales.rglob("*") if p.is_file()}
     result = review_pipeline(sales, "silver.sales", FakeProvider(REVIEW))
-    assert {p: p.read_text() for p in sales.rglob("*") if p.is_file()} == before
+    assert {p: p.read_bytes() for p in sales.rglob("*") if p.is_file()} == before
     save_pipeline_review(sales, result)
     kept = load_pipeline_review(sales, "silver.sales")
     assert kept is not None and kept.to_dict() == result.to_dict()

@@ -35,12 +35,12 @@ def _set_ai(root: Path, fmt: str, **values: bool) -> None:
     path = root / f"ducta.{fmt}"
     if fmt == "toml":
         lines = "".join(f"{k} = {str(v).lower()}\n" for k, v in values.items())
-        path.write_text(path.read_text() + f"\n[ai]\n{lines}")
+        path.write_text(path.read_text() + f"\n[server.ai]\n{lines}")
     else:
         import json
 
         data = json.loads(path.read_text())
-        data["ai"] = values
+        data.setdefault("server", {})["ai"] = values
         path.write_text(json.dumps(data, indent=2))
 
 

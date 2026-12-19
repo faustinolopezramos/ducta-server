@@ -135,7 +135,8 @@ def test_stage_cards_show_each_step_on_sample_rows(app, project):
     src = {"source": str(project)}
     steps = [
         {"filter": "amount >= 0"},
-        {"derive": {"double": "amount * 2"}},
+        {"derive": {"double": "amount * 2", "contact": "upper(email)"}},
+        {"rename": {"email": "correo"}},
         {"filter": "ghost > 1"},
     ]
     with _client(app, "viewer") as client:  # no data.read.pii
@@ -146,9 +147,12 @@ def test_stage_cards_show_each_step_on_sample_rows(app, project):
         out["steps"][0]["sentence"] == "Keep the rows where amount >= 0."
         and out["steps"][0]["total"] == 2
     )
-    assert out["steps"][1]["columns"] == ["id", "amount", "email", "double"]
+    assert out["steps"][1]["columns"] == ["id", "amount", "email", "double", "contact"]
     assert all(r["email"] != "a@x" for r in out["steps"][1]["rows"])  # personal data masked
-    assert "ghost" in out["steps"][2]["error"]
+    # Review 2026-12-12: renamed or derived, the values still showed.
+    shown = str(out["steps"][1]["rows"]) + str(out["steps"][2]["rows"])
+    assert "@X" not in shown.upper(), shown
+    assert "ghost" in out["steps"][3]["error"]
 
 
 def test_a_daily_quota_refuses_more_goals_and_says_why(app, project, monkeypatch):
@@ -301,5 +305,5 @@ def test_each_step_uses_its_own_model_and_the_director_obeys_the_project(tmp_pat
     assert goals._provider_for("configure", tmp_path).config.model == "large"
     (tmp_path / "ducta.yaml").write_text("name: x\n")
     assert goals._director_provider(tmp_path) is not None
-    (tmp_path / "ducta.yaml").write_text("name: x\nai: {enabled: false}\n")
+    (tmp_path / "ducta.yaml").write_text("name: x\nserver: {ai: {enabled: false}}\n")
     assert goals._director_provider(tmp_path) is None

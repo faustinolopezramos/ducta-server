@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,13 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Which model answers, per machine or server: ``~/.ducta/ai.toml`` (``DUCTA_HOME``), with
+``DUCTA_AI_*`` environment variables over it, and the presets ``ducta-server setup``
+offers (``ollama``, ``lmstudio``, ``openai``, ``anthropic``, ``gemini``; any other
+OpenAI-compatible endpoint by its URL). Never a key: keys come from
+:mod:`ducta_server.ai.secrets`. A ``[steps.<step>]`` table may give one step of the agents'
+journey another model (:func:`step_config`).
 """
 
 from __future__ import annotations

@@ -26,7 +26,7 @@ SALES = (
 )
 
 
-POLICY = "\nsentinel:\n  enabled: true\n  environments: [dev]\n"
+POLICY = "\nserver:\n  sentinel:\n    enabled: true\n    environments: [dev]\n"
 
 
 class NoRuns:
@@ -42,13 +42,17 @@ def sales(tmp_path, certs) -> Path:
     return root
 
 
+#: Runs of yesterday: fixed dates fell out of the Sentinel's 30-day history a month later.
+_DAY = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d")
+
+
 def _cert(i: int, duration: float, pipeline: str = "bronze.sales", **kw: Any) -> Dict[str, Any]:
     return {
         "run_id": f"r{i}",
         "pipeline": pipeline,
         "status": "success",
-        "started_at": f"2026-11-12T10:{i:02d}:00+00:00",
-        "ended_at": f"2026-11-12T10:{i:02d}:30+00:00",
+        "started_at": f"{_DAY}T10:{i:02d}:00+00:00",
+        "ended_at": f"{_DAY}T10:{i:02d}:30+00:00",
         "duration_seconds": duration,
         "nodes": [],
         **kw,
@@ -94,7 +98,9 @@ def test_a_late_pipeline_opens_an_sla_incident(sales, certs):
 
 
 def test_stale_nodes_open_a_stale_incident(sales, certs, monkeypatch):
-    (sales / "ducta.yaml").write_text((sales / "ducta.yaml").read_text() + "  rerun_stale: true\n")
+    (sales / "ducta.yaml").write_text(
+        (sales / "ducta.yaml").read_text() + "    rerun_stale: true\n"
+    )
     monkeypatch.setattr(
         "ducta_server.projects.store.staleness.node_freshness",
         lambda store, latest: {

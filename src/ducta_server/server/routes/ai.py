@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -1043,7 +1043,7 @@ def _job_extend(run: _JobRun) -> Any:
 
 
 def _job_new(run: _JobRun) -> Any:
-    # An intent, not code (Ducta's ADR 0002): a person checks its examples, then compiles it.
+    # An intent, not code: a person checks its examples, then compiles it.
     from ducta_server.intent.draft import draft_intent
 
     return draft_intent(

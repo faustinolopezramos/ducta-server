@@ -19,6 +19,9 @@ def _project(tmp_path: Path, fn_source: str) -> V2ProjectStore:
     )
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "m.py").write_text(fn_source)
+    # The source is there: `ducta check` warns about a local source file that is not.
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "raw.csv").write_text("id\n1\n")
     store = V2ProjectStore.detect(tmp_path)
     assert store is not None
     return store
@@ -46,7 +49,8 @@ def test_a_matching_signature_has_no_problem(tmp_path):
 def test_an_input_the_function_does_not_take(tmp_path):
     codes = _codes(_project(tmp_path, "def clean(df):\n    return df\n"))
     assert ("input_not_a_parameter", "error") in codes
-    assert ("parameter_not_given", "warning") in codes
+    # An error, as in the run's preflight: the node would fail when it runs.
+    assert ("parameter_not_given", "error") in codes
 
 
 def test_kwargs_accepts_any_input(tmp_path):
@@ -59,3 +63,10 @@ def test_a_draft_of_the_source_is_what_is_checked(tmp_path):
     assert ("function_not_found", "error") in codes
     # … and nothing was written.
     assert "def clean" in (tmp_path / "src" / "m.py").read_text()
+
+
+def test_a_project_that_does_not_run_is_said_not_skipped(tmp_path):
+    # Files Ducta's loader accepts, but no runnable project: the preflight said nothing.
+    store = _project(tmp_path, "def clean(orders):\n    return orders\n")
+    problems = validate_draft(store, {"pipelines/empty.yaml": "nodes: {}\n"})
+    assert any("has no nodes" in p.message and p.severity == "error" for p in problems)

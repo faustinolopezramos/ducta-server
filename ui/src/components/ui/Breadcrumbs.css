@@ -50,11 +50,13 @@
 @media (max-width: 768px) {
   .ducta-breadcrumbs__link { max-width: 120px; }
   .ducta-breadcrumbs__current { max-width: 160px; }
+  .ducta-breadcrumbs__item:has(.ducta-breadcrumbs__current) { flex: 0 1 auto; }
 }
 
 .ducta-breadcrumbs__switch {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   justify-content: center;
   width: 24px;
   height: 24px;
@@ -68,3 +70,8 @@
 }
 .ducta-breadcrumbs__switch:hover,
 .ducta-breadcrumbs__switch:focus-visible { background: var(--surface-hover); color: var(--text); }
+
+/* A phone has room for one name: the page's own. The project is one tap away in the bar below. */
+@media (max-width: 560px) {
+  .ducta-breadcrumbs__item:has(~ .ducta-breadcrumbs__item) { display: none; }
+}

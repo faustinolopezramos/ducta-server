@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Moving a project's engine connections out of its plain-text ``.env`` (ADR 0003 §4): each
+Moving a project's engine connections out of its plain-text ``.env``: each
 source of the project's sources file that keeps a login in ``.env`` becomes its owner's
 personal connection (credential encrypted, version 1) and a live binding in the project,
 under the same name — so ingest nodes keep working, now with credentials the server

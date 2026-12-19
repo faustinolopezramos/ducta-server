@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,9 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Request and response models of ``/api/projects``: a project, the list, and creating,
+importing and updating one.
 """
 
 from __future__ import annotations
@@ -40,6 +43,9 @@ class ProjectResponse(BaseModel):
         "('' when the workspace is the project) — the prefix of its files in /workspace/files",
     )
     pipeline_count: int = Field(default=0, description="Number of pipelines in this project")
+    pipeline_types: Dict[str, str] = Field(
+        default_factory=dict, description="Pipeline name → batch, streaming, ml or hybrid"
+    )
     config_status: str = Field(
         default="ok",
         description="'ok', or 'invalid' when the configuration does not load — the project is "

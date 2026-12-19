@@ -1,11 +1,11 @@
 Intents
 =======
 
-An **intent** says what one dataset must be: its inputs, its columns, the rules
-it obeys and examples of rows in and the exact rows out. A model writes the code
-for it **once** (``ducta-server compile``). Ducta then **proves** that code against the
-intent, with no model, and records the proof in a lock. Runs never call a model: they
-run ordinary, reviewable code.
+An **intent** says what one dataset must be: its inputs, its columns, its rules, and
+examples of rows in with the exact rows out. A model writes the code for it **once**
+(``ducta-server compile``). Ducta then **proves** that code against the intent, without a
+model, and records the proof in a lock. Runs never call a model: they run ordinary code
+you can review.
 
 .. code-block:: text
 
@@ -15,37 +15,56 @@ run ordinary, reviewable code.
                                                                               │
                                  a run ducta-server launches ◀── checks the lock (no model)
 
-Intents belong to ducta-server; Ducta, the engine, does not read them.
+Intents belong to ducta-server; Ducta, the engine, does not read them. The result you
+approve in **Build** is an intent. This page is for writing and checking them yourself.
 
-Why it is built this way:
+Why it is built this way
+------------------------
 
-- the model writes only the body of one function. Ducta writes the pipeline
-  YAML and its quality checks itself, so they are the same every time;
-- the code is proved on the examples you wrote and on a sample of the real
-  inputs, in a separate process over a copy of the project. A failed example
-  goes back to the model with its rows (yours). A rule that fails on real data
-  goes back by name only: **real rows never reach the model**;
-- the code is yours: edit it, then prove it again without a model
+- **The model writes one function body.** Ducta writes the pipeline YAML and its quality
+  checks, so they are the same every time.
+- **The code is proved** on your examples and on a sample of the real inputs, in a
+  separate process over a copy of the project. A failed example goes back to the model
+  with its rows (yours). A rule that fails on real data goes back by name only: **real**
+  **rows never reach the model**.
+- **The code is yours.** Edit it, then prove it again without a model
   (``ducta-server compile --verify``).
+
+In the web app
+--------------
+
+**Quality › Intents** lists every intent with its state, and tags streaming (``stream``)
+and ML (``ml``) ones. To create one, go to **Build › Start from an intent**: **Draft with**
+**AI** writes it from a description, **Write it** gives you a file to fill in.
+
+Open an intent to compare what it asks for (want, inputs, columns, examples) with what
+was proved (passing examples, rules, sample, and the model that compiled it).
+
+- **Compile**: a model writes the code; you review it before it is saved.
+- **Verify**: proves the code again, without a model. Use it after editing the code by
+  hand (needs ``pipeline.write``).
+
+From the API: ``GET /api/projects/{id}/intents``, ``GET …/intents/{name}``,
+``POST …/intents/{name}/verify`` and the AI job ``kind: intent_compile``.
 
 Write an intent
 ---------------
+
+Create it by hand:
 
 .. code-block:: bash
 
    ducta-server intent new daily_store_sales --from raw_sales raw_returns --produces gold.sales.daily_store_sales
 
-Both ends must be datasets of the catalog: the intent says *what*, the catalog
-says *where* (format, path), as for any other dataset.
+Both ends must be catalog datasets: the intent says *what*, the catalog says *where*
+(format, path).
 
-Or let a model draft it from a description, then check its examples:
+Or let a model draft it from a description (it writes only the intent and the catalog
+entry of a new output, never code), then check its examples:
 
 .. code-block:: bash
 
    ducta-server new "net sales per store and day; a return counts on its sale day"
-
-It writes only the intent (and the catalog entry of a new output), never code.
-Drafting with a model is the separate ducta-server package (``pip install ducta-server``).
 
 .. code-block:: yaml
 
@@ -84,61 +103,47 @@ Drafting with a model is the separate ducta-server package (``pip install ducta-
 
 .. list-table::
    :header-rows: 1
-   :widths: 18 82
 
    * - Key
      - Meaning
    * - ``want``
-     - What the dataset is, in words. The only free text, and only the model reads it.
+     - What the dataset is, in words. The only free text, and only the model reads it
    * - ``from``
-     - Input datasets of the catalog. A list names the function's parameters
-       after them (``raw_sales``); a mapping ``{param: dataset}`` names them yourself.
+     - Input catalog datasets. A list names the function's parameters after them (``raw_sales``); a mapping ``{param: dataset}`` names them yourself
    * - ``produces``
-     - The catalog dataset it writes. Nobody else may write it.
+     - The catalog dataset it writes. Nobody else may write it
    * - ``grain``
-     - The columns that identify one row: checked as ``duplicates`` with no
-       duplicate allowed. In a streaming intent, within each micro-batch only.
+     - The columns that identify one row, checked as ``duplicates`` with none allowed. In a streaming intent, within each micro-batch only
    * - ``columns``
-     - Every output column, with a Spark ``type`` (``string``, ``bigint``,
-       ``decimal(12,2)``, ``date``…). ``not_null`` becomes ``null_rate``,
-       ``min``/``max`` a ``range`` check. ``tolerance`` bounds a numeric
-       difference when the examples are compared.
+     - Every output column, with a Spark ``type`` (``string``, ``bigint``, ``decimal(12,2)``, ``date``…). ``not_null`` becomes ``null_rate``, ``min``/``max`` a ``range`` check. ``tolerance`` bounds a numeric difference when examples are compared
    * - ``rules``
-     - Any Ducta check, in the same syntax as a node's ``quality.checks``.
-       Clock-bound checks (``freshness``, ``anomaly_detection``…) run with the
-       pipeline, not while compiling.
+     - Any Ducta check, in the syntax of a node's ``quality.checks``. Clock-bound checks (``freshness``, ``anomaly_detection``…) run with the pipeline, not while compiling
    * - ``examples``
-     - Rows in (``given``, per input) and the exact rows out (``expect``). Row
-       order does not count; only the columns an expected row names are
-       compared. ``expect: []`` means no row. ``start_date``/``end_date`` set
-       the run window for an intent with ``requires_dates: true``.
+     - Rows in (``given``, by dataset name as in ``from``) and the exact rows out (``expect``). Row order does not count; only the columns an expected row names are compared. ``expect: []`` means no rows. ``start_date``/``end_date`` set the run window when ``requires_dates: true``
    * - ``requires_dates``
-     - ``true``: the function receives ``start_date`` and ``end_date``, and
-       every example must set both.
+     - ``true``: the function receives ``start_date`` and ``end_date``, and every example sets both
    * - ``type``
-     - ``batch`` (the default), ``streaming`` or ``ml``: the pipeline type it
-       compiles into. See :ref:`intent-types`.
+     - ``batch`` (default), ``streaming`` or ``ml``: the pipeline type it compiles into. See :ref:`Streaming, ML and hybrid <intents-streaming-ml-and-hybrid>`
    * - ``stream``
-     - ``type: streaming`` only: ``output_mode`` (``append``, the default;
-       ``update``, ``complete``) and ``trigger``.
+     - ``type: streaming`` only: ``output_mode`` (``append`` by default, ``update``, ``complete``) and ``trigger``
    * - ``ml_stage``
-     - ``type: ml`` only: ``feature_engineering`` (the default and, for now,
-       the only stage an intent compiles).
+     - ``type: ml`` only: ``feature_engineering``, the default and for now the only stage an intent compiles
 
-The example rows are typed like the real inputs when those can be read here
-(their schema wins), so ``ts: "2026-11-18 10:00:00"`` arrives as a timestamp if
-the source has a timestamp column.
+Example rows are typed like the real inputs when those can be read here (their schema
+wins): ``ts: "2026-11-18 10:00:00"`` arrives as a timestamp if the source column is one.
 
-.. _intent-types:
+.. _intents-streaming-ml-and-hybrid:
 
 Streaming, ML and hybrid
 ------------------------
 
-**Streaming.** ``type: streaming`` compiles into a ``kind: stream`` node. The
-first ``from`` dataset is the stream (a catalog dataset a stream can read:
-json/csv/parquet with a ``schema``, or delta); every other one is a table it
-looks up (``stream.lookups``). The model writes a transform
-``def <name>(df, params)``; Ducta registers it.
+Streaming
+~~~~~~~~~
+
+``type: streaming`` compiles into a ``kind: stream`` node. The first ``from`` dataset is the
+stream (json/csv/parquet with a ``schema``, or Delta). Every other one is a lookup table
+(``stream.lookups``). The model writes a transform ``def <name>(df, params)``; Ducta
+registers it.
 
 .. code-block:: yaml
 
@@ -162,39 +167,43 @@ looks up (``stream.lookups``). The model writes a transform
        expect:
          - {event_id: e1, amount: 5.0, segment: gold}
 
-Each example runs as a **real micro-batch**: its stream rows are read with
-``readStream``, go through the transform and are written to a memory sink with
-the intent's output mode and an ``availableNow`` trigger. What a streaming query
-refuses — an aggregation without a watermark in append mode — fails the example
-as it would fail the pipeline, and only what the micro-batch emits is compared
-(with a watermark, only closed windows). The lookups reach the transform as the
-engine gives them (``read_lookup(df.sparkSession, params["customers"])``). The
-static step also runs ``ducta stream plan``. The rules run on a static sample of
-the real inputs, and with the pipeline on every micro-batch (a blocking gate
-quarantines the batch). So the ``grain`` holds within a micro-batch: a row
-repeated in a later batch is not caught (the compiled YAML says so); dedupe in
-the transform when that matters. A streaming intent has no ``requires_dates``.
+- Each example runs as a **real micro-batch**: read with ``readStream``, through the
+  transform, into a memory sink with the intent's output mode and an ``availableNow``
+  trigger. What a streaming query refuses (an aggregation without a watermark in append
+  mode) fails the example as it would fail the pipeline. Only what the micro-batch emits
+  is compared (with a watermark, only closed windows).
+- Lookups reach the transform as the engine gives them:
+  ``read_lookup(df.sparkSession, params["customers"])``. The static step also runs
+  ``ducta stream plan``.
+- Rules run on a static sample of the real inputs, and with the pipeline on every
+  micro-batch (a blocking gate quarantines the batch). The ``grain`` therefore holds within
+  a micro-batch only; deduplicate in the transform when that matters.
+- A streaming intent has no ``requires_dates``.
 
-**ML.** ``type: ml`` compiles a feature-engineering node
-(``ml_stage: feature_engineering``), proved exactly like a batch one: its rows
-can be stated in examples. Training and evaluation depend on the model, so an
-intent does not compile them: write those nodes yourself (`Ducta's MLOps guide <https://ducta.readthedocs.io/en/stable/mlops.html>`_).
+ML
+~~~
 
-**Hybrid.** A hybrid flow is two intents: a batch one producing a table, and a
-streaming one listing that table in ``from`` after its stream. Ducta writes
-``depends_on`` with the pipelines that produce a streaming intent's lookups, so
-a chained run builds the table before the stream starts. ``type: hybrid`` is
-refused with this explanation.
+``type: ml`` compiles a feature-engineering node (``ml_stage: feature_engineering``), proved
+like a batch one. Training and evaluation depend on the model, so an intent does not
+compile them: write those nodes yourself
+(`Ducta's MLOps guide <https://ducta.readthedocs.io/en/stable/mlops.html>`__).
+
+Hybrid
+~~~~~~
+
+A hybrid flow is two intents: a batch one producing a table, and a streaming one listing
+that table in ``from`` after its stream. Ducta writes ``depends_on`` with the pipelines that
+produce a streaming intent's lookups, so a chained run builds the table before the stream
+starts. ``type: hybrid`` is refused with this explanation.
 
 Compile it with a model
 -----------------------
 
-Compiling with a model is part of ducta-server (``pip install ducta-server``). Choose a
-model once (``ducta-server setup``), then:
+Choose a model once (``ducta-server setup``, or **AI › Settings**), then:
 
 .. code-block:: bash
 
-   ducta-server compile daily_store_sales -e dev
+   ducta-server compile daily_store_sales --env dev
 
 .. code-block:: text
 
@@ -222,38 +231,42 @@ model once (``ducta-server setup``), then:
 
    ✓ Applied. Lock written: intents/daily_store_sales.lock.json
 
-``--yes`` applies without asking (CI); without a terminal and without ``--yes``
-nothing is written (exit 3). ``-e`` is the environment the sample of real data
-is read from (``--sample-rows``, 5000 by default); when the inputs cannot be
-read there, the rules are reported as not checked on real data and the lock
-says so. A draft that is not proved can still be revised
-(``ducta-server revise <draft> --note "…"``) or applied with ``--force`` to finish by
-hand; forced code gets no lock until ``ducta-server compile --verify`` proves it.
+.. list-table::
+   :header-rows: 1
 
-For an intent with ``requires_dates: true`` the sample is read and computed with
-a run window: ``--start-date``/``--end-date`` (on ``ducta-server compile`` and
-``ducta-server compile --verify``), or by default the one the examples span (the earliest
-``start_date`` to the latest ``end_date``). The lock keeps the window used.
+   * - Option
+     - Effect
+   * - ``--yes``
+     - Apply without asking (CI). Without a terminal and without ``--yes``, nothing is written (exit 3)
+   * - ``--env``
+     - Environment the real-data sample is read from. If the inputs cannot be read there, the rules are reported as not checked on real data, and the lock says so
+   * - ``--sample-rows``
+     - Size of that sample (default 5000)
+   * - ``--start-date``, ``--end-date``
+     - Run window for ``requires_dates: true`` (also with ``--verify``). By default, the window the examples span. The lock keeps the window used
+   * - ``--force``
+     - Apply a draft that is not proved, to finish by hand. It gets no lock until ``ducta-server compile --verify`` proves it
 
-The proof runs in a copy of the project: the configuration and the folders the
-draft writes into are copied, every other folder (``data/``, ``lib/`` helpers,
-models) is linked, so large data costs nothing and code the function imports
-is found. The web server proves at most as many intents at a time as it runs
-AI jobs (2); more answer 429.
+A draft that is not proved can also be revised: ``ducta-server revise <draft> --note "…"``.
+
+The proof runs in a copy of the project: configuration and the folders the draft writes
+into are copied; every other folder (``data/``, ``lib/`` helpers, models) is linked, so large
+data costs nothing. The web server proves at most as many intents at once as it runs AI
+jobs (2); more answer ``429``.
 
 Write the code yourself
 -----------------------
 
-A model is optional. ``--stub`` writes the pipeline YAML and an empty function;
-you write the body:
+A model is optional. ``--stub`` writes the pipeline YAML and an empty function; you write
+the body:
 
 .. code-block:: bash
 
    ducta-server compile daily_store_sales --stub      # pipelines/daily_store_sales.{yaml,py}
    ducta-server compile --verify daily_store_sales    # prove it, write the lock (edited_by: human)
 
-``--verify`` is also what you run after editing compiled code. It never asks a
-model and exits 3 when the code is not proved (the lock is left as it was).
+Run ``--verify`` after editing compiled code too. It never calls a model, and exits 3 when
+the code is not proved (the lock is left as it was).
 
 Keep code and intent in step
 ----------------------------
@@ -270,10 +283,10 @@ Keep code and intent in step
    returns_by_reason  ● code edited     pipelines/returns_by_…      ducta-server compile --verify returns_by_reason
    stock_snapshot     ● source changed  raw_stock: catalog entry…   ducta-server compile stock_snapshot
 
-Before a run it launches (from the web app, a schedule or Sentinel), ducta-server makes
-the same check, in milliseconds and with no model. In a **protected environment**
-(``prod`` by default, see ``governance.protected_environments``) it refuses to run code
-that no longer answers its intent; elsewhere it warns and runs:
+Before every run it launches (web app, schedule or Sentinel), ducta-server makes the same
+check, in milliseconds and without a model. In a **protected environment** (``prod`` by
+default; see ``server.protected_environments``) it refuses code that no longer answers
+its intent. Elsewhere it warns and runs:
 
 .. code-block:: text
 
@@ -282,51 +295,42 @@ that no longer answers its intent; elsewhere it warns and runs:
      prod is protected, so Ducta will not run code that no longer matches its intent.
      fix:  ducta-server compile customer_ltv
 
-When the pipeline runs as part of a chain, a protected environment refuses before the
-chain's **first** step.
+In a chain, a protected environment refuses before the chain's **first** step.
 
 .. warning::
 
    A run started with ``ducta start`` is **not** checked: the engine knows nothing about
-   intents. Where that matters, run ``ducta-server intent status`` in CI and fail the
-   build unless every intent is in sync.
+   intents. Where that matters, run ``ducta-server intent status`` in CI and fail the build
+   unless every intent is in sync.
 
-When only the checks of an intent changed (``rules``, ``min``/``max``, ``not_null``,
-``grain``) the code may still answer it: ``ducta-server compile --verify`` writes
-``pipelines/<name>.yaml`` again from the intent (that file is generated), keeps your
-function, and proves it against the new checks, with no model.
-
-In the web app
---------------
-
-**Intents** in a project's rail lists every intent with its state, and tags a
-streaming (``stream``) or ML (``ml``) one. One intent shows what it asks for
-(want, what it reads, columns, examples) beside what was proved (the lock's
-examples, rules, sample and coverage, and the model that compiled it). *Reads*
-names a stream's source, its lookups and output mode, or an ML intent's stage;
-a dataset another intent produces links to that intent (the table of a hybrid
-flow).
-**Compile** opens the AI draft dialog; **Verify** proves the code again without
-a model (``pipeline.write``). From the API: ``GET /api/projects/{id}/intents``,
-``GET …/intents/{name}``, ``POST …/intents/{name}/verify`` and the AI job
-``kind: intent_compile``.
+When only an intent's checks changed (``rules``, ``min``/``max``, ``not_null``, ``grain``), the
+code may still answer it. ``ducta-server compile --verify`` regenerates
+``pipelines/<name>.yaml`` from the intent, keeps your function and proves it against the
+new checks, without a model.
 
 An intent owns its files
 ------------------------
 
-``pipelines/<name>.yaml`` and the intent's module are changed through the intent.
-``ducta-server fix``, ``ducta-server extend``, quality proposals and Sentinel's fix
-drafts refuse an intent's pipeline and point at ``ducta-server compile <name>`` (a new
-check is a rule in the intent); documentation proposals leave its file out; and
-no other draft may write those files. Editing the code by hand stays allowed:
-prove it with ``ducta-server compile --verify <name>``.
+``pipelines/<name>.yaml`` and the intent's module change only through the intent:
 
-What is not covered yet
------------------------
+- ``ducta-server fix``, ``ducta-server extend``, quality proposals and Sentinel's fix drafts
+  refuse an intent's pipeline and point at ``ducta-server compile <name>``. A new check is a
+  rule in the intent.
+- Documentation proposals leave its file out, and no other draft may write those files.
+- Editing the code by hand is allowed: prove it with ``ducta-server compile --verify <name>``.
 
-- One intent compiles into one node. Several datasets are several intents; a
-  hybrid flow is a batch intent plus a streaming one.
-- A streaming intent reads one stream (no stream-stream joins); ML intents
-  compile features only, not training or evaluation.
+Not covered yet
+---------------
+
+- One intent compiles into one node. Several datasets are several intents; a hybrid flow
+  is a batch intent plus a streaming one.
+- A streaming intent reads one stream (no stream-stream joins). ML intents compile
+  features only, not training or evaluation.
 - Sentinel does not yet propose a recompile when a source changes;
   ``ducta-server intent status --deep`` shows it.
+
+See also
+--------
+
+- :doc:`AI: drafting, fixing and reviewing </ai>`: choosing the model and the other drafts.
+- :doc:`Command line </cli>`: ``intent``, ``compile`` and their options.

@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Data products (Horizon 2, ADR 0008): publish a certified output, ask about it (by plan
+Data products (Horizon 2): publish a certified output, ask about it (by plan
 or in words) reading only it, its insights; a person's certification of a run, which
 refreshes the dashboards; and whether Horizon 2's gate is met. The rules are
 :mod:`ducta_server.analyst.products`; this module is HTTP.
@@ -37,7 +37,7 @@ from ducta_server.analyst import dashboards, products
 from ducta_server.server.db.stores.analysis_store import AnalysisStore
 from ducta_server.server.dependencies import CurrentUserDep, WorkspaceManagerDep, require_permission
 from ducta_server.server.routes import analyst as analyst_routes
-from ducta_server.server.routes.understand import _env, _http, _root
+from ducta_server.server.routes.understand import _can_read_rows, _env, _http, _root
 
 router = APIRouter(prefix="/projects", tags=["Data products"])
 READ = [Depends(require_permission("pipeline.read"))]
@@ -131,6 +131,7 @@ async def query(
     user: CurrentUserDep,
 ) -> Dict[str, Any]:
     root, env = _root(manager, project_id), _env(body.env)
+    _can_read_rows(user, env, root)  # an answer is the data of its environment
     with errors():
         product = await store.product(project_id, product_id)
         fresh = await _fresh(root, env, product["dataset"])
@@ -153,6 +154,7 @@ async def ask(
 
     await quotas.check(user, "questions")
     root, env = _root(manager, project_id), _env(body.env)
+    _can_read_rows(user, env, root)
     with errors():
         product = await store.product(project_id, product_id)
         fresh = await _fresh(root, env, product["dataset"])
@@ -161,7 +163,7 @@ async def ask(
         if provider is None:
             raise HTTPException(
                 status_code=409,
-                detail="Questions in words need a model (Settings › AI); ask by plan instead.",
+                detail="Questions in words need a model (AI › Settings); ask by plan instead.",
             )
         scope = products.restrict(
             await analyst_routes.scope_for(project_id, root, env, user)(), product
@@ -182,6 +184,7 @@ async def insights(
     env: str = "dev",
 ) -> Dict[str, Any]:
     root, env = _root(manager, project_id), _env(env)
+    _can_read_rows(user, env, root)
     with errors():
         product = await store.product(project_id, product_id)
         fresh = await _fresh(root, env, product["dataset"])
@@ -211,7 +214,7 @@ async def certify(
 @router.get(
     "/{project_id}/horizon2/gate",
     dependencies=READ,
-    summary="Whether Horizon 2's gate is met (ADR 0008 §1)",
+    summary="Whether the builder's usability test is recorded as passed",
 )
 async def gate(project_id: str, manager: WorkspaceManagerDep) -> Dict[str, Any]:
     _root(manager, project_id)
@@ -220,6 +223,6 @@ async def gate(project_id: str, manager: WorkspaceManagerDep) -> Dict[str, Any]:
         "per_project_access": True,
         "builder_usability_test": usability,
         "met": usability,
-        "note": "The builder's usability test with a non-programmer (ADR 0007) is recorded by "
+        "note": "The builder's usability test with a non-programmer is recorded by "
         "setting DUCTA_H2_USABILITY_PASSED=true once passed.",
     }

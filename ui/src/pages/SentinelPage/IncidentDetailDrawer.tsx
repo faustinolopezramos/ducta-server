@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState, type MouseEvent } from "react";
+import { useRef, useState } from "react";
 import { IconX } from "@tabler/icons-react";
 import { Button } from "../../components/ui/Button";
+import { Overlay } from "../../components/ui/Overlay";
 import { PermittedButton } from "../../components/ui/PermittedButton";
 import { AIDraftDialog } from "../../components/AI/AIDraftDialog";
 import { renderExplanation } from "../../components/AI/AIExplanation";
@@ -41,15 +42,9 @@ export function IncidentDetailDrawer({
   const incident = data ?? initial ?? null;
   const ref = useRef<HTMLElement>(null);
   useDialogA11y(ref, onClose);
-  const onBackdrop = useCallback(
-    (e: MouseEvent<HTMLDivElement>) => {
-      if (e.target === e.currentTarget) onClose();
-    },
-    [onClose],
-  );
 
   return (
-    <div className="rel-drawer-backdrop" role="presentation" onClick={onBackdrop}>
+    <Overlay className="rel-drawer-backdrop" onClose={onClose}>
       <aside
         ref={ref}
         className="rel-drawer"
@@ -72,7 +67,7 @@ export function IncidentDetailDrawer({
           <Incident projectId={projectId} incident={incident} protectedEnvs={protectedEnvs} onClose={onClose} />
         )}
       </aside>
-    </div>
+    </Overlay>
   );
 }
 

@@ -1,7 +1,7 @@
 /**
  * UNDERSTAND — what a project's data contains (profiles), how its tables relate
  * (discovery), and what its numbers mean (the semantic model), as the API
- * (`ducta_server.server.routes.understand`, ADR 0003) serves them.
+ * (`ducta_server.server.routes.understand`) serves them.
  *
  * Every change of meaning is a revision: people write drafts, a model writes
  * suggestions, and only an approver makes a revision official.
@@ -200,7 +200,11 @@ export const useProfile = (projectId: string, dataset: string | null, envOverrid
     queryKey: qk.understand.profile(projectId, dataset ?? "", env),
     queryFn: async () => {
       try {
-        return (await executionClient.get(`${base(projectId)}/understand/datasets/${ds(dataset!)}/profile`, { params: { env } })).data;
+        return (await executionClient.get(`${base(projectId)}/understand/datasets/${ds(dataset!)}/profile`, {
+          params: { env },
+          // "Not profiled yet" is an answer the page shows, not an error to announce.
+          expectedStatuses: [404],
+        })).data;
       } catch (e) {
         if (extractError(e).status === 404) return null;
         throw e;

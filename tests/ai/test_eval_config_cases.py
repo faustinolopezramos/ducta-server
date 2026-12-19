@@ -92,5 +92,5 @@ def test_the_check_hint_needs_a_model_and_the_projects_consent(tmp_path, monkeyp
     save_config(AIConfig(provider="ollama", model="m", base_url="http://localhost:1/v1"))
     assert ai_available(root)
     text = (root / "ducta.yaml").read_text()
-    (root / "ducta.yaml").write_text(text + "ai: {enabled: false}\n")
+    (root / "ducta.yaml").write_text(text + "server:\n  ai: {enabled: false}\n")
     assert not ai_available(root)

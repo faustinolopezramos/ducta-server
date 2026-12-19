@@ -3,6 +3,7 @@ import { IconAdjustments } from "@tabler/icons-react";
 import { useEnvironmentsCompare } from "../../api/queries";
 import { EmptyState, Skeleton } from "../../components/ui";
 import "./EnvironmentsDiff.css";
+import { useWorkMode } from "../../hooks/useWorkMode";
 
 function show(value: unknown): string {
   if (value === null || value === undefined) return "—";
@@ -16,6 +17,7 @@ function show(value: unknown): string {
  * dev are found by eye — or by "only differences".
  */
 export function EnvironmentsDiff({ projectId }: { projectId: string }) {
+  const engineering = useWorkMode().mode === "engineering";
   const { data, isLoading, isError } = useEnvironmentsCompare(projectId);
   const [onlyDiff, setOnlyDiff] = useState(true);
   const [filter, setFilter] = useState("");
@@ -39,7 +41,7 @@ export function EnvironmentsDiff({ projectId }: { projectId: string }) {
       <EmptyState
         icon={IconAdjustments}
         title="No environments"
-        description="This project declares no environments in ducta.yaml, so every run uses the base configuration."
+        description={`This project declares no environments${engineering ? " in ducta.yaml" : ""}, so every run uses the base configuration.`}
       />
     );
 
@@ -60,7 +62,9 @@ export function EnvironmentsDiff({ projectId }: { projectId: string }) {
         </label>
         <span className="env-diff__count">{rows.length} keys</span>
       </div>
-      <div className="env-diff__scroll">
+      {/* It scrolls sideways, and the keyboard has to reach it. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+      <div className="env-diff__scroll" role="region" aria-label="Differences between environments" tabIndex={0}>
         <table className="env-diff__table">
           <thead>
             <tr>

@@ -3,6 +3,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { HUDToolbar } from "./HUDToolbar";
 import { useCanvasZoom } from "./canvasZoom";
 
+const view = vi.hoisted(() => ({ mode: "engineering" as "engineering" | "builder" }));
+vi.mock("../../hooks/useWorkMode", () => ({ useWorkMode: () => ({ mode: view.mode, canEngineer: true }) }));
+
 vi.mock("../../store/builderStore", () => ({
   useBuilderStore: (select: (s: unknown) => unknown) =>
     select({ historyIndex: 0, history: [], undo: () => {}, redo: () => {} }),
@@ -46,7 +49,7 @@ describe("HUDToolbar", () => {
 
     const onScopeChange = vi.fn();
     render(<HUDToolbar {...base} scope="chain" onScopeChange={onScopeChange} />);
-    expect(screen.getByRole("button", { name: /^View/ })).toHaveAccessibleName("View: with chain, ↓");
+    expect(screen.getByRole("button", { name: /^View/ })).toHaveAccessibleName("View: with chain · ↓");
     openView();
     expect(screen.getByRole("radio", { name: "With the upstream chain" })).toBeChecked();
     fireEvent.click(screen.getByRole("radio", { name: "Only this pipeline" }));

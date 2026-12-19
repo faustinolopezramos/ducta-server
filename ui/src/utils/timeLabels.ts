@@ -16,6 +16,15 @@ export function formatUtc(iso?: string | null): string {
   );
 }
 
+/** The same moment on the viewer's own clock: "Dec 12, 18:30 local"; empty when that is UTC. */
+export function formatLocal(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime()) || d.getTimezoneOffset() === 0) return "";
+  const at = d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  return `${at} local`;
+}
+
 /** Coarse "in 3h" / "2d ago" style relative label alongside the absolute one. */
 export function formatRelative(iso?: string | null, now: number = Date.now()): string | null {
   if (!iso) return null;

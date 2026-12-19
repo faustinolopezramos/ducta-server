@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -49,7 +49,7 @@ router = APIRouter()
 
 @router.get(
     "/{project_id}/alerts",
-    summary="The project's alert rules (`alerts:` in ducta.yaml)",
+    summary="The project's alert rules (`server.alerts` in ducta.yaml)",
     dependencies=[Depends(require_permission("project.read"))],
 )
 async def get_alert_rules(project_id: str, svc: ProjectServiceDep) -> Dict[str, Any]:
@@ -75,7 +75,7 @@ async def get_alert_rules(project_id: str, svc: ProjectServiceDep) -> Dict[str, 
 
 
 class AlertRuleRequest(BaseModel):
-    """One rule as `alerts:` holds it; checked as the project file checks it."""
+    """One rule as `server.alerts` holds it; checked as the project file checks it."""
 
     when: List[str] = Field(min_length=1)
     pipelines: List[str] = Field(default_factory=lambda: ["*"])
@@ -85,7 +85,7 @@ class AlertRuleRequest(BaseModel):
 @router.post(
     "/{project_id}/alerts",
     status_code=201,
-    summary="Add an alert rule to `alerts:` in ducta.yaml",
+    summary="Add an alert rule to `server.alerts` in ducta.yaml",
     description="Secrets are named by environment variable; their values never reach the file.",
     dependencies=[Depends(require_permission("project.write"))],
 )
@@ -109,7 +109,7 @@ async def add_alert_rule(
 
 
 class AlertTestRequest(BaseModel):
-    rule: int = Field(ge=0, description="Index of the rule in `alerts:`")
+    rule: int = Field(ge=0, description="Index of the rule in `server.alerts`")
 
 
 @router.post(

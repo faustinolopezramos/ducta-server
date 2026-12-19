@@ -1,5 +1,6 @@
-"""The platform's sections of ducta.yaml (alerts, sentinel, ai): Ducta keeps them and
-ignores them; ducta-server validates them (ducta_server.project_sections)."""
+"""The platform's block of ducta.yaml, ``server:`` (alerts, sentinel, ai,
+protected_environments): Ducta keeps it and ignores it; ducta-server validates it
+(ducta_server.project_sections)."""
 
 from __future__ import annotations
 
@@ -14,9 +15,7 @@ SLACK = [{"type": "slack", "webhook_env": "SLACK_WEBHOOK_URL"}]
 
 
 def _project(**sections):
-    governance = SimpleNamespace(protected_environments=["prod", "production"])
-    return SimpleNamespace(governance=governance, alerts=sections.get("alerts", []),
-                           sentinel=sections.get("sentinel", {}), ai=sections.get("ai", {}))  # fmt: skip
+    return SimpleNamespace(project="p", server=sections)
 
 
 @pytest.mark.parametrize("kind", ["failure", "quality_gate", "sla_miss", "slow"])
@@ -57,10 +56,10 @@ def test_ducta_keeps_the_sections_and_the_validation_reports_their_problems(tmp_
     (root / "pipelines").mkdir(parents=True)
     (root / "ducta.yaml").write_text(
         "version: 2\nproject: p\npaths: {input: data, output: output}\n"
-        "ai: {remote: false}\nsentinel: {environments: [prod]}\n"
+        "server:\n  ai: {remote: false}\n  sentinel: {environments: [prod]}\n"
     )
-    project = validate_project(root)  # the engine ignores them: it loads
-    assert project.project.ai == {"remote": False}
+    project = validate_project(root)  # the engine ignores it: it loads
+    assert project.project.server["ai"] == {"remote": False}
     problems = file_problems(root)
     assert len(problems) == 1 and "protected environment" in problems[0].message
     fixed = {"ducta.yaml": (root / "ducta.yaml").read_text().replace("[prod]", "[dev]")}
@@ -77,5 +76,7 @@ def test_the_editor_schema_describes_the_sections_again():
     from ducta_server.project_sections import with_section_schemas
 
     project = with_section_schemas(json_schema())["$defs"]["project"]
-    assert project["properties"]["sentinel"]["$ref"].endswith("SentinelPolicy")
+    server = project["properties"]["server"]["properties"]
+    assert server["sentinel"]["$ref"].endswith("SentinelPolicy")
+    assert "protected_environments" in server
     assert "AIPolicy" in project["$defs"] and "AlertRule" in project["$defs"]

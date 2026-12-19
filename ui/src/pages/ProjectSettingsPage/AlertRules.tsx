@@ -7,6 +7,7 @@ import { apiErrorMessage } from "../../api/mutations/errors";
 import { Button, EmptyState, PermittedButton, Skeleton } from "../../components/ui";
 import { toastStore } from "../../hooks/useModalStack";
 import { routes } from "../../utils/routes";
+import { useWorkMode } from "../../hooks/useWorkMode";
 
 interface Channel {
   type: string;
@@ -40,7 +41,7 @@ const CHANNELS: { id: "slack" | "teams" | "webhook" | "email"; label: string }[]
 const alertsKey = (projectId: string) => ["server-projects", projectId, "alerts"];
 
 /**
- * A new rule in `alerts:`. Secrets never pass through here: a Slack, Teams or
+ * A new rule in `server.alerts`. Secrets never pass through here: a Slack, Teams or
  * webhook channel names the server's environment variable that holds the URL.
  */
 export function AddAlertForm({ projectId, onDone }: { projectId: string; onDone: () => void }) {
@@ -111,7 +112,7 @@ export function AddAlertForm({ projectId, onDone }: { projectId: string; onDone:
         <span className="alert-form__help">
           {isEmail
             ? "Separate several addresses with commas."
-            : "Set this variable on the server with the webhook URL. The URL itself is never written to ducta.yaml."}
+            : "Set this variable on the server with the webhook URL. The URL itself is never written to the project's files."}
         </span>
       </label>
       {add.isError && <p role="alert" className="alert-form__error">{apiErrorMessage(add.error)}</p>}
@@ -126,11 +127,12 @@ export function AddAlertForm({ projectId, onDone }: { projectId: string; onDone:
 }
 
 /**
- * The project's `alerts:` rules, read from ducta.yaml: what each listens for,
+ * The project's `server.alerts` rules, read from ducta.yaml: what each listens for,
  * where it sends, whether its secret is set in the server's environment — and
  * a test message to prove the route works before a real failure does.
  */
 export function AlertRules({ projectId }: { projectId: string }) {
+  const engineering = useWorkMode().mode === "engineering";
   const [adding, setAdding] = useState(false);
   const { data, isLoading, isError } = useQuery<{ rules: Rule[] }>({
     queryKey: alertsKey(projectId),
@@ -194,10 +196,12 @@ export function AlertRules({ projectId }: { projectId: string }) {
           </li>
         ))}
       </ul>
-      <p className="focus-empty">
-        Rules are saved in <Link to={routes.code(projectId, "ducta.yaml")}>ducta.yaml</Link>. Missed SLAs are checked when a
-        schedule calls POST /api/projects/{projectId}/alerts/check.
-      </p>
+      {engineering && (
+        <p className="focus-empty">
+          Rules are saved in <Link to={routes.code(projectId, "ducta.yaml")}>ducta.yaml</Link>. Missed SLAs are checked when a
+          schedule calls POST /api/projects/{projectId}/alerts/check.
+        </p>
+      )}
     </div>
   );
 }

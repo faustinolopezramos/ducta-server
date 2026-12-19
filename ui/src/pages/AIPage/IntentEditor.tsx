@@ -55,7 +55,7 @@ export function IntentEditor({
   const validName = /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
 
   return (
-    <Modal title="Write an intent" onClose={onClose} width={720}>
+    <Modal title="Write a result wanted" onClose={onClose} width={720}>
       <form
         className="ai-intent-form"
         onSubmit={(e) => {
@@ -72,7 +72,7 @@ export function IntentEditor({
         <Field label="Name" help="Letters, digits and _. Saved as intents/<name>.intent.yaml" error={name && !validName ? "Use letters, digits and _" : undefined}>
           <input className="input-field" value={name} onChange={(e) => setName(e.target.value)} placeholder="daily_store_sales" />
         </Field>
-        <Field label="Intent (YAML)">
+        <Field label="Result wanted (YAML)">
           <textarea
             className="input-field ai-intent-form__yaml"
             rows={18}

@@ -1,3 +1,4 @@
+import { PipelineTypeTag } from "../../components/ui/PipelineTypeTag";
 import { useMemo, useState } from "react";
 import type { Pipeline, ProjectSummary } from "../../types";
 import { useExecutionList } from "../../api/queries";
@@ -100,7 +101,7 @@ export function PipelinesView({
       key: "type",
       header: "Type",
       width: "110px",
-      cell: (r) => <span className="pipeline-type-tag">{r.type.toLowerCase() === "ml" ? "ML" : r.type}</span>,
+      cell: (r) => <PipelineTypeTag type={r.type} />,
     },
     { key: "nodes", header: "Nodes", align: "right", mono: true, width: "80px", cell: (r) => r.nodes },
     {
@@ -179,7 +180,7 @@ export function PipelinesView({
   return (
     <div className="project-content project-list t-container">
       <header className="project-list-head">
-        <h1 className="project-list-title">{project.name}</h1>
+        <h2 className="project-list-title">{project.name}</h2>
         <p className="project-list-meta">
           <span className="project-list-id">{project.id}</span> · {pipelines.length} pipeline
           {pipelines.length !== 1 ? "s" : ""}

@@ -153,6 +153,15 @@
   margin-left: auto;
 }
 
+/* When the words are gone and the row is still short (Engineering adds a
+   lens), the search box gives up its width before any control overlaps. */
+.pipeline-topbar-tools > .canvas-controls:has(.canvas-search),
+.pipeline-topbar .canvas-search,
+.pipeline-topbar .canvas-search__field { min-width: 0; }
+.pipeline-topbar .canvas-search__field input { min-width: 40px; flex-shrink: 1; }
+.pipeline-topbar-tools button,
+.pipeline-topbar-tools .canvas-popover { flex-shrink: 0; }
+
 .pipeline-topbar-tools + .pipeline-topbar-actions {
   padding-left: var(--space-3);
   border-left: 1px solid var(--border);
@@ -674,20 +683,31 @@
   .canvas-search__field input { width: 90px; }
 }
 
+/* What Run does beyond this pipeline, said beside the button. */
+.pipeline-runs-first {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.pipeline-runs-first__short { display: none; }
+
 /* The top bar sheds words before anything overlaps, least useful first: the
    lens names, then Add node's, then the secondary actions'. Every control keeps
    its icon, with its name as tooltip and aria-label; Run keeps its word. */
-@container topbar (max-width: 1200px) {
+@container topbar (max-width: 1360px) {
   .canvas-controls--edit > .canvas-text-btn > span { display: none; }
   .canvas-controls--edit > .canvas-text-btn { width: 28px; padding: 0; }
   .pipeline-topbar .canvas-search__field input { width: 140px; }
 }
 
-@container topbar (max-width: 1120px) {
+@container topbar (max-width: 1240px) {
+  .pipeline-runs-first__long { display: none; }
+  .pipeline-runs-first__short { display: inline; }
   .pipeline-topbar-lead .canvas-segment span { display: none; }
 }
 
-@container topbar (max-width: 980px) {
+@container topbar (max-width: 1100px) {
   .pipeline-action-label,
   .pipeline-type-tag,
   .pipeline-topbar .canvas-view__summary,
@@ -698,7 +718,7 @@
 /* Too narrow for one row: lenses and Run stay on top, the canvas tools take a
    second row of their own instead of squeezing under the actions. The query
    reads the page, not the bar, because the bar's own height changes here. */
-@container page (max-width: 760px) {
+@container page (max-width: 900px) {
   .pipeline-topbar {
     flex-wrap: wrap;
     height: auto;
@@ -717,3 +737,11 @@
   }
   .pipeline-topbar .canvas-search__field input { width: 140px; }
 }
+
+@container page (max-width: 480px) {
+  .pipeline-topbar-tools { gap: var(--space-1); }
+  .pipeline-topbar .canvas-search__field input { width: 48px; }
+}
+
+/* An empty pipeline: imported data to start from, then a blank node. */
+.pipeline-empty__starts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }

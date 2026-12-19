@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Quotas (ADR 0004: after per-project roles): how much one person may spend in a day, so
+Quotas: how much one person may spend in a day, so
 a shared server stays fair and its model bill bounded. Every limit is off (0) unless set:
 
 * ``DUCTA_QUOTA_GOALS_PER_DAY`` — goals a person starts;

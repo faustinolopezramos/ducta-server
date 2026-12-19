@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The Horizon 1 journey as a state machine (ADR 0006 §3): which specialist may act in
+The Horizon 1 journey as a state machine: which specialist may act in
 which state, what it needs and produces, where a person must decide (gates), and where
 a goal goes when a gate is rejected or a run fails. The Director chooses only among the
 moves this allows; no model can pass a gate.

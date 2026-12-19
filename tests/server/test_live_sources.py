@@ -1,4 +1,4 @@
-"""Live sources (ADR 0003 §4): the engine reads at run time; the server keeps the secret
+"""Live sources: the engine reads at run time; the server keeps the secret
 encrypted and gives it to each run's process; nothing on disk. And .env logins move in."""
 
 from __future__ import annotations

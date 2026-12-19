@@ -83,7 +83,7 @@ export function LoginPage() {
             <span className="auth-brand-mark">DUCTA</span>
           </div>
           <h1>Welcome back</h1>
-          <p>Sign in to manage pipelines, real-time data, and MLOps workflows in one workspace.</p>
+          <p>Sign in to open this server's projects: build pipelines, run them and check their results.</p>
           <p className="auth-help">Need access? Contact your workspace administrator.</p>
         </div>
 

@@ -120,6 +120,7 @@ export function ContractList({
           <span className="contract-node-cell" data-row-id={row.id}>
             <span
               className={`node-card-status${state ? ` status-dot-${state}` : ""}`}
+              role="img"
               title={state ?? "not run"}
               aria-label={state ?? "not run"}
             />
@@ -183,6 +184,9 @@ export function ContractList({
                 <DatasetRef key={io.id} item={io} onSelect={onSelectDataset} />
               ))}
             </div>
+          ) : row.outputs.length > 0 ? (
+            // The schema of a node of another pipeline (or not loaded yet): the names the row shows.
+            datasetButtons(row.outputs)
           ) : (
             <p className="focus-empty">No outputs declared.</p>
           )}

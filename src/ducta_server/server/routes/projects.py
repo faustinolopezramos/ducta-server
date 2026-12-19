@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,12 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+``/api/projects``: projects (list, create, import, update, delete), their pipelines and
+datasets, validating unsaved edits, staleness, effective configuration per environment,
+previews, metrics, governance, the code index, edits as operations, comparing
+environments, and starting runs and sweeps. Alerts, comments, plans, quality, templates
+and tests are sub-routers of their own (``project_*.py``) included here.
 """
 
 from __future__ import annotations
@@ -29,7 +35,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ducta_server.engine.edit import NodeNotFoundError
+from ducta_server.engine.edit import NodeNotFoundError, ValidationError
 from ducta_server.server.config import get_settings
 from ducta_server.server.dependencies import (
     CurrentUserDep,
@@ -68,14 +74,15 @@ from ducta_server.server.routes._project_deps import (  # noqa: F401 — the _sv
     _dataset_svc,
     _project_svc,
 )
-from ducta_server.server.services.dependency_graph import DependencyEdge, build_dependency_graph
+from ducta_server.server.services.dependency_graph import (
+    DependencyEdge,
+    build_dependency_graph,
+    pipeline_depends_on,
+)
 from ducta_server.server.services.node_schema_service import NodeSchemaService
 from ducta_server.server.services.project import ProjectService
 from ducta_server.server.utils.validators import validate_environment_name, validate_identifier
 from ducta_server.server.workspace.manager import WorkspaceManager
-from ducta_server.server.workspace.preflight import (
-    PreflightValidator,
-)
 
 if TYPE_CHECKING:
     pass
@@ -96,7 +103,7 @@ async def list_projects(
     limit: int = 50,
 ) -> ProjectListResponse:
     """The projects this person may read: every one with a global role that reads
-    projects, else only those they hold a role in (ADR 0004 A)."""
+    projects, else only those they hold a role in."""
     if user.has_permission("project.read"):
         return svc.list_projects_paginated(skip=skip, limit=limit)
     if not user.project_roles:
@@ -248,6 +255,13 @@ class ProjectDependenciesResponse(BaseModel):
     project_id: str
     pipelines: Dict[str, List[str]] = Field(description="Pipeline name → node names")
     edges: List[DependencyEdge]
+    pipeline_depends_on: Dict[str, List[str]] = Field(
+        default_factory=dict,
+        description=(
+            "Pipeline name → the pipelines it waits for, declared or inferred from its "
+            "datasets: what running it runs first"
+        ),
+    )
 
 
 @router.get(
@@ -257,12 +271,20 @@ class ProjectDependenciesResponse(BaseModel):
     summary="Dependency graph across the project's pipelines (explicit deps + shared datasets)",
 )
 async def get_project_dependencies(
-    project_id: str, svc: ProjectServiceDep, node_svc: NodeServiceDep
+    project_id: str,
+    svc: ProjectServiceDep,
+    node_svc: NodeServiceDep,
+    dataset_svc: DatasetServiceDep,
 ) -> ProjectDependenciesResponse:
-    pipelines, edges = build_dependency_graph(
-        svc.list_project_pipelines(project_id), node_svc.list_nodes()
+    specs = svc.list_project_pipelines(project_id)
+    nodes = node_svc.list_nodes()
+    pipelines, edges = build_dependency_graph(specs, nodes, dataset_svc.aliases(nodes))
+    return ProjectDependenciesResponse(
+        project_id=project_id,
+        pipelines=pipelines,
+        edges=edges,
+        pipeline_depends_on=pipeline_depends_on(specs, nodes),
     )
-    return ProjectDependenciesResponse(project_id=project_id, pipelines=pipelines, edges=edges)
 
 
 # ═══════════════════════════════════════════════════════════
@@ -970,6 +992,9 @@ class CodeIndexNode(BaseModel):
 
 
 class CodeIndexResponse(BaseModel):
+    root: str = Field(
+        default="", description="The project's folder, relative to the workspace ('' at its root)"
+    )
     nodes: List[CodeIndexNode]
     files: Dict[str, List[CodeFunction]] = Field(
         description="Top-level functions of every file a node runs, by project-relative path"
@@ -991,8 +1016,13 @@ async def get_code_index(project_id: str, svc: ProjectServiceDep) -> CodeIndexRe
     from ducta_server.engine.edit import build_code_index
 
     svc.get_project(project_id)
-    index = await asyncio.to_thread(build_code_index, svc.store(project_id), svc.workspace_path)
-    return CodeIndexResponse.model_validate(index)
+    store = svc.store(project_id)
+    index = await asyncio.to_thread(build_code_index, store, svc.workspace_path)
+    try:
+        root = Path(store.root).resolve().relative_to(Path(svc.workspace_path).resolve()).as_posix()
+    except ValueError:
+        root = ""
+    return CodeIndexResponse.model_validate({**index, "root": "" if root == "." else root})
 
 
 # ── Execute pipeline ──────────────────────────────────────
@@ -1006,11 +1036,22 @@ def _prepare_run(
     manager: WorkspaceManager,
 ) -> Path:
     """Checks shared by execute and sweep; returns the directory to run from."""
+    from ducta import ProjectConfigError, validate_project
+
     spec = svc.get_pipeline(project_id, name)
-    PreflightValidator(manager.root).validate_pipeline(name, spec)
     if node_name is not None and node_name not in pipeline_node_names(spec):
         raise NodeNotFoundError(f"Node '{node_name}' not found in pipeline '{name}'")
-    return manager.for_project(project_id).root
+    root = manager.for_project(project_id).root
+    # The project as Ducta loads it (its graph and cycles included); the run's own
+    # preflight checks the rest.
+    try:
+        validate_project(root)
+    except ProjectConfigError as e:
+        raise ValidationError(
+            f"Pipeline '{name}' cannot run: the project does not load",
+            detail={"errors": [{"error": problem} for problem in e.problems]},
+        ) from e
+    return root
 
 
 @router.post(

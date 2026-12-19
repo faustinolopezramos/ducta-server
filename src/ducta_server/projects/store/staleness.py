@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,15 +16,20 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Whether each node is fresh (:func:`node_freshness`): its function's source hash compared
+with the one the last successful run's certificate recorded, and stale too when it reads
+a dataset a stale node writes. Fresh, stale with the reasons, or never run; what "run
+only what changed" relies on.
 """
 
 from __future__ import annotations
 
-import ast
-import hashlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from ducta import function_source_hash
 
 from ducta_server.projects.store.code_index import module_file
 from ducta_server.projects.store.store import V2ProjectStore
@@ -38,21 +43,6 @@ class NodeFreshness:
     reasons: List[str] = field(default_factory=list)
     last_run_id: Optional[str] = None
     last_run_at: Optional[str] = None
-
-
-def function_source_hash(source: str, function: str) -> Optional[str]:
-    """``sha256:<hex>`` of a top-level function's source, as the certificate records it."""
-    try:
-        tree = ast.parse(source)
-    except SyntaxError:
-        return None
-    lines = source.splitlines(keepends=True)
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == function:
-            start = min([d.lineno for d in node.decorator_list] + [node.lineno])
-            text = "".join(lines[start - 1 : node.end_lineno])
-            return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
-    return None
 
 
 def node_freshness(

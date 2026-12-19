@@ -1,115 +1,100 @@
-FastAPI Integration
+FastAPI integration
 ===================
 
-This tutorial shows how to wrap your Ducta project in a REST API using FastAPI. This allows you to trigger pipelines, check their status, and get results via HTTP requests, which is useful for integrating with web applications or other services.
+Build your own small API on ducta-server's classes: start pipelines, and check their
+status, over HTTP. Use it when the built-in :doc:`REST API </server_api>` is more than you
+need, or when you want different routes.
 
-**Why use FastAPI with Ducta?**
+For most cases the built-in API is enough: it already starts runs, streams logs and
+checks permissions.
 
-- **Remote Execution**: Trigger pipelines from anywhere, without direct access to the machine.
-- **Service Integration**: Allow other microservices to run and interact with your data pipelines.
-- **UI Integration**: Provide a backend for a web-based user interface that can start and monitor pipelines.
+Before you start
+----------------
 
-A Basic Pipeline API
---------------------
+.. code-block:: bash
 
-Ducta's web server (part of the ``ducta-server`` package, imported as ``ducta_server.server``) is a built-in API that you can use or extend. If you want to build your own custom integration, you can use its ``ExecutionManager`` and ``WorkspaceManager``.
+   pip install ducta-server       # brings FastAPI, uvicorn and Ducta
+   ducta init project --name my_project
 
-**Project Setup**
+The code
+--------
 
-1.  Install Ducta's web server, which brings FastAPI and uvicorn (and Ducta itself):
-
-    .. code-block:: bash
-
-       pip install ducta-server
-
-2.  Save the following code as ``api_demo.py``.
-
-**API Code (``api_demo.py``)**
+Save this as ``api_demo.py``, next to ``my_project/``:
 
 .. code-block:: python
 
-   import asyncio
    from pathlib import Path
-   from fastapi import FastAPI, HTTPException, Depends
+
+   from fastapi import FastAPI, HTTPException
+   from ducta import PipelineExecutor
+
    from ducta_server.server.execution.manager import ExecutionManager
-   from ducta_server.server.workspace.manager import WorkspaceManager
    from ducta_server.server.models.execution import ExecuteRequest
+   from ducta_server.server.workspace.manager import WorkspaceManager
 
    app = FastAPI(title="Custom Ducta API")
 
-   # --- Dependency Injection ---
-   # In a real app, use a singleton or a proper dependency container
+   # One manager for the whole app: it holds the runs and their queue.
    EXEC_MANAGER = ExecutionManager()
-   PROJECT_ROOT = Path("./my_project")
+   PROJECT_ROOT = Path("./my_project").resolve()
+
 
    @app.post("/run/{pipeline_name}")
    async def run_pipeline(pipeline_name: str, body: ExecuteRequest):
-       """
-       Trigger a Ducta pipeline execution asynchronously.
-       """
+       """Start a pipeline run and return at once."""
        workspace = WorkspaceManager(PROJECT_ROOT)
-
-       # 1. Validate that the pipeline exists in the workspace
-       ctx = workspace.load_context(body.env)
-       from ducta import PipelineExecutor
-       executor = PipelineExecutor(ctx)
-
+       executor = PipelineExecutor(workspace.load_context(body.env))
        if not executor.validate_pipeline(pipeline_name):
            raise HTTPException(status_code=404, detail=f"Pipeline {pipeline_name} not found")
 
-       # 2. Trigger execution via the manager
-       # This runs in a background thread and returns an execution object immediately
+       # Runs in the background on the server's event loop.
        execution = EXEC_MANAGER.execute(
            source_path=PROJECT_ROOT,
            pipeline_name=pipeline_name,
            env=body.env,
            start_date=body.start_date,
-           end_date=body.end_date
+           end_date=body.end_date,
        )
+       return {"execution_id": execution.id, "status": execution.status}
 
-       return {
-           "execution_id": execution.id,
-           "status": execution.status,
-           "message": f"Pipeline {pipeline_name} started successfully"
-       }
 
    @app.get("/status/{execution_id}")
    async def get_status(execution_id: str):
-       """
-       Check the status of a specific execution.
-       """
+       """The state of one run."""
        try:
-           execution = EXEC_MANAGER.get_execution(execution_id)
-           return execution
+           return EXEC_MANAGER.get_execution(execution_id)
        except Exception:
            raise HTTPException(status_code=404, detail="Execution not found")
 
-How to Run
-----------
+``ExecutionManager.execute`` must be called from the event loop, which is why the route is
+``async``.
 
-1.  Initialize a project:
+Run it
+------
 
-    .. code-block:: bash
+.. code-block:: bash
 
-       ducta template --template medallion_basic --project-name my_project
+   uvicorn api_demo:app --reload
 
-2.  Start your custom API:
+.. code-block:: bash
 
-    .. code-block:: bash
+   curl -X POST "http://localhost:8000/run/etl" \
+        -H "Content-Type: application/json" \
+        -d '{"env": "dev"}'
 
-       uvicorn api_demo:app --reload
+   curl "http://localhost:8000/status/<execution_id>"
 
-3.  Trigger a run:
+Before you use it for real
+--------------------------
 
-    .. code-block:: bash
+This example has no authentication and keeps history in memory.
 
-       curl -X POST "http://localhost:8000/run/etl" \
-            -H "Content-Type: application/json" \
-            -d '{"env": "dev"}'
+- **Authentication:** add OAuth2 or JWT to the routes.
+- **History:** set ``DATABASE_URL`` (SQLite or PostgreSQL) to keep runs across restarts.
+- **Logs:** stream them from the ``ExecutionManager`` over a WebSocket.
 
-What's Next?
-------------
+See also
+--------
 
-- **Authentication**: Integrate OAuth2 or JWT to secure your endpoints.
-- **Monitoring**: Use WebSockets to stream logs in real-time from the ``ExecutionManager``.
-- **Persistence**: Configure a database (SQLite or PostgreSQL) in Ducta to store execution history.
+- :doc:`REST API </server_api>`: the built-in routes, settings and permissions.
+- :doc:`Running ducta-server </server>`: running the full server for a team.

@@ -5,18 +5,18 @@
 **Please do not open a public issue for a security problem.**
 
 Report it privately through
-[GitHub Security Advisories](https://github.com/faustinolopezramos/ducta/security/advisories/new),
+[GitHub Security Advisories](https://github.com/faustinolopezramos/ducta-server/security/advisories/new),
 or by email to <faustinolopezramos@gmail.com> with `SECURITY` in the subject.
 
 Useful things to include, as far as you have them: the affected version, the
-extras installed (`api`, `spark`, …), whether authentication was enabled, and
+extras installed (`mysql`, `aws`, `spark`, …), whether authentication was enabled, and
 the smallest reproduction you can manage. A proof-of-concept helps but is not
 required — a clear description of the flaw is enough to start.
 
 **What to expect.** Ducta is maintained by one person, so acknowledgement
 within 5 working days and an assessment within 15. If a fix is warranted it
 ships in a patch release with the issue described in the
-[CHANGELOG](CHANGELOG.md). Reporters are credited by name unless they ask not
+[CHANGELOG](https://github.com/faustinolopezramos/ducta-server/blob/main/CHANGELOG.md). Reporters are credited by name unless they ask not
 to be.
 
 ## Supported versions
@@ -34,13 +34,23 @@ no backports to earlier versions.
 
 Not fixed yet. Until they are:
 
-- **Per-project roles are not an isolation boundary.** Run one server per team.
-- **Do not enable single sign-on.**
-- **Treat the `developer` role, and the right to create connections, as administrator
-  access.**
-- **A "certified" label is informative**: it does not prove that the data shown is the
-  data that was certified.
-- **Column masking can be bypassed** in the preview of declarative steps.
+- **Treat the `developer` role as administrator access**, also when it is held in one
+  project only: a developer's pipeline code runs in the server's process and can read
+  what the server can. A role held in a project applies only to requests wholly inside
+  that project (its files, runs, schedules), and never to Git or to project members;
+  for `viewer` and `operator` that keeps them to their project, for `developer` it is not
+  an isolation boundary. Run one server per team when developers must not see each
+  other's data.
+
+Fixed on 2026-12-12 (they were listed here): `?project=<mine>` let a project role reach
+other projects; single sign-on could sign in to a local account of the same name; any
+account that could add a connection could point it at any secret the server's identity
+reads (now `DUCTA_SECRET_REFERENCES`, else admins only); an unsigned certification
+counted in a project with a signing key, a short name matched another dataset, and
+answers labelled certified read files changed since; masked columns showed through a
+renamed or derived column in the step preview; data products and dashboards served
+protected environments without `data.read.protected`, and a snapshot taken in `prod`
+(with personal data, if whoever refreshed could see it) was shown for `dev`.
 
 ## Threat model
 
@@ -121,7 +131,7 @@ refuses to boot otherwise.
       and passed like `JWT_SECRET_KEY`: it encrypts the passwords of connected
       databases. Rotate it with `DUCTA_SECRETS_KEY=<new>,<old> ducta-server server
       rotate-secrets`, then keep only `<new>`.
-- [ ] **`DUCTA_CONNECT_PRIVATE_NETWORKS=deny`** unless people must connect
+- [ ] **`DUCTA_PRIVATE_NETWORKS=deny`** unless people must connect
       databases on the server's own network: otherwise a source's connection
       test can reach (and probe) loopback and private addresses. Cloud metadata
       addresses are refused either way.
@@ -158,7 +168,7 @@ refuses to boot otherwise.
       prod runs reach.
 - [ ] **`DUCTA_PROTECTED_ENVIRONMENTS`** lists every environment that holds
       real data (default `prod,production`). It is the floor: a project's
-      `governance.protected_environments` can add to it, never remove from it,
+      `server.protected_environments` can add to it, never remove from it,
       because developers edit the project's files.
 - [ ] **`RATE_LIMIT_ENABLED=true`** (auto-enabled with auth, but set it
       explicitly), and `RATE_LIMIT_REDIS_URL` if you run more than one worker —
@@ -205,8 +215,11 @@ refuses to boot otherwise.
       unmasked read of PII, is written to `.ducta/audit.log` (`data_reads`).
       `ducta check` warns of a `metadata.pii` column the dataset does not state.
       Promoting a model to Production takes
-      `model.promote.production` (admin). Permissions are global, not per
-      project: a role reads every project in the workspace.
+      `model.promote.production` (admin). A role given with `user add` or
+      `user set-role` applies to every project in the workspace. To limit someone
+      to some projects, give them the `member` role and a role in each one
+      (`ducta-server server user grant <name> <project> <role>`), knowing that this
+      is not an isolation boundary yet (see the known limitations).
 - [ ] **`DATABASE_URL`** pointing at PostgreSQL rather than SQLite when
       `WORKERS > 1`; SQLite has no concurrent writers.
 - [ ] **A reverse proxy terminating TLS.** Ducta speaks plain HTTP; a JWT over

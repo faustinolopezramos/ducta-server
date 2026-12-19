@@ -10,6 +10,9 @@ import type { EditorCodeLens } from "../CodeEditor";
 import { EmptyState } from "../ui/EmptyState";
 import { Skeleton } from "../ui/Skeleton";
 import { routes } from "../../utils/routes";
+import { apiErrorMessage } from "../../api/mutations/errors";
+import { PermittedButton } from "../ui/PermittedButton";
+import { useCreateFunction } from "./functionStub";
 
 const CodeEditor = lazy(() => import("../CodeEditor").then((m) => ({ default: m.CodeEditor })));
 
@@ -41,6 +44,17 @@ export function NodeCodePane({ projectId, nodeId, onClose, onSelectNode, onShowI
     queryClient.invalidateQueries({ queryKey: qk.nodes.code(nodeId) });
   });
   const isSaving = fileSave.isSaving;
+  const createFn = useCreateFunction(projectId);
+  const create = () =>
+    entry && createFn.mutate({ run: `${entry.module}:${entry.function}`, params: Object.keys(entry.inputs ?? {}) });
+  const createButton = entry && (
+    <PermittedButton permission="workspace.write" variant="primary" size="sm" loading={createFn.isPending} onClick={create}>
+      Create {entry.function}()
+    </PermittedButton>
+  );
+  const createError = createFn.isError && (
+    <p className="code-pane__warn" role="alert">{apiErrorMessage(createFn.error)}</p>
+  );
 
   const lenses = useMemo<EditorCodeLens[]>(() => {
     if (!entry) return [];
@@ -100,7 +114,8 @@ export function NodeCodePane({ projectId, nodeId, onClose, onSelectNode, onShowI
       <EmptyState
         icon={IconCode}
         title={`${entry.file} does not exist`}
-        description={`The node runs ${entry.module}:${entry.function}; create the file to give it code.`}
+        description={`The node runs ${entry.module}:${entry.function}. Create it with a function that returns its input unchanged, then write the step.`}
+        action={createButton}
       />
     );
   } else {
@@ -130,10 +145,12 @@ export function NodeCodePane({ projectId, nodeId, onClose, onSelectNode, onShowI
       {header}
       <div className="code-pane__body">{body}</div>
       {entry && entry.line == null && entry.exists && (
-        <p className="code-pane__warn" role="status">
-          {entry.function}() is not defined in {entry.file}, so the node cannot run until it is.
-        </p>
+        <div className="code-pane__warn" role="status">
+          <span>{entry.function}() is not defined in {entry.file}, so the node cannot run until it is.</span>
+          {createButton}
+        </div>
       )}
+      {createError}
     </section>
   );
 }

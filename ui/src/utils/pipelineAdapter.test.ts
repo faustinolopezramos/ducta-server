@@ -151,6 +151,26 @@ describe("stream endpoints", () => {
     expect(nodeIoNames(nodes.silver, "input")).toEqual(["bronze/fraud_events"]);
   });
 
+  it("reads its lookups and its file source, and calls a table what the catalog calls it", () => {
+    const enrich = {
+      type: "streaming",
+      inputs: [{ format: "file_stream", options: { path: "seed_data/orders" } }],
+      function: { key: "enrich", params: { customers: { dataset: "silver.customers", path: "x" }, n: 3 } },
+      outputs: [{ format: "delta", path: "${out}/silver/orders_enriched" }],
+    };
+    expect(nodeIoNames(enrich, "input")).toEqual(["seed_data/orders", "silver.customers"]);
+    expect(nodeIoNames(enrich, "output", { "silver/orders_enriched": "silver.orders.enriched" })).toEqual(["silver.orders.enriched"]);
+    expect(nodeIoNames({ outputs: [{ dataset: "gold.x", path: "y", format: "delta" }] }, "output")).toEqual(["gold.x"]);
+  });
+
+  it("tells a hybrid pipeline's stream nodes from its batch ones", () => {
+    const [hybrid] = pipelinesFromServer(
+      { h: { type: "hybrid", nodes: ["clean", "enrich", "train"] } },
+      { clean: { inputs: ["a"] }, enrich: { type: "streaming" }, train: { ml_stage: "training" } },
+    );
+    expect(hybrid.nodes.map((n) => n.kind)).toEqual(["batch", "stream", "ml"]);
+  });
+
   it("carries each endpoint's format onto its port", () => {
     const [pipeline] = pipelinesFromServer({ fraud: { nodes: ["bronze", "silver"] } }, nodes);
     const silver = pipeline.nodes.find((n) => n.id === "silver")!;

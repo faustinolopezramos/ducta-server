@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Who holds which role in which project (ADR 0004 A). Without any membership, everything
+Who holds which role in which project. Without any membership, everything
 works as before: global roles apply to every project.
 """
 

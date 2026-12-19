@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { IconChevronUp, IconChevronDown, IconTerminal2 } from "@tabler/icons-react";
 import { useLogsStore, useLogLevelCounts } from "../../store/logsStore";
-import { statusMetaFor } from "../../components/ui/statusMeta";
+import { statusLabel } from "../../components/ui/statusMeta";
 import { formatRelative } from "../../utils/timeLabels";
+import type { RunProgress } from "../../utils/runProgress";
 
 /** The pipeline's latest recorded run, for when nothing ran in this session. */
 export interface LastRunSummary {
@@ -16,16 +17,15 @@ export interface LastRunSummary {
 // always visible; clicking it expands the logs layer over the canvas.
 export function LogsStatusBar({
   execStatus,
-  executionStates,
-  nodeCount,
+  progress,
   open,
   onToggle,
   diagnoseHref,
   lastRun,
 }: {
   execStatus: string | null;
-  executionStates: Record<string, string>;
-  nodeCount: number;
+  /** How far the run is, over this pipeline's own nodes (`runProgress`). */
+  progress: RunProgress;
   open: boolean;
   onToggle: () => void;
   /** The failed run's page — why it failed and what changed. */
@@ -34,9 +34,7 @@ export function LogsStatusBar({
 }) {
   const levelCounts = useLogLevelCounts();
   const totalLogs = useLogsStore((s) => s.currentLogs.length);
-  const states = Object.values(executionStates);
-  const doneNodes = states.filter((s) => s === "success" || s === "completed").length;
-  const failedNodes = states.filter((s) => s === "error" || s === "failed").length;
+  const { done: doneNodes, failed: failedNodes, live, total: nodeCount, upstream } = progress;
   const isRunning = execStatus === "running" || execStatus === "pending";
   const errors = levelCounts.ERROR ?? 0;
   const warnings = levelCounts.WARNING ?? 0;
@@ -48,11 +46,13 @@ export function LogsStatusBar({
   let summary: ReactNode = totalLogs > 0
     ? <><span className="sb-mono">{totalLogs}</span> entries</>
     : lastRun
-      ? <>Last run {(statusMetaFor(lastRun.status)?.label ?? lastRun.status).toLowerCase()} · {formatRelative(lastRun.finished_at ?? lastRun.started_at)}</>
+      ? <>Last run {statusLabel(lastRun.status).toLowerCase()} · {formatRelative(lastRun.finished_at ?? lastRun.started_at)}</>
       : "No runs yet";
   if (isRunning) {
     stateClass = "running";
-    summary = <>Running · <span className="sb-mono">{doneNodes}/{nodeCount}</span> nodes</>;
+    summary = upstream
+      ? <>Running upstream · <span className="sb-mono">{upstream.step}/{upstream.steps}</span> {upstream.pipeline}</>
+      : <>Running · <span className="sb-mono">{doneNodes}/{nodeCount}</span> nodes{live > 0 && <> · {live} streaming</>}</>;
   } else if (failedNodes > 0 || execStatus === "failed" || execStatus === "error") {
     stateClass = "failed";
     summary = failedNodes > 0
@@ -60,7 +60,7 @@ export function LogsStatusBar({
       : "Failed";
   } else if (execStatus === "completed" || execStatus === "success") {
     stateClass = "success";
-    summary = <>Completed · <span className="sb-mono">{doneNodes}/{nodeCount}</span> nodes</>;
+    summary = <>{statusLabel("success")} · <span className="sb-mono">{doneNodes}/{nodeCount}</span> nodes</>;
   }
 
   const bar = (
@@ -68,9 +68,8 @@ export function LogsStatusBar({
       className={`pipeline-status-bar sb-${stateClass}`}
       onClick={onToggle}
       aria-expanded={open}
-      aria-label={open ? "Collapse logs" : "Expand logs"}
     >
-      <IconTerminal2 size={12} stroke={1.75} />
+      <IconTerminal2 size={12} stroke={1.75} aria-hidden="true" />
       <span>Logs</span>
       <span className="sb-dot" />
       <span className="sb-summary">{summary}</span>

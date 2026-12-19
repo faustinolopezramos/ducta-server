@@ -17,12 +17,12 @@ def engine(spark, tmp_path, monkeypatch):
     TemplateGenerator(root).generate_project(TemplateType.STREAMING_BASIC, "sb")
     monkeypatch.chdir(root)
     monkeypatch.syspath_prepend(str(root))
-    from ducta_server.projects.context import normalize_execution_context_paths
+    from ducta import absolute_paths
 
     context = load_project_v2(root, "dev")
     # As the API runner does: relative paths would resolve against the shared
     # Spark JVM's working directory, not this test's.
-    normalize_execution_context_paths(context, root)
+    absolute_paths(context, root)
     engine = PipelineExecutor(context)
     yield engine
     engine.shutdown()

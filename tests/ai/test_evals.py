@@ -40,7 +40,7 @@ def _extend_answer(root) -> str:
 def test_there_are_twenty_three_cases_and_every_kind_is_known():
     from ducta_server.ai.evals import CASES, DRAFT_KINDS
 
-    # 13, plus ten intent cases (ADR-0002; six added 2026-11-20; a streaming and an
+    # 13, plus ten intent cases (six added 2026-11-20; a streaming and an
     # ML features one 2026-11-26); three configuration cases added 2026-11-25.
     assert len(CASES) == 23
     assert sum(c.kind == "intent" for c in CASES) == 10

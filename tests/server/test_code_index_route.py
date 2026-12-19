@@ -46,6 +46,9 @@ def test_each_node_points_at_its_function(tmp_path, monkeypatch):
             .startswith(("def " + entry["function"], "async def " + entry["function"]))
         )
         assert entry["file"] in body["files"]
+        # `root` joins a project-relative file to the path /workspace/files writes.
+        prefix = f"{body['root']}/" if body["root"] else ""
+        assert entry["workspace_file"] == prefix + entry["file"]
 
 
 def test_it_does_not_import_the_project(tmp_path, monkeypatch):

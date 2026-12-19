@@ -1,5 +1,5 @@
 /**
- * Connections, managed apart from projects (ADR 0003): personal or the organization's,
+ * Connections, managed apart from projects: personal or the organization's,
  * granted to people, bound to projects within a scope, read live or imported.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

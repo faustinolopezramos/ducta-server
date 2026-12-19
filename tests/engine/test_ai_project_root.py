@@ -26,15 +26,7 @@ def test_ducta_server_finds_the_project_from_a_subfolder(tmp_path):
 
     project = tmp_path / "demo"
     rc = UnifiedCLI().run(
-        [
-            "template",
-            "--template",
-            "medallion_basic",
-            "--project-name",
-            "demo",
-            "--output-path",
-            str(project),
-        ]
+        ["init", "project", "--name", "demo", "--path", str(project), "--layout", "single"]
     )
     assert rc == 0
     (project / "pipelines").mkdir(exist_ok=True)

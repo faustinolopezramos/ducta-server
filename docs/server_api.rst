@@ -1,254 +1,177 @@
-Ducta Server & API
-==================
+REST API
+========
 
-Ducta's web server provides a RESTful interface for managing projects, executing pipelines, and monitoring your data platform through a visual dashboard.
+The web app talks to ducta-server through this REST API, and so can your own tools: a
+scheduler, CI or a script. The API does everything the web app does, with the same
+accounts and permissions.
 
-It is part of the ``ducta-server`` package, which installs ``ducta`` (the engine that
-runs the pipelines) with it; add the engine's extras as usual:
+Basics
+------
 
-.. code-block:: bash
+- **Served by** ``ducta-server ui`` or ``ducta-server server start`` (:doc:`Command line </cli>`),
+  on the same port as the web app.
+- **Prefix.** Every domain route is under ``/api`` (no ``/v1`` segment). Health probes are not.
+- **Interactive docs** at ``/docs`` (Swagger UI) and ``/redoc``; the OpenAPI schema at
+  ``/openapi.json``. With ``AUTH_ENABLED=true`` these three are served only when ``DEBUG=true``,
+  because the schema lists every route.
+- **Storage.** Run history, logs and accounts go to the database ``DATABASE_URL`` names:
+  SQLite at ``~/.ducta/executions.db`` when unset, PostgreSQL
+  (``postgresql+asyncpg://user:pass@host:5432/ducta``) for a shared server.
+  ``DATABASE_URL=""`` (set but empty) keeps history in memory. The app run directly
+  (``uvicorn ducta_server.server.main:app``) is in memory unless ``DATABASE_URL`` is set.
+- Ducta's own CLI does not serve the API, and has no ``ui`` or ``server`` command: the
+  API and the UI are ducta-server's (``ducta-server ui``).
 
-   pip install ducta-server "ducta[spark]"
-
-Features
---------
-
-- **REST API**: Programmatic control over your Ducta workspace.
-- **Visual Dashboard**: A React-based UI for monitoring pipeline health and execution history.
-- **Persistence**: execution history in SQLite or PostgreSQL, configured via the ``DATABASE_URL`` environment variable (e.g. ``sqlite+aiosqlite:///./data/ducta.db`` or ``postgresql+asyncpg://user:pass@host:5432/ducta``). ``ducta-server server start`` and ``ducta-server ui`` default to SQLite at ``~/.ducta/executions.db`` when ``DATABASE_URL`` is not set; ``DATABASE_URL=""`` (set, but empty) keeps history in memory. The app run directly (``uvicorn ducta_server.server.main:app``) is in-memory unless ``DATABASE_URL`` is set.
-- **Interactive Docs**: Built-in Swagger/OpenAPI documentation.
-- **Authentication**: JWT-based security for enterprise environments.
-
-Starting the Server
--------------------
-
-.. code-block:: bash
-
-   ducta-server server start --port 8000
-   ducta-server ui --port 8000          # the same
-
-Both start the same server: the API and the web app, on one port. They open a
-browser unless ``--no-browser`` is given. ``ducta ui`` and ``ducta server`` (Ducta's
-own CLI) only say to install ducta-server and exit with code 5.
-
-**Common Options** (``ducta-server server start`` and ``ducta-server ui`` accept the same options):
-
-- ``--port``: Port to bind (default: 8000). No short flag.
-- ``--host``: Host to bind (default: 127.0.0.1).
-- ``--source``: Workspace source path or Git URL to load automatically.
-- ``--db``: Path of the SQLite execution-history database (default: ``~/.ducta/executions.db``). It is how ``DATABASE_URL`` gets its value when you have not set it; a ``DATABASE_URL`` you set wins, and ``--db`` is then ignored.
-- ``--no-browser``: Don't open the browser automatically.
-
-API Endpoints
--------------
-
-Once the server is running, you can access the interactive documentation at ``http://localhost:8000/docs`` (Swagger UI) or ``http://localhost:8000/redoc`` (ReDoc). The raw OpenAPI schema is served at ``http://localhost:8000/openapi.json``. With authentication on (``AUTH_ENABLED=true``) these three are not served unless ``DEBUG=true``: the schema lists every route.
-
-All domain routes are mounted under the ``/api`` prefix (there is no ``/v1`` version segment). Health probes are mounted without the ``/api`` prefix.
-
-Key API resources:
+Resources
+---------
 
 .. list-table::
-   :widths: 34 66
    :header-rows: 1
 
    * - Resource
      - What it does
    * - ``/health``, ``/health/ready``, ``/health/platform``
-     - Liveness/readiness probes and platform info (no auth, no ``/api`` prefix).
+     - Liveness and readiness probes, platform info. No auth, no ``/api`` prefix
    * - ``/api/auth``
-     - Login, logout, token refresh and the current user (JWT). ``GET /api/auth/config``
-       (no auth) says whether the server asks for credentials; with authentication off,
-       ``POST /api/auth/refresh`` hands out a session for the development admin, so the
-       web app opens without a login page.
+     - Login, logout, token refresh and the current user (JWT). ``GET /api/auth/config`` (no auth) says whether the server asks for credentials. With authentication off, ``POST /api/auth/refresh`` hands out a session for the development admin, so the web app opens without a login page
    * - ``/api/workspace``
-     - Connect a workspace (local path or Git URL), auto-detect, browse
-       directories; ``/api/workspace/files`` lists its files.
+     - Connect a workspace (local path or Git URL), auto-detect, browse directories. ``/api/workspace/files`` lists its files
    * - ``/api/projects``
-     - Projects and their pipelines: create, import, update, delete; execute,
-       preflight and sweep a pipeline; its datasets, dependencies and node
-       schemas; ``GET .../pipelines/{name}/ml-plan?env=`` says what each ML node is
-       given (the same answer as ``ducta config show --ml``), and for a serving
-       node, ``model_resolution``: the registered version its stage names right now.
-       The editor, inspector, alerts and governance endpoints under
-       ``/api/projects/{id}`` are described in `Editing and inspecting a project`_.
+     - Projects and their pipelines: create, import, update, delete; execute, preflight and sweep a pipeline; its datasets, dependencies and node schemas. ``GET .../pipelines/{name}/ml-plan?env=`` says what each ML node is given (as ``ducta config show --ml``) and, for a serving node, ``model_resolution``. The editor endpoints are in :ref:`Editing and inspecting a project <server_api-editing-and-inspecting-a-project>`
    * - ``/api/projects/{id}/sources``
-     - CONNECT: upload files, connect databases, import them as datasets
-       (``connect.md``).
+     - Upload files, connect databases, import them as datasets (:doc:`Data sources: reference </reference/connections>`)
    * - ``/api/projects/{id}/understand``, ``/api/projects/{id}/semantic``
-     - UNDERSTAND: dataset profiles, discovered keys and relationships, the data
-       dictionary, the semantic model with its revisions and approvals, AI
-       suggestions, and writing approved definitions to the project
-       (``understand.md``).
+     - Profiles, discovered keys and relationships, the data dictionary, the semantic model with revisions and approvals, AI suggestions, writing approved definitions to the project (:doc:`Profiles and the semantic model </reference/understand>`)
    * - ``/api/projects/{id}/analyst``
-     - AI ANALYST: questions in plain language answered from the approved metrics
-       (the model writes a plan, never SQL), conversations, a plan without a model
-       (``/analyst/query``), and the audit of every question (``analyst.md``).
+     - Ask: questions answered from approved metrics (the model writes a plan, never SQL), conversations, a plan without a model (``/analyst/query``) and the audit (:doc:`Ask: how answers are computed </reference/analyst>`)
    * - ``/api/nodes``
-     - Nodes of the workspace, their Python code, and their execution history.
+     - Nodes of the workspace, their Python code and their run history
    * - ``/api/configs``, ``/api/environments``
-     - A project's settings and catalog per environment, and the environments
-       it declares.
+     - A project's settings and catalog per environment, and its environments
    * - ``/api/executions``
-     - List, inspect, cancel, retry and bulk-cancel executions; their logs and
-       errors. Live logs over WebSocket at ``/api/ws/logs/{execution_id}``.
-       Given a workspace, the list also carries the runs started from the CLI, read
-       from their Run Certificates (``origin: "cli"``; their id is the certificate's
-       ``run_id``, and they have no logs here). A run left ``pending`` or ``running``
-       by a server that stopped is ``interrupted``.
-       ``GET .../{id}/diagnosis`` says why a run failed — the kind of failure,
-       where, and what changed since the last good run; ``POST .../{id}/resume``
-       continues a run paused at a data breakpoint.
-       ``GET /api/executions/{id}/streaming`` is the live state of a streaming or
-       hybrid run: per pipeline its status and uptime, per node its query's state
-       (``active``, ``failed``, ``skipped``, ``stopped``), the latest batch's
-       throughput and the model it scores with. ``active`` turns false once the
-       run holds no engine; a run that is over while its journal never recorded an
-       end reports ``interrupted``.
+     - List, inspect, cancel, retry and bulk-cancel runs; their logs and errors. See :ref:`Runs <server_api-runs>`
    * - ``/api/projects/{id}/certificates``, ``/api/certificates/verify``
-     - Run Certificates: list, show, verify, diff and reproduce; verify an
-       uploaded certificate.
+     - Run certificates: list, show, verify, diff and reproduce; verify an uploaded certificate
    * - ``/api/quality``
-     - Checks, reports, trends and scores; run checks; validate a node's
-       quality configuration. ``GET /api/quality/checks`` describes each check:
-       its description, default severity and parameters (as JSON Schema);
-       ``GET /api/quality/summary`` is the per-dataset overview (latest status and
-       score trend).
+     - Checks, reports, trends and scores; run checks; validate a node's quality configuration. ``GET /api/quality/checks`` describes each check (description, default severity, parameters as JSON Schema). ``GET /api/quality/summary`` is the per-dataset overview
    * - ``/api/mlops``
-     - Experiments and runs, the model registry, promotion and garbage
-       collection. Each model lists the project nodes that serve it
-       (``served_by``); each version its stage, metrics, features and artifact
-       hash. A run carries its final ``metrics``, its ``parameters`` (the
-       hyperparameters) and, apart, the ``internal_parameters`` Ducta records
-       for itself. ``GET /api/mlops/run-table`` is every run of a pipeline in
-       one table, joined with the model it registered and its certificate
-       (``sort_by``, ``ascending``, ``verify_certificates``). Each model also says
-       which version is in Production (``production_version``) and why the
-       policy refused the latest one (``latest_refusal``);
-       ``GET /api/mlops/models/{name}/history`` is its audit log (who, when,
-       why) and ``GET /api/mlops/models/{name}/versions/{version}/promotion-check``
-       says whether a promotion to Production would pass the policy, changing
-       nothing. A promotion is recorded as the signed-in user; with ``force`` it
-       needs a ``reason``. ``GET /api/mlops/status`` carries the
-       ``promotion_policy``. An execution whose pipeline retrained records it in
-       ``retrain``.
+     - Experiments, runs, model registry, promotion and garbage collection. See :ref:`Models <server_api-models>`
    * - ``/api/schedules``
-     - Cron schedules for pipelines.
+     - Cron schedules for pipelines
    * - ``/api/ingestion``
-     - Database connections for ``kind: ingest`` nodes.
+     - The connections that ``kind: ingest`` nodes read from the project's files: list and test them. New ones go under ``/api/connections`` (:doc:`Data sources: reference </reference/connections>`)
    * - ``/api/templates``
-     - List templates and generate a project into ``projects/``.
+     - List templates and generate a project into ``projects/``
    * - ``/api/git``
-     - The workspace repository: status, branches, history, diffs (including the
-       uncommitted working diff and a file at any commit), blame, commit, pull/push,
-       revert.
+     - The workspace repository: status, branches, history, diffs (including the uncommitted diff and a file at any commit), blame, commit, pull/push, revert
+
+.. _server_api-runs:
+
+Runs
+~~~~
+
+- Live logs over WebSocket at ``/api/ws/logs/{execution_id}``.
+- Given a workspace, the list also includes runs started from the CLI, read from their
+  run certificates (``origin: "cli"``; their id is the certificate's ``run_id``; no logs).
+- A run left ``pending`` or ``running`` by a server that stopped is ``interrupted``.
+- ``GET .../{id}/diagnosis`` says why a run failed: the kind of failure, where, and what
+  changed since the last good run.
+- ``POST .../{id}/resume`` continues a run paused at a data breakpoint.
+- ``GET /api/executions/{id}/streaming`` is the live state of a streaming or hybrid run:
+  per pipeline its status and uptime; per node its query state (``active``, ``failed``,
+  ``skipped``, ``stopped``), the latest batch's throughput and the model it scores with.
+  ``active`` turns false once the run holds no engine.
+
+.. _server_api-models:
+
+Models
+~~~~~~
+
+- Each model lists the nodes that serve it (``served_by``); each version its stage,
+  metrics, features and artifact hash.
+- A run carries its final ``metrics``, its ``parameters`` (hyperparameters) and, apart, the
+  ``internal_parameters`` Ducta records for itself.
+- ``GET /api/mlops/run-table``: every run of a pipeline in one table, with the model it
+  registered and its certificate (``sort_by``, ``ascending``, ``verify_certificates``).
+- Each model says which version is in Production (``production_version``) and why the
+  policy refused the latest (``latest_refusal``).
+- ``GET /api/mlops/models/{name}/history``: the audit log (who, when, why).
+- ``GET /api/mlops/models/{name}/versions/{version}/promotion-check``: whether a promotion
+  to Production would pass the policy, changing nothing.
+- A promotion is recorded as the signed-in user; with ``force`` it needs a ``reason``.
+  ``GET /api/mlops/status`` carries the ``promotion_policy``. A run whose pipeline retrained
+  records it in ``retrain``.
 
 Projects and configuration
-~~~~~~~~~~~~~~~~~~~~~~~~~~
+--------------------------
 
-The API reads and writes the same files the CLI runs (`Ducta's configuration guide <https://ducta.readthedocs.io/en/stable/configuration.html>`_). A
-workspace is either one project (``ducta.yaml`` at its root) or a directory
-whose ``projects/<id>/`` sub-directories are projects. A project's description,
-variables and timestamps live in its ``ducta.yaml`` (``description`` and
-``metadata``).
+The API reads and writes the same files the CLI runs
+(`Ducta's configuration guide <https://ducta.readthedocs.io/en/stable/configuration.html>`__).
+A workspace is one project (``ducta.yaml`` at its root) or a folder whose
+``projects/<id>/`` sub-folders are projects. A project's description, variables and
+timestamps live in its ``ducta.yaml`` (``description`` and ``metadata``).
 
-Every write — a node, a pipeline, settings or a catalog entry — edits the YAML
-in place, keeping comments and key order, and is validated against every
-environment before it is kept: an edit that would make any environment invalid
-is refused with the problems, and the files are left untouched. Saving does
-**not** commit: committing is the user's call, from the web app's Changes panel
-or with git itself. The optimistic-concurrency token is a hash of the file's
-content (still returned as ``commit_sha`` for compatibility): send back the one
-you read — ``expected_commit_sha`` for nodes and configs, ``expected_sha`` for
-pipelines — and a change someone else saved in between, committed or not,
-answers ``409`` instead of being overwritten.
+- **Every write edits the YAML in place**, keeping comments and key order.
+- **Every write is validated against every environment** before it is kept. An edit that
+  would make any environment invalid is refused with the problems, and the files are left
+  untouched.
+- **Saving never commits.** Commit from the web app's Changes panel or with Git.
+- **Concurrency.** The token is a hash of the file's content (still returned as
+  ``commit_sha``). Send back the one you read (``expected_commit_sha`` for nodes and configs,
+  ``expected_sha`` for pipelines). If someone else saved in between, the answer is ``409``
+  instead of an overwrite.
+
+.. _server_api-editing-and-inspecting-a-project:
 
 Editing and inspecting a project
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+--------------------------------
 
-These are what the web app's editor and inspector use; all live under
-``/api/projects/{id}``. None of them imports project code unless it says so,
-and none commits.
+What the web app's editor and inspector use, all under ``/api/projects/{id}``. None of them
+imports project code unless it says so, and none commits.
 
 .. list-table::
-   :widths: 38 62
    :header-rows: 1
 
    * - Endpoint
      - What it does
    * - ``POST .../validate``
-     - Validates the project *with unsaved edits*, without writing: the format-2
-       loader in every environment, then each node's ``run:`` against its
-       function's signature (from the syntax tree). Every problem carries file,
-       line, node and, when there is one, a fix.
+     - Validates the project *with unsaved edits*, without writing: the loader in every environment, then each node's ``run:`` against its function's signature. Each problem has file, line, node and, when there is one, a fix
    * - ``GET``/``PUT .../pipelines/{name}/source``
-     - A pipeline's YAML as written; replacing it keeps the file only if the
-       whole project still validates.
+     - A pipeline's YAML as written. Replacing it keeps the file only if the whole project still validates
    * - ``POST .../pipelines/{name}/ops``
-     - Canvas edits (connect a dataset, add or remove a node, set a key) applied
-       in place; the response carries the inverse operations for undo.
-   * - ``POST .../pipelines/{p}/nodes/{n}/extract-template``,
-       ``POST .../pipelines/{p}/extract-subpipeline``
-     - Move a node into ``templates/nodes/`` (``use``/``with``) or several nodes
-       into ``templates/pipelines/`` (``use: pipeline:<name>``), in one validated
-       transaction. ``GET .../templates/nodes`` and ``.../templates/pipelines``
-       list them.
+     - Canvas edits (connect a dataset, add or remove a node, set a key) applied in place. The response has the inverse operations, for undo
+   * - ``POST .../pipelines/{p}/nodes/{n}/extract-template``, ``POST .../pipelines/{p}/extract-subpipeline``
+     - Move a node into ``templates/nodes/`` (``use``/``with``), or several nodes into ``templates/pipelines/`` (``use: pipeline:<name>``), in one validated transaction. ``GET .../templates/nodes`` and ``.../templates/pipelines`` list them
    * - ``GET .../schema``, ``.../locations``, ``.../code-index``, ``.../ruff-config``
-     - Editor support: the format-2 JSON Schema; where each dataset, pipeline and
-       node is written (file:line, for go-to-definition); which function each node
-       runs and where; the project's Ruff settings.
+     - Editor support: the JSON Schema; where each dataset, pipeline and node is written (``file:line``); which function each node runs; the project's Ruff settings
    * - ``GET .../lsp``, ``GET .../debugger``
-     - Whether a Python language server is available (``LSP_COMMAND``) and whether
-       a run can be debugged. The editor talks to them over WebSockets at
-       ``/api/ws/projects/{id}/lsp`` and ``/api/ws/projects/{id}/debug``.
-   * - ``GET .../pipelines/{name}/nodes/{node}/effective-config``,
-       ``GET .../environments/compare``
-     - A node's settings per environment and where each comes from; every
-       effective value side by side across environments.
+     - Whether a Python language server is available (``LSP_COMMAND``) and whether a run can be debugged. The editor uses them over WebSockets at ``/api/ws/projects/{id}/lsp`` and ``/api/ws/projects/{id}/debug``
+   * - ``GET .../pipelines/{name}/nodes/{node}/effective-config``, ``GET .../environments/compare``
+     - A node's settings per environment and where each comes from; every effective value side by side across environments
    * - ``GET .../datasets/{dataset}/preview``
-     - Columns and first rows of a dataset as materialized in ``env``. Rows of a
-       protected environment take ``data.read.protected``; ``metadata.pii``
-       columns read ``••••`` without ``data.read.pii`` (see *Rows and personal
-       data* below).
+     - Columns and first rows of a dataset in ``env``. See :ref:`Rows and personal data <server_api-rows-and-personal-data>`
    * - ``GET .../pipelines/{p}/nodes/{n}/column-lineage``
-     - Source columns for each column an ingest node writes (parsed from its SQL
-       with sqlglot). Python transforms are not analysed.
+     - Source columns of each column an ingest node writes, parsed from its SQL. Python transforms are not analysed
    * - ``POST .../quality/try``, ``POST .../quality/failing-rows``
-     - Run a draft quality block on a dataset's data without saving anything; the
-       rows a row-level check fails on. SQL rules are interpreted on the sampled
-       rows (columns, literals, comparisons, ``AND``/``OR``/``NOT``, ``IS NULL``,
-       ``IN``, ``BETWEEN``, ``LIKE``/``ILIKE``, arithmetic, ``coalesce``,
-       ``length``, ``upper``, ``lower``, ``trim``, ``abs``); a rule that uses
-       anything else is "not tried here" and still runs on Spark.
-   * - ``GET .../nodes/{n}/tests``, ``POST .../nodes/{n}/tests/snapshot``,
-       ``POST .../tests/run``
-     - The tests that cover a node; write a snapshot test from its materialized
-       inputs; run the tests with pytest (runs project code, so it needs
-       ``pipeline.execute``).
+     - Run a draft quality block on a dataset without saving; the rows a row-level check fails on. SQL rules are interpreted on the sampled rows (columns, literals, comparisons, ``AND``/``OR``/``NOT``, ``IS NULL``, ``IN``, ``BETWEEN``, ``LIKE``/``ILIKE``, arithmetic, ``coalesce``, ``length``, ``upper``, ``lower``, ``trim``, ``abs``). Anything else is "not tried here" and still runs on Spark
+   * - ``GET .../nodes/{n}/tests``, ``POST .../nodes/{n}/tests/snapshot``, ``POST .../tests/run``
+     - The tests covering a node; write a snapshot test from its inputs; run the tests with pytest (runs project code: needs ``pipeline.execute``)
    * - ``GET .../staleness``, ``GET .../pipelines/{name}/last-success``
-     - Which nodes changed since their pipeline's last successful run (from the
-       source and the run certificates); that last success and its commit.
+     - Nodes changed since their pipeline's last successful run; that run and its commit
    * - ``GET .../metrics``
-     - Runs, success rate, p50/p95 duration and SLA freshness per pipeline and
-       node, from the run certificates.
+     - Runs, success rate, p50/p95 duration and SLA freshness per pipeline and node, from the run certificates
    * - ``.../comments``
-     - Comment threads on nodes and lines of code: list, start, reply,
-       resolve/reopen, delete. Stored as ``.ducta/comments/<id>.json``, meant to be
-       committed with the project.
+     - Comment threads on nodes and code lines: list, start, reply, resolve/reopen, delete. Stored in ``.ducta/comments/<id>.json``, to commit with the project
    * - ``GET .../alerts``, ``POST .../alerts/test``, ``POST .../alerts/check``
-     - The ``alerts:`` rules of ``ducta.yaml``; send a test message; alert on
-       pipelines late for their ``metadata.sla`` — call it from a schedule, or set
-       ``SLA_CHECK_MINUTES``.
+     - The ``server.alerts`` rules of ``ducta.yaml``; send a test message; alert on pipelines late for their ``metadata.sla`` (call it from a schedule, or set ``SLA_CHECK_MINUTES``)
    * - ``GET .../governance``
-     - Protected environments (the server's ``DUCTA_PROTECTED_ENVIRONMENTS``,
-       default ``prod,production``, plus the project's
-       ``governance.protected_environments``) and whether the current user may run in them —
-       that takes ``pipeline.execute.protected`` (operator, admin).
+     - Protected environments (the server's ``DUCTA_PROTECTED_ENVIRONMENTS``, default ``prod,production``, plus the project's ``server.protected_environments``) and whether the current user may run there (``pipeline.execute.protected``)
 
-Integration
------------
+Trigger a run from another tool
+-------------------------------
 
-The Ducta API can be integrated into your existing CI/CD or orchestration tools (like Airflow or Prefect) to trigger pipelines remotely. Pipeline execution is triggered per-project, per-pipeline:
+A scheduler or CI system (Airflow, Prefect, GitHub Actions…) starts a run per project and
+pipeline:
 
 .. code-block:: bash
 
@@ -257,317 +180,265 @@ The Ducta API can be integrated into your existing CI/CD or orchestration tools 
         -H "Authorization: Bearer <access_token>" \
         -d '{"env": "prod"}'
 
-The request body accepts ``env`` (default ``"base"``), ``node_name``, ``dry_run``, ``validate_only``, ``start_date`` and ``end_date``, and also ``scope`` (``pipeline``, ``selected``, ``from``, ``after``, ``until`` or ``stale``) with ``nodes``, ``sample_rows``, ``pause_after``, ``hyperparams``, ``model_version``, ``sanity_only``, ``reuse_upstream``, ``rerun_all`` and ``debug`` — the full schema is ``ExecuteRequest`` at ``/docs``. The endpoint returns ``202 Accepted`` with an execution record (``id``, ``status``, etc.) that can be polled via ``GET /api/executions/{execution_id}``.
+- **Body:** ``env`` (default ``"base"``), ``node_name``, ``dry_run``, ``validate_only``,
+  ``start_date``, ``end_date``, ``scope`` (``pipeline``, ``selected``, ``from``, ``after``, ``until`` or
+  ``stale``) with ``nodes``, ``sample_rows``, ``pause_after``, ``hyperparams``, ``model_version``,
+  ``sanity_only``, ``reuse_upstream``, ``rerun_all`` and ``debug``. The full schema is
+  ``ExecuteRequest`` at ``/docs``.
+- **Answer:** ``202 Accepted`` with a run record (``id``, ``status``…). Poll it with
+  ``GET /api/executions/{execution_id}``.
 
-Deployment Model
+Deployment model
 ----------------
 
-The Ducta API server is designed as a **single-node service**. Understanding
-this model is important before you put it behind a load balancer or scale it out:
+ducta-server is a **single-node service**. Know this before you put it behind a load
+balancer:
 
-- **Execution state is per-process and in-memory.** The ``ExecutionManager``
-  keeps running executions, their logs, the concurrency queue
-  (``MAX_CONCURRENT_EXECUTIONS``, default 5), the rate-limit counters, and the
-  pipeline schedules inside the worker process. There is no distributed queue
-  (Celery/RQ) or shared execution broker.
-- **Pipelines run on the API host**, inside the API process or each in its own
-  process (``RUN_ISOLATION``, below). The API host therefore needs the runtime
-  dependencies (Spark, drivers) of the pipelines it runs.
-- **Multiple workers fragment state.** Running ``uvicorn`` with ``WORKERS > 1``
-  gives each worker its own in-memory state, so executions, rate limits, and
-  schedules are not shared across workers. For this reason the background
-  scheduler is automatically disabled when ``WORKERS > 1``, and SQLite is
-  rejected with ``WORKERS > 1``.
+- **Run state is in memory, per process.** Running runs, their logs, the concurrency
+  queue (``MAX_CONCURRENT_EXECUTIONS``, default 5), rate-limit counters and schedules live
+  in the worker process. There is no distributed queue.
+- **Pipelines run on the API host**, inside the API process or each in its own process
+  (``RUN_ISOLATION``). The host needs the pipelines' runtime (Spark, drivers).
+- **Several workers split the state.** With ``WORKERS > 1`` each worker has its own runs,
+  rate limits and schedules. The scheduler is then disabled, and SQLite is refused.
 
-**Recommended topology:** run a single API process (``WORKERS=1``) per node,
-front it with a TLS-terminating reverse proxy, and configure a persistent
-database (see below) so execution history survives restarts. To scale
-throughput, scale the underlying compute (e.g. a Spark cluster / Databricks)
-rather than the API process, and raise ``MAX_CONCURRENT_EXECUTIONS``.
+**Recommended:** one API process (``WORKERS=1``) per node, behind a reverse proxy that
+terminates TLS, with PostgreSQL so history survives restarts. To scale, scale the compute
+(a Spark cluster, Databricks) and raise ``MAX_CONCURRENT_EXECUTIONS``.
 
 .. _secure-startup-checklist:
 
-Secure Startup Checklist
+Secure startup checklist
 ------------------------
 
-The API ships with **safe local-first defaults**: it binds to ``127.0.0.1``,
-authentication is disabled, and execution history goes to a local SQLite file
-(in memory when the app is run directly, without ``ducta-server server start``/``ducta-server ui``). These defaults make local development frictionless but are **not**
-appropriate once the service is reachable by anyone else.
+The defaults are for one person on one machine: bound to ``127.0.0.1``, no authentication,
+history in a local SQLite file (in memory when the app is run directly). They are **not**
+safe once anyone else can reach the server.
 
-When exposing the API beyond ``localhost``, set ``ENVIRONMENT=production`` — this
-turns the two most important checks below into hard startup errors instead of
-warnings — and work through this checklist:
+Before exposing it, set ``ENVIRONMENT=production`` (it turns the main checks below into
+startup errors) and go through this list:
 
 .. list-table::
    :header-rows: 1
-   :widths: 30 20 50
 
    * - Setting
      - Recommended
      - Why
    * - ``ENVIRONMENT``
      - ``production``
-     - Enforces ``AUTH_ENABLED=true``, a non-default ``JWT_SECRET_KEY`` and a
-       ``DUCTA_ADMIN_PASSWORD``.
+     - Requires ``AUTH_ENABLED=true``, a non-default ``JWT_SECRET_KEY`` and a ``DUCTA_ADMIN_PASSWORD``
    * - ``AUTH_ENABLED``
      - ``true``
-     - Requires a valid JWT for every domain endpoint. Off by default. The
-       server logs a loud ``SECURITY`` warning at startup if auth is off while
-       bound to a non-local host.
+     - Requires a valid JWT on every domain route. Off by default; the server logs a ``SECURITY`` warning when it is off on a non-local address
    * - ``JWT_SECRET_KEY``
-     - strong random value
-     - Signs access tokens. The default ``change-me-in-production`` is refused
-       in production, and with ``AUTH_ENABLED=true`` on any bind address other
-       than ``127.0.0.1``/``localhost``/``::1`` (on loopback it only warns).
+     - a long random value
+     - Signs access tokens. The default ``change-me-in-production`` is refused in production, and with accounts on any address other than ``127.0.0.1``/``localhost``/``::1`` (on loopback it only warns)
    * - ``DUCTA_ADMIN_PASSWORD``
-     - strong password
-     - Password of the ``admin`` user that is created at startup when auth is on.
-       On loopback outside production an unset value falls back to ``admin``;
-       in production, or with auth on and a bind address other machines can
-       reach, an unset value or ``admin`` stops the server from starting.
+     - a strong password
+     - Password of the ``admin`` user created at startup when accounts are on. On loopback outside production, unset means ``admin``. In production, or on an address others reach, unset or ``admin`` stops the server
    * - ``CORS_ORIGINS``
-     - explicit allow-list
-     - Avoid ``*``; wildcard origins with credentials are always refused. A
-       ``POST``, ``PUT``, ``PATCH`` or ``DELETE`` whose ``Origin`` is neither the
-       server's own nor in this list gets a 403.
+     - an explicit list
+     - Avoid ``*``; a wildcard with credentials is always refused. A ``POST``, ``PUT``, ``PATCH`` or ``DELETE`` from an ``Origin`` that is neither the server's nor listed gets ``403``
    * - ``ALLOWED_HOSTS``
      - the names users type
-     - Host names the server answers to, besides ``localhost``, ``127.0.0.1`` and
-       ``::1`` (comma-separated or JSON; ``*.company.com`` matches subdomains). Any
-       other ``Host`` gets a 400, so a web page cannot reach the server through a
-       DNS name it controls (DNS rebinding). Bound to ``0.0.0.0`` with no list, no
-       ``Host`` is checked and the server warns at startup.
+     - Host names it answers to, besides ``localhost``, ``127.0.0.1`` and ``::1`` (comma-separated or JSON; ``*.company.com`` matches subdomains). Any other ``Host`` gets ``400`` (DNS rebinding guard). On ``0.0.0.0`` with no list, no ``Host`` is checked and the server warns
    * - ``DUCTA_PROTECTED_ENVIRONMENTS``
      - ``prod,production``
-     - Environments protected in every project: running there takes
-       ``pipeline.execute.protected``, their rows and data files
-       ``data.read.protected``. A project's ``governance.protected_environments``
-       adds to this list and cannot remove from it (developers edit project
-       files). Empty: only the projects' lists.
+     - Protected in every project: running there takes ``pipeline.execute.protected``; their rows and data files, ``data.read.protected``. A project's ``server.protected_environments`` adds to this list and cannot remove from it. Empty: only the projects' lists
+   * - ``DUCTA_SECRET_REFERENCES``
+     - your team's secret prefixes (``vault:secret/data/ducta/``)
+     - Where a connection's credential may point in a secret store (``ref:<backend>:<locator>``), read with the server's identity. Unset: only an admin may add a reference; ``*``: anywhere
    * - ``ALLOW_SQLITE_WITH_ACCOUNTS``
      - ``false``
-     - With ``AUTH_ENABLED`` on a server others can reach (production, or a
-       non-loopback bind), a SQLite ``DATABASE_URL`` is refused at startup: runs
-       execute as the server's OS user and could rewrite the ``users`` table.
-       ``true`` accepts it, for a team whose developers are all trusted as admins.
+     - With accounts on a server others reach, a SQLite ``DATABASE_URL`` is refused: runs execute as the server's OS user and could rewrite the ``users`` table. ``true`` accepts it, for a team whose developers are all trusted as admins
    * - ``RUN_ISOLATION``
-     - ``process`` (``auto`` gives it with auth)
-     - Where pipelines run. ``process``: each run in its own process, whose
-       environment carries none of ``JWT_SECRET_KEY``, ``DUCTA_ADMIN_PASSWORD``,
-       ``DATABASE_URL``; its code cannot read the server's memory; cancelling or a
-       timeout stops it (and its Spark JVM); runs of different pipelines go in
-       parallel up to ``MAX_CONCURRENT_EXECUTIONS`` (runs of one pipeline still
-       wait for each other). It starts Spark once per run. ``thread``: inside the
-       server, one at a time, Spark kept warm. ``auto`` (default): ``process`` when
-       ``AUTH_ENABLED=true``, ``thread`` otherwise. Debug runs always get their own
-       process.
+     - ``process`` (``auto`` gives it with accounts)
+     - ``process``: each run in its own process, without ``JWT_SECRET_KEY``, ``DUCTA_ADMIN_PASSWORD`` or ``DATABASE_URL`` in its environment and without access to the server's memory; cancel or timeout stops it and its Spark JVM; runs of different pipelines go in parallel up to ``MAX_CONCURRENT_EXECUTIONS``; Spark starts once per run. ``thread``: inside the server, one at a time, Spark kept warm. ``auto``: ``process`` with ``AUTH_ENABLED=true``, else ``thread``. Debug runs always get their own process
    * - ``RATE_LIMIT_ENABLED``
      - ``true``
-     - Enables the in-process sliding-window limiter. Also put a WAF / proxy
-       rate limit in front.
+     - The in-process sliding-window limiter. Also rate-limit in the proxy or WAF
    * - ``LOGIN_MAX_ATTEMPTS`` / ``LOGIN_WINDOW_SECONDS`` / ``LOGIN_LOCKOUT_SECONDS``
      - ``5`` / ``900`` / ``300``
-     - Login throttle: that many wrong passwords for one user from one address,
-       within the window, refuse that pair's logins for the lockout (``429`` with
-       ``Retry-After``). ``0`` for either the attempts or the lockout turns it off.
-       The count is per process: with several workers, also limit
-       ``/api/auth/login`` in the reverse proxy.
+     - That many wrong passwords for one user from one address within the window lock that pair out (``429`` with ``Retry-After``). ``0`` for attempts or lockout turns it off. The count is per process: with several workers, also limit ``/api/auth/login`` in the proxy
    * - ``DATABASE_URL``
-     - PostgreSQL DSN
-     - Persists executions, logs, and users. Unset, ``ducta-server server start``/``ducta-server ui``
-       use SQLite at ``~/.ducta/executions.db``; empty means in-memory — state is
-       lost on restart. Use ``postgresql+asyncpg://...`` for anything shared or
-       long-lived.
+     - a PostgreSQL DSN
+     - Keeps runs, logs and users. Unset: SQLite at ``~/.ducta/executions.db``; empty: in memory, lost on restart. Use ``postgresql+asyncpg://...`` for anything shared
    * - ``HOST``
      - ``127.0.0.1`` behind a proxy
-     - Only bind a public interface intentionally, and terminate TLS in a
-       reverse proxy in front of the app.
+     - Bind a public interface only on purpose, and terminate TLS in a proxy
 
-Other server settings, with their defaults:
+Other settings
+~~~~~~~~~~~~~~
 
 .. list-table::
    :header-rows: 1
-   :widths: 40 15 45
 
    * - Setting
      - Default
      - What it does
    * - ``EXECUTION_TIMEOUT_SECONDS``
      - ``3600``
-     - Default timeout of a pipeline run.
+     - Default run timeout
    * - ``MAX_SWEEP_SIZE``
      - ``50``
-     - The most combinations one sweep may expand to.
+     - Most combinations one sweep may expand to
    * - ``MAX_EXECUTIONS_IN_MEMORY`` / ``EXECUTION_RETENTION_SECONDS``
      - ``500`` / ``21600``
-     - How many run records, and for how long after they finish, stay in memory
-       (the database keeps them all).
+     - Run records kept in memory, and for how long after they finish (the database keeps all)
    * - ``EXECUTION_LOG_BUFFER_SIZE`` / ``EXECUTION_LOG_DB_BATCH_SIZE``
      - ``100000`` / ``50``
-     - Log lines kept per run, and written to the database per insert.
+     - Log lines kept per run, and written per database insert
    * - ``EXECUTION_MAINTENANCE_INTERVAL_SECONDS``
      - ``300``
-     - How often finished runs are pruned from memory.
+     - How often finished runs are pruned from memory
    * - ``RATE_LIMIT_REQUESTS`` / ``RATE_LIMIT_WINDOW_SECONDS``
      - ``100`` / ``60``
-     - Requests per client within the sliding window (with ``RATE_LIMIT_ENABLED``);
-       ``RATE_LIMIT_REDIS_URL`` shares the counters between workers.
+     - Requests per client per window. ``RATE_LIMIT_REDIS_URL`` shares the counters between workers
    * - ``RATE_LIMIT_MAX_KEYS`` / ``RATE_LIMIT_CLEANUP_INTERVAL_SECONDS``
      - ``10000`` / ``300``
-     - Bound and cleanup interval of the in-memory counters.
+     - Bound and cleanup interval of the in-memory counters
    * - ``REVOCATION_REDIS_URL``
      - unset
-     - Redis for the list of logged-out tokens, shared between workers and kept
-       across restarts; falls back to ``RATE_LIMIT_REDIS_URL``, then to memory.
+     - Redis for logged-out tokens, shared between workers and across restarts. Falls back to ``RATE_LIMIT_REDIS_URL``, then memory
    * - ``JWT_EXPIRATION_HOURS`` / ``JWT_ALGORITHM``
      - ``24`` / ``HS256``
-     - Access-token lifetime and signature algorithm.
+     - Token lifetime and signature algorithm
    * - ``CORS_ALLOW_CREDENTIALS`` / ``CORS_ALLOW_METHODS`` / ``CORS_ALLOW_HEADERS``
      - ``true`` / ``*`` / ``*``
-     - The rest of the CORS policy for ``CORS_ORIGINS``.
+     - The rest of the CORS policy
    * - ``CONFIG_CACHE_TTL_SECONDS``
      - ``300``
-     - How long a project's resolved configuration is cached.
+     - How long a project's resolved configuration is cached
    * - ``MAX_GIT_LOG``
      - ``500``
-     - Commits returned by the Git history endpoints.
+     - Commits returned by the Git history routes
    * - ``LOG_LEVEL`` / ``LOG_FORMAT``
      - ``INFO`` / ``auto``
-     - The server's own log. ``auto`` writes text on a terminal (``ducta-server ui``) and
-       JSON when the output is piped or collected (containers); ``json`` or ``text``
-       force one.
+     - Server logs. ``auto`` writes text on a terminal and JSON when piped (containers); ``json`` or ``text`` force one
+   * - ``LSP_COMMAND`` / ``LSP_MAX_PROCESSES``
+     - first found / ``4``
+     - Python language server of the code editor (``off`` disables it), and how many at once
+   * - ``SLA_CHECK_MINUTES`` / ``SLA_CHECK_ENV``
+     - ``0`` / ``prod``
+     - How often late pipelines (``metadata.sla``) are looked for, and where. ``0``: never
    * - ``DUCTA_PUBLIC_URL``
      - unset
-     - The address users open; alerts link to the run with it.
+     - The address users open; alerts link to runs with it
    * - ``APP_NAME`` / ``RELOAD``
      - ``Ducta API`` / ``false``
-     - Name in the OpenAPI page; auto-reload for development only.
+     - Name on the OpenAPI page; auto-reload, for development only
 
 .. _roles-and-permissions:
 
 Roles and permissions
 ---------------------
 
-With ``AUTH_ENABLED=true`` each route checks one permission, granted by the user's
-roles. With authentication off every request runs as a local admin.
-``GET /api/auth/me`` returns the user's ``roles`` and ``permissions`` (``["*"]`` for an
-admin), and the UI hides or disables what the user may not do. The server enforces
-the permissions regardless.
+With ``AUTH_ENABLED=true`` each route checks one permission, granted by the user's roles.
+With authentication off, every request runs as a local admin.
+
+- ``GET /api/auth/me`` returns the user's ``roles``, ``permissions`` (``["*"]`` for an admin),
+  ``project_roles`` and ``project_permissions_by_id``. The web app hides or disables what
+  the user may not do; the server enforces it regardless.
+- A project role counts only when everything a request names (source, path, files, runs,
+  schedules) is inside that one project.
+- Any role but ``admin`` and ``member`` can be given in a single project; it adds to the
+  person's global role.
 
 .. list-table::
    :header-rows: 1
-   :widths: 18 82
 
    * - Role
      - Permissions
    * - ``admin``
-     - ``*`` (everything).
+     - ``*`` (everything)
    * - ``developer``
-     - Read and write on workspace, configs, pipelines, nodes, datasets, Git,
-       repositories, executions, projects, quality, ingestion and templates;
-       ``pipeline.execute``, ``quality.run``, ``git.revert``, ``model.promote``,
-       ``model.delete``, ``ai.use``, ``sentinel.read``, ``data.read.pii``
-       (the values of ``metadata.pii`` columns), ``source.read``/``source.write``
-       (CONNECT), and ``understand.read``, ``understand.run`` and ``semantic.write``
-       (profiles, discovery, proposing definitions; see ``understand.md``), and
-       ``analyst.ask``, ``analyst.query`` (the AI analyst; see ``analyst.md``). Not: promoting to Production
-       (``model.promote.production``) or changing a protected environment's data
-       files (``data.write.protected``) — those are the admin's.
+     - Read and write on workspace, configs, pipelines, nodes, datasets, Git, repositories, executions, projects, quality, ingestion and templates; ``pipeline.execute``, ``quality.run``, ``git.revert``, ``model.promote``, ``model.delete``, ``ai.use``, ``sentinel.read``, ``data.read.pii``, ``source.read``/``source.write``, ``understand.read``, ``understand.run``, ``semantic.write``, ``analyst.ask``, ``analyst.query``. **Not:** ``model.promote.production`` or ``data.write.protected`` (admin only)
    * - ``operator``
-     - Runs pipelines, including in protected environments
-       (``pipeline.execute``, ``pipeline.execute.protected``), runs quality checks
-       (``quality.run``), cancels or resumes runs (``execution.write``), reads the
-       rows of protected environments (``data.read.protected``) and handles
-       Ducta Sentinel's incidents (``sentinel.read``, ``sentinel.manage``); profiles
-       data and approves definitions and relationships of the semantic model
-       (``understand.run``, ``semantic.approve``: never a revision of its own); asks
-       the analyst (``analyst.ask``, ``analyst.query``); reads everything a viewer
-       reads. Edits nothing else.
+     - ``pipeline.execute`` and ``pipeline.execute.protected``, ``quality.run``, ``execution.write`` (cancel, resume), ``data.read.protected``, ``sentinel.read``, ``sentinel.manage``, ``understand.run``, ``semantic.approve`` (never its own revision), ``analyst.ask``, ``analyst.query``, ``run.certify``, and everything a viewer reads. Edits nothing else
    * - ``viewer``
-     - Read only: ``workspace.read``, ``project.read``, ``config.read``,
-       ``pipeline.read``, ``node.read``, ``dataset.read``, ``git.read``,
-       ``repository.read``, ``execution.read``, ``quality.read``,
-       ``ingestion.read``, ``template.read``, ``sentinel.read``, ``source.read``,
-       ``understand.read``; and asks the analyst (``analyst.ask``,
-       ``analyst.query``): its answers use only approved definitions.
+     - ``workspace.read``, ``project.read``, ``config.read``, ``pipeline.read``, ``node.read``, ``dataset.read``, ``git.read``, ``repository.read``, ``execution.read``, ``quality.read``, ``ingestion.read``, ``template.read``, ``sentinel.read``, ``source.read``, ``understand.read``, ``analyst.ask``, ``analyst.query``
+   * - ``member``
+     - ``workspace.read`` only. No project until given a role with ``ducta-server server user grant <name> <project> <role>``
 
 .. warning::
 
-   A user who can write code and run it (``workspace.write`` and
-   ``pipeline.execute``, which the ``developer`` role has) runs that code on the
-   server. With ``RUN_ISOLATION=thread`` it runs inside the API process and can
-   read the server's settings, ``JWT_SECRET_KEY`` included, and so sign itself
-   any role. With ``process`` (the default once authentication is on) it cannot
-   read the server's memory, and its environment has none of the server's
-   secrets — but it runs as the same OS user: files the server can read (a
-   ``.env`` next to it, a SQLite database) it can read and write too, and on
-   macOS it can list the server's environment (``ps eww``; on Linux the server
-   closes ``/proc/<pid>/environ``). Pass the server's secrets as environment
-   variables, use PostgreSQL, keep no ``.env`` the runs can reach — or run the
-   server in a container of its own. The server says which applies at startup.
+   Whoever can write code and run it (``workspace.write`` and ``pipeline.execute``: the
+   ``developer`` role) runs that code on the server.
 
-Some routes need more than their name suggests:
+   - With ``RUN_ISOLATION=thread`` the code runs inside the API process and can read the
+     server's settings, ``JWT_SECRET_KEY`` included, and so sign itself any role.
+   - With ``process`` (the default with accounts) it cannot read the server's memory or
+     secrets, but it runs as the same OS user: it can read and write the files the server
+     can (a ``.env`` beside it, a SQLite database). On macOS it can list the server's
+     environment (``ps eww``); on Linux the server closes ``/proc/<pid>/environ``.
 
-- **Preflight** (``POST .../pipelines/{name}/preflight``) needs
-  ``pipeline.execute``. Its deep check imports the project's modules, and
-  importing a module runs its top-level code.
-- **Stream plan** (``POST .../pipelines/{name}/stream-plan``) needs
-  ``pipeline.execute`` for the same reason: it imports the stream's transform
-  modules, in a subprocess, and starts no Spark. It answers what ``ducta stream
-  plan`` prints, per node: what it reads and writes, how often it fires, where it
-  checkpoints and what would stop it.
-- **Rows and personal data.** The routes that return a dataset's rows (preview,
-  failing rows, stream rows, trying checks) refuse the rows of a protected
-  environment (``governance.protected_environments``, ``prod`` by default) to a role
-  without ``data.read.protected`` (operator, admin) — developers no longer see prod
-  rows, as they cannot run there. The same goes for the files those rows live in
-  (``<output>/<env>/`` and every catalog path of a protected environment): the file
-  API, git diffs, blame and ``file-at`` refuse them without ``data.read.protected``,
-  whole-commit diffs leave them out, and writing or deleting them takes
-  ``data.write.protected`` (admin). The columns a dataset lists in ``metadata.pii``
-  read ``••••`` for a role without ``data.read.pii`` (developer, admin), and a check
-  or rule that names one is refused for it (``403``): its failing-row count would
-  give the values away one guess at a time. The same holds for ``POST /api/quality/run``
-  on a workspace file (the dataset it is the data of), for snapshot tests (fixtures of a
-  protected environment take ``data.read.protected``; ``metadata.pii`` columns are
-  written as stand-ins of the same kind for everyone) and for AI ``quality``/``docs``
-  proposals measured there. Deleting a protected environment's quality reports takes
-  ``pipeline.execute.protected`` (operator, admin). An environment is compared as the
-  configuration reads its name: ``PROD`` and ``Production`` are ``prod``.
-- **A protected run's output.** Its logs, errors and diagnosis stay readable with
-  ``execution.read``: whoever sees a run can debug it. They may quote data, so keep
-  ``print(df)`` out of prod code; reading them is audited.
-- **Audit.** Every write is recorded in ``.ducta/audit.log``; with auth on, so is every
-  request that read a protected environment's rows, files or run output, or
-  ``metadata.pii`` columns unmasked, with what it read under ``data_reads``
-  (``protected_rows``, ``protected_file``, ``protected_run_output``, ``pii``).
+   Pass secrets as environment variables, use PostgreSQL, keep no ``.env`` the runs can reach,
+   or run the server in its own container. The server says which applies at startup.
+
+Routes that need more than their name suggests
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- **Preflight** (``POST .../pipelines/{name}/preflight``) needs ``pipeline.execute``: its
+  deep check imports the project's modules, which runs their top-level code.
+- **Stream plan** (``POST .../pipelines/{name}/stream-plan``) needs ``pipeline.execute`` for
+  the same reason. It imports the transform modules in a subprocess, starts no Spark, and
+  answers what ``ducta stream plan`` prints per node.
+- **A protected run's output.** Logs, errors and diagnosis stay readable with
+  ``execution.read``, so whoever sees a run can debug it. They may quote data: keep
+  ``print(df)`` out of prod code. Reading them is audited.
 - **Stream rows** (``GET /api/executions/{id}/streaming/nodes/{node}/rows``) needs
-  ``execution.read``, like the dataset preview. It reads the end of the node's sink
-  (parquet, Delta, json or csv files, newest file and newest row first) and refuses a
-  sink that lies outside the project or its configured input/output folders. A kafka,
-  console, memory or remote sink answers ``available: false`` with a ``reason``.
-- **A Git URL as source** (``?source=`` / ``X-Source-Path``, or
-  ``POST /api/workspace/select``) needs ``repository.write``, because the server
-  clones it. The operator's ``DUCTA_WORKSPACE`` is not checked.
-- **Models**: promoting a version needs ``model.promote``. Deleting a version, and
-  the garbage collection that deletes old ones, needs ``model.delete``.
-- **The AI pipeline builder** (:doc:`ai`): drafting needs ``ai.use``, and applying
-  a draft also ``pipeline.write``. Choosing the server's model and keeping its API
-  key need ``ai.configure`` (admin only): a remote provider receives project
-  configuration. Ducta Architect runs as two more job kinds of the same
-  builder (``architect_plan``, ``architect_build``).
-- **Ducta Sentinel** (:doc:`ai`): reading its status and incidents needs
-  ``sentinel.read``; pausing it, resolving or ignoring an incident, or asking for
-  a re-run need ``sentinel.manage`` (operators, admins). A re-run asked for there
-  is refused in a protected environment, and is the person's run. Asking the
-  model for an incident's explanation and fix draft is an AI job
-  (``kind: sentinel_propose``): ``ai.use`` and ``sentinel.read``.
-- **Testing an unsaved ingestion connection** needs ``ingestion.write``. The
-  server connects to whatever host and port the caller sends.
+  ``execution.read``. It reads the end of the node's sink (parquet, Delta, json or csv,
+  newest first) and refuses a sink outside the project's folders. A kafka, console,
+  memory or remote sink answers ``available: false`` with a ``reason``.
+- **A Git URL as source** (``?source=``, ``X-Source-Path``, or ``POST /api/workspace/select``)
+  needs ``repository.write``, because the server clones it. The operator's
+  ``DUCTA_WORKSPACE`` is not checked.
+- **Models.** Promoting a version needs ``model.promote``; deleting versions, and the
+  garbage collection that does it, ``model.delete``.
+- **AI** (:doc:`AI </ai>`). Drafting needs ``ai.use``; applying a draft, also ``pipeline.write``.
+  Choosing the server's model and keeping its key need ``ai.configure`` (admin): a remote
+  provider receives project configuration. Architect runs as two more job kinds
+  (``architect_plan``, ``architect_build``).
+- **Sentinel.** Status and incidents need ``sentinel.read``. Pausing, resolving, ignoring
+  or asking for a re-run needs ``sentinel.manage`` (operator, admin); the re-run is the
+  person's, and refused in a protected environment. Asking the model for a proposal is
+  the AI job ``kind: sentinel_propose`` (``ai.use`` and ``sentinel.read``).
+- **Testing an unsaved ingestion connection** needs ``ingestion.write``: the server
+  connects to whatever host and port the caller sends.
 
-A test (``tests/server/test_rbac.py``) walks every route and fails if a route that
-writes is reachable by a viewer, so a new route cannot ship without a permission.
+.. _server_api-rows-and-personal-data:
 
-See ``SECURITY.md`` in the repository root for the vulnerability-reporting
-process and the same hardening guidance in checklist form.
+Rows and personal data
+~~~~~~~~~~~~~~~~~~~~~~
+
+- **Protected environments.** Routes that return a dataset's rows (preview, failing rows,
+  stream rows, trying checks) refuse a protected environment's rows without
+  ``data.read.protected`` (operator, admin). Developers do not see prod rows, as they
+  cannot run there.
+- **Protected files.** The same goes for the files those rows live in (``<output>/<env>/``
+  and every catalog path of a protected environment): the file API, Git diffs, blame and
+  ``file-at`` refuse them without ``data.read.protected``, and whole-commit diffs leave them
+  out. Writing or deleting them takes ``data.write.protected`` (admin).
+- **Personal data.** Columns listed in ``metadata.pii`` read ``••••`` without ``data.read.pii``
+  (developer, admin). A check or rule that names one is refused (``403``): its failing-row
+  count would reveal the values one guess at a time. This also applies to
+  ``POST /api/quality/run`` on a workspace file, to snapshot tests (``metadata.pii`` columns
+  are written as stand-ins for everyone) and to AI ``quality``/``docs`` proposals.
+- Deleting a protected environment's quality reports takes ``pipeline.execute.protected``.
+- Environment names are compared as the configuration reads them: ``PROD`` and
+  ``Production`` are ``prod``.
+- **Audit.** Every write is recorded in ``.ducta/audit.log``. With accounts on, so is every
+  request that read a protected environment's rows, files or run output, or unmasked
+  ``metadata.pii`` columns, under ``data_reads`` (``protected_rows``, ``protected_file``,
+  ``protected_run_output``, ``pii``).
+
+A test (``tests/server/test_rbac.py``) walks every route and fails if a viewer can reach
+one that writes, so no route ships without a permission.
+
+See also
+--------
+
+- :doc:`Running ducta-server </server>`: accounts and the main settings.
+- :doc:`Security </security>`: how to report a vulnerability, and the threat model.
+- :doc:`FastAPI integration </tutorials/fastapi_integration>`: build your own API on the
+  server's classes.

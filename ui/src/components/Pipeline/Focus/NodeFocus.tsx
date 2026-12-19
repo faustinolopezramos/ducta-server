@@ -1,3 +1,4 @@
+import { statusLabel } from "../../ui/statusMeta";
 import { useState } from "react";
 import {
   IconCode,
@@ -15,8 +16,12 @@ import {
   IconWaveSine,
 } from "@tabler/icons-react";
 import { Menu, type MenuItem } from "../../ui/Menu";
+import { useWorkMode } from "../../../hooks/useWorkMode";
 import { usePermission } from "../../../hooks/usePermission";
 import { useNodeCode, type MlPlanNode, type NodeSchema } from "../../../api/queries";
+import { useCodeIndex } from "../../../api/queries/codeIndex";
+import { apiErrorMessage } from "../../../api/mutations/errors";
+import { useCreateFunction } from "../functionStub";
 import type { StreamingNodeStatus } from "../../../api/queries/executions";
 import { Button } from "../../ui/Button";
 import { PermittedButton } from "../../ui/PermittedButton";
@@ -47,6 +52,7 @@ import {
   ChecksList,
   KeyValues,
   MLPlanBlock,
+  hasMlFacts,
   NodeRef,
   Pill,
   lastRunLine,
@@ -113,8 +119,6 @@ interface NodeFocusProps {
   onRunSample?: () => void;
   /** Live streaming status if the pipeline is actively streaming. */
   streamStatus?: StreamingNodeStatus | null;
-  /** Whether this pipeline is configured as a stream pipeline. */
-  isStreamPipeline?: boolean;
   /** Processed rows per second over the last polls of this node's query, oldest first. */
   streamTrend?: number[];
   /** Restart this streaming node query. */
@@ -125,6 +129,8 @@ interface NodeFocusProps {
   streamPlanNode?: StreamPlanNode | null;
   /** The node is a stream node: it starts with its stream, it is not run on its own. */
   isStreamNode?: boolean;
+  /** A hybrid pipeline runs its batch phase first, so its button says run, not start. */
+  startStreamLabel?: string;
   /** Start the whole stream (a stream node has no "Run node"). */
   onStartStream?: () => void;
   /** Why the stream cannot be started right now, when it cannot. */
@@ -219,17 +225,19 @@ export function NodeFocus({
   onSetKey,
   onRunSample,
   streamStatus = null,
-  isStreamPipeline = false,
   streamTrend = [],
   onRestartStreamNode,
   isRestartingStream = false,
   streamPlanNode = null,
   isStreamNode = false,
+  startStreamLabel = "Start stream",
   onStartStream,
   startBlocked = null,
 }: NodeFocusProps) {
   const [tab, setTab] = useState<NodeTab>("overview");
   const isDirty = useBuilderStore((s) => s.isDirty);
+  // The builder view names no module, file or YAML.
+  const engineering = useWorkMode().mode === "engineering";
   const [confirmRunOpen, setConfirmRunOpen] = useState(false);
 
   const name = schema?.name ?? fallback?.name ?? nodeId;
@@ -238,6 +246,11 @@ export function NodeFocus({
   // 404 per ingest node opened.
   const hasCode = schema ? schema.file_exists : !!fallback?.module;
   const { data: codeData } = useNodeCode(hasCode ? nodeId : "");
+  // A node that runs a function its module does not define cannot run: say so here.
+  const { data: codeIndex } = useCodeIndex(projectId ?? "");
+  const codeEntry = codeIndex?.nodes.find((n) => n.node === nodeId);
+  const missingFn = codeEntry && (!codeEntry.exists || codeEntry.line == null) ? codeEntry : null;
+  const createFn = useCreateFunction(projectId ?? "");
   const { data: commentData } = useComments(projectId ?? "", { node: name }, !!projectId);
   const openComments = (commentData?.threads ?? []).filter((t) => !t.resolved).length;
   // The everyday actions stay as buttons; the rest — rarer, or about the
@@ -250,7 +263,7 @@ export function NodeFocus({
     ...(hasChecks && onViewQualityReports
       ? [{ key: "quality", label: "Quality reports", icon: <IconGauge size={14} />, onSelect: () => onViewQualityReports({ dataset: name, pipelineName: pipelineId }) }]
       : []),
-    ...(onOpenYaml ? [{ key: "yaml", label: "Show in YAML", icon: <IconCode size={14} />, onSelect: onOpenYaml }] : []),
+    ...(onOpenYaml && engineering ? [{ key: "yaml", label: "Show in YAML", icon: <IconCode size={14} />, onSelect: onOpenYaml }] : []),
     ...(onExtractTemplate && canWrite
       ? [{ key: "template", label: "Make template", hint: "Reuse this node's configuration", icon: <IconTemplate size={14} />, onSelect: onExtractTemplate, divideBefore: true }]
       : []),
@@ -370,7 +383,7 @@ export function NodeFocus({
           <span className="focus-core-head-end">
             {status && (
               <Pill tone={statusTone(status)}>
-                {capitalize(status)}
+                {statusLabel(status)}
                 {schema?.last_execution_duration != null && !execState
                   ? `, ${compactDuration(schema.last_execution_duration)}`
                   : ""}
@@ -389,7 +402,7 @@ export function NodeFocus({
         </header>
 
         <h3 className="focus-title">{name}</h3>
-        {entry && <div className="focus-fn">{entry}</div>}
+        {entry && engineering && <div className="focus-fn">{entry}</div>}
         {description && <p className="focus-desc">{description}</p>}
 
         {staleReasons && staleReasons.length > 0 && (
@@ -439,7 +452,7 @@ export function NodeFocus({
               </Button>
             )}
           </div>
-        ) : isStreamPipeline ? (
+        ) : isStreamNode ? (
           <div className="focus-stream-card" role="region" aria-label="Streaming Query Status">
             <div className="focus-stream-card__head">
               <span className="focus-stream-card__badge" data-state="stopped">
@@ -450,7 +463,7 @@ export function NodeFocus({
             {streamPlanNode ? (
               <StreamPlanFacts node={streamPlanNode} />
             ) : (
-              <p className="focus-desc">Continuous streaming node. Start the stream to see live throughput, micro-batches and checkpoints.</p>
+              <p className="focus-desc">Continuous streaming node. {startStreamLabel} to see live throughput, micro-batches and checkpoints.</p>
             )}
           </div>
         ) : null}
@@ -491,7 +504,32 @@ export function NodeFocus({
 
         <ChecksList quality={schema?.quality} />
 
-        {mlPlan && <MLPlanBlock plan={mlPlan} enforcement={splitEnforcement} />}
+        {mlPlan && hasMlFacts(mlPlan) && <MLPlanBlock plan={mlPlan} enforcement={splitEnforcement} />}
+
+        {missingFn && (
+          <div className="focus-missing-fn" role="status">
+            <span className="inspector-flag">
+              <IconFileOff size={12} stroke={1.8} aria-hidden="true" />
+              Function missing
+            </span>
+            <span>
+              {missingFn.function}() is not in {missingFn.file}
+              {missingFn.exists ? "" : " (the file does not exist)"}. The node cannot run until it is.
+            </span>
+            <PermittedButton
+              permission="workspace.write"
+              variant="secondary"
+              size="sm"
+              loading={createFn.isPending}
+              onClick={() =>
+                createFn.mutate({ run: `${missingFn.module}:${missingFn.function}`, params: Object.keys(missingFn.inputs ?? {}) })
+              }
+            >
+              Create {missingFn.function}()
+            </PermittedButton>
+            {createFn.isError && <span className="src-error" role="alert">{apiErrorMessage(createFn.error)}</span>}
+          </div>
+        )}
 
         <div className="focus-actions">
           {isStreamNode ? (
@@ -504,9 +542,9 @@ export function NodeFocus({
                 disabled={Boolean(startBlocked)}
                 onClick={onStartStream}
                 leftIcon={<IconPlayerPlay size={14} />}
-                title={startBlocked ?? "Start every query of this stream"}
+                title={startBlocked ?? "A stream node starts with its whole pipeline"}
               >
-                Start stream
+                {startStreamLabel}
               </PermittedButton>
             )
           ) : (
@@ -515,10 +553,11 @@ export function NodeFocus({
                 permission="pipeline.execute"
                 variant="primary"
                 size="sm"
-                disabled={isRunningThis}
+                disabled={isRunningThis || Boolean(missingFn)}
                 loading={isRunningThis}
                 onClick={handleRunClick}
                 leftIcon={<IconPlayerPlay size={14} />}
+                title={missingFn ? `${missingFn.function}() does not exist yet: create it first` : undefined}
               >
                 {isRunningThis ? "Running…" : "Run node"}
               </PermittedButton>

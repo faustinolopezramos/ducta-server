@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Everything the inspector shows about a node in a pipeline: its specification, inputs and
+outputs with their catalog entries and locations, checks and gate, code file and last
+run.
 """
 
 from __future__ import annotations
@@ -84,6 +88,7 @@ class NodeSchemaService:
         self._node_svc = node_svc
         self._exec_manager = exec_manager
         self._dataset_svc = dataset_svc
+        self._alias_cache: Optional[Dict[str, str]] = None
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -232,9 +237,15 @@ class NodeSchemaService:
             return str(fn.get("key") or fn.get("fn") or "execute")
         return str(fn) if fn else "execute"
 
+    def _aliases(self) -> Dict[str, str]:
+        """Path name → catalog name, so a stream's ports read as on the canvas."""
+        if self._alias_cache is None:
+            self._alias_cache = self._dataset_svc.aliases(self._node_svc.list_nodes())
+        return self._alias_cache
+
     def _build_io(self, node_spec: Dict[str, Any], node_id: str, side: str) -> List[IOItem]:
         """Resolve a node's declared references on *side* into port items."""
-        names = node_io(node_spec, side)
+        names = node_io(node_spec, side, self._aliases())
         refs = self._dataset_svc.resolve_refs(names, side)
         items: List[IOItem] = []
         for index, ref in enumerate(refs):

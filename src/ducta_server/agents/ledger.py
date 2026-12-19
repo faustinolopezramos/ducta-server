@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The task ledger (ADR 0006 §3): goals, the tasks the Director delegated, the artifacts
+The task ledger: goals, the tasks the Director delegated, the artifacts
 they produced, and the decisions people took at gates. Append-only: a task or a decision
 is recorded once and never edited; a goal's state and usage are the only things that
 change, and every change is a recorded event.

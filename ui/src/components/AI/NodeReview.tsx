@@ -94,7 +94,7 @@ export function NodeReview({
           leftIcon={<IconSparkles size={14} />}
           onClick={reviewWithAI}
           disabled={running || !modelReady}
-          title={modelReady ? undefined : "No AI model is set up on this server (Settings → AI)"}
+          title={modelReady ? undefined : "No AI model is set up on this server (Server settings › AI model)"}
         >
           Review with AI
         </Button>
@@ -130,7 +130,7 @@ export function NodeReview({
               {settings?.is_local ? " (local)" : `, sent to ${settings?.endpoint ?? "the provider"}`}.
             </>
           ) : (
-            <>an AI review needs a model (Settings → AI).</>
+            <>an AI review needs an AI model (Server settings › AI model).</>
           )}
         </p>
       )}

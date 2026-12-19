@@ -25,7 +25,8 @@ export function medallionOf(name: string | null | undefined): Medallion | null {
   if (!name) return null;
   // `bronze.events`, and a stream endpoint's `bronze/fraud_events` alike.
   const head = name.split(/[./]/)[0]?.trim().toLowerCase();
-  return MEDALLION.find((layer) => layer === head) ?? null;
+  // Projects name the last layer both ways (`golden.sales`).
+  return MEDALLION.find((layer) => layer === (head === "golden" ? "gold" : head)) ?? null;
 }
 
 /** The first medallion layer found across a list of dataset names. */

@@ -61,8 +61,11 @@ export function Breadcrumbs() {
 
   // Pages without an h1 are named here; the rest name themselves.
   if (current.handle.hideTrail || current.pathname.startsWith("/workspace/certificates/")) {
-    let label = current.handle.breadcrumb!(current);
-    if (params.projectId) label = label.split(params.projectId).join(resolveProject(params.projectId));
+    // Only a label that *is* the project id reads as its name: replacing the id inside a
+    // label rewrote `orders.hybrid_enrichment` of project `hybrid` into a pipeline that
+    // does not exist.
+    const raw = current.handle.breadcrumb!(current);
+    const label = raw === params.projectId ? resolveProject(raw) : raw;
     crumbs.push({
       pathname: current.pathname,
       label,

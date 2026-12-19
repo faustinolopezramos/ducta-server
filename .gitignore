@@ -43,3 +43,6 @@ ui/harness.html
 
 # Local Ducta wheels for the Docker image (docker/wheels/README.md)
 docker/wheels/*.whl
+
+# Sphinx output (docs/: sphinx-build docs docs/_build/html)
+docs/_build/

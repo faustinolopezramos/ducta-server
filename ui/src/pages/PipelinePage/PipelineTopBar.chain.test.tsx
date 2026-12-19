@@ -45,7 +45,7 @@ describe("PipelineTopBar chain strip", () => {
       "href",
       "/p/batch/pipelines/bronze.ingestion"
     );
-    expect(within(strip).getByLabelText("failed")).toBeInTheDocument();
+    expect(within(strip).getByLabelText("Failed")).toBeInTheDocument();
   });
 
   it("stays out of the way for a pipeline with no chain", () => {

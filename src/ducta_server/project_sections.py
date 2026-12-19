@@ -17,10 +17,10 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The platform's sections of a project's ``ducta.yaml``: ``alerts``, ``sentinel`` and
-``ai``. Ducta keeps them in the file and ignores them; ducta-server validates and reads them
-here (:func:`sections_of`), and reports their problems with the project's own
-(:func:`section_problems`).
+The platform's block of a project's ``ducta.yaml``, ``server:`` (``alerts``,
+``sentinel``, ``ai``, ``protected_environments``). Ducta keeps it in the file and ignores
+it; ducta-server validates and reads it here (:func:`sections_of`), and reports its
+problems with the project's own (:func:`section_problems`).
 """
 
 from __future__ import annotations
@@ -169,12 +169,16 @@ class AIPolicy(_Strict):
 
 
 class PlatformSections(_Strict):
-    """The three sections, validated, with what the project protects."""
+    """The ``server:`` block, validated."""
 
     alerts: List[AlertRule] = Field(default_factory=list)
     sentinel: SentinelPolicy = Field(default_factory=SentinelPolicy)
     ai: AIPolicy = Field(default_factory=AIPolicy)
-    protected_environments: List[str] = Field(default_factory=lambda: ["prod", "production"])
+    protected_environments: List[str] = Field(
+        default_factory=lambda: ["prod", "production"],
+        description="Environments only users with pipeline.execute.protected may run; added "
+        "to the server's DUCTA_PROTECTED_ENVIRONMENTS, which a project cannot lower",
+    )
 
     @model_validator(mode="after")
     def _sentinel_never_acts_in_protected_environments(self) -> "PlatformSections":
@@ -188,47 +192,41 @@ class PlatformSections(_Strict):
         if clash:
             raise ValueError(
                 f"sentinel.environments lists {', '.join(clash)}, a protected environment "
-                "(governance.protected_environments): Sentinel only acts outside them"
+                "(server.protected_environments): Sentinel only acts outside them"
             )
         return self
 
 
 def _project_file(project: Any) -> Any:
     """The ``ProjectFile`` of *project* (a validated project, or the file itself)."""
-    # A ProjectFile has a ``project`` field too (its name): tell them apart by ``governance``.
+    # A ProjectFile has a ``project`` field too (its name): tell them apart by its type.
     inner = getattr(project, "project", None)
     return project if isinstance(inner, str) or inner is None else inner
 
 
-def _validate(alerts: Any, sentinel: Any, ai: Any, protected: Any) -> PlatformSections:
-    return PlatformSections.model_validate(
-        {
-            "alerts": list(alerts or []),
-            "sentinel": dict(sentinel or {}),
-            "ai": dict(ai or {}),
-            "protected_environments": list(protected or ["prod", "production"]),
-        }
-    )
+def _validate(block: Any) -> PlatformSections:
+    if block is not None and not isinstance(block, dict):
+        raise TypeError("server: must be a mapping (alerts, sentinel, ai, protected_environments)")
+    block = dict(block or {})
+    if block.get("protected_environments", ...) is None:
+        block.pop("protected_environments")  # null: the default; [] adds nothing to the floor
+    return PlatformSections.model_validate(block)
 
 
 def sections_of(project: Any) -> PlatformSections:
-    """The platform's sections of *project*, validated; raises ``ValueError`` naming the problem."""
-    pf = _project_file(project)
+    """The ``server:`` block of *project*, validated; raises ``ValueError`` naming the problem."""
     try:
-        return _validate(
-            getattr(pf, "alerts", None),
-            getattr(pf, "sentinel", None),
-            getattr(pf, "ai", None),
-            getattr(getattr(pf, "governance", None), "protected_environments", None),
-        )
+        return _validate(getattr(_project_file(project), "server", None))
     except ValidationError as e:
         raise ValueError(section_message(e)) from e
+    except TypeError as e:
+        raise ValueError(str(e)) from e
 
 
 def section_message(error: ValidationError) -> str:
     first = error.errors()[0]
-    where = ".".join(str(p) for p in first.get("loc", ()))
-    return f"{where}: {first.get('msg')}" if where else str(first.get("msg"))
+    where = ".".join(["server", *(str(p) for p in first.get("loc", ()))])
+    return f"{where}: {first.get('msg')}"
 
 
 def section_problems(project: Any) -> List[str]:
@@ -242,7 +240,7 @@ def section_problems(project: Any) -> List[str]:
 
 def file_problems(root: Any, drafts: Optional[dict] = None) -> List[Any]:
     """Problems of the platform's sections as the project file stands, with *drafts*
-    (project-relative path → text) applied: ``ducta.setting.problems.Problem`` objects."""
+    (project-relative path → text) applied: ``ducta.ConfigProblem`` objects."""
     from pathlib import Path
 
     from ducta import project_file
@@ -261,14 +259,8 @@ def file_problems(root: Any, drafts: Optional[dict] = None) -> List[Any]:
         return []
     if not isinstance(data, dict):
         return []
-    governance = data.get("governance") or {}
     try:
-        _validate(
-            data.get("alerts"),
-            data.get("sentinel"),
-            data.get("ai"),
-            governance.get("protected_environments") if isinstance(governance, dict) else None,
-        )
+        _validate(data.get("server"))
     except ValidationError as e:
         return [Problem(severity="error", message=section_message(e), file=rel)]
     except (TypeError, ValueError) as e:
@@ -277,15 +269,18 @@ def file_problems(root: Any, drafts: Optional[dict] = None) -> List[Any]:
 
 
 def with_section_schemas(schema: Dict[str, Any]) -> Dict[str, Any]:
-    """Ducta's project JSON Schema with the platform's sections described, so an editor
-    completes and checks ``alerts``, ``sentinel`` and ``ai`` as before."""
+    """Ducta's project JSON Schema with the ``server:`` block described, so an editor
+    completes and checks it."""
     project = schema.get("$defs", {}).get("project")
     if not isinstance(project, dict):
         return schema
     sections = PlatformSections.model_json_schema()
     defs = project.setdefault("$defs", {})
-    defs.update(sections.get("$defs", {}))
-    for name in ("alerts", "sentinel", "ai"):
-        if name in sections.get("properties", {}):
-            project.setdefault("properties", {})[name] = sections["properties"][name]
+    defs.update(sections.pop("$defs", {}))
+    server = project.setdefault("properties", {}).get("server") or {}
+    description = server.get("description") if isinstance(server, dict) else None
+    project["properties"]["server"] = {
+        **sections,
+        **({"description": description} if description else {}),
+    }
     return schema

@@ -32,7 +32,9 @@ const RowsTable = memo(function RowsTable({
   const cells = useMemo<Cell[][]>(() => rows.map((row) => columns.map((c) => formatCell(row[c.name]))), [rows, columns]);
   const numeric = useMemo(() => columns.map((c) => !!c.type && NUMERIC.test(c.type)), [columns]);
   return (
-    <div className="live-rows__scroll">
+    // Focusable: the rows scroll, and the keyboard has to reach them.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <div className="live-rows__scroll" role="region" aria-label="Rows the stream wrote" tabIndex={0}>
       <table className="live-rows__table">
         <thead>
           <tr>

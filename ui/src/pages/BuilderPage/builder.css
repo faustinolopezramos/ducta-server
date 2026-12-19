@@ -1,4 +1,4 @@
-/* Builder mode (ADR 0007): the guided journey. */
+/* Builder mode: the guided journey. */
 .bld-layout { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: var(--space-5, 20px); align-items: start; }
 @media (max-width: 900px) { .bld-layout { grid-template-columns: 1fr; } }
 .bld-side, .bld-main, .bld-goal { display: grid; gap: var(--space-4, 16px); }
@@ -19,7 +19,8 @@
 .bld-usage { margin-left: auto; }
 .bld-list, .bld-goals, .bld-tasks { margin: 0; padding-left: 1.2rem; display: grid; gap: var(--space-2, 6px); }
 .bld-goals { list-style: none; padding: 0; }
-.bld-goals li { display: grid; }
+.bld-goals li { display: grid; grid-template-columns: 1fr auto; column-gap: var(--space-2, 8px); }
+.bld-goals li a { grid-column: 1 / -1; }
 .bld-goals li.is-on a { font-weight: 600; }
 .bld-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: var(--space-2, 8px); }
 .bld-pre { margin: 0; white-space: pre-wrap; font-size: var(--text-sm, 13px); }
@@ -48,3 +49,9 @@
 .bld-try__ask { align-items: center; }
 .bld-try__result { padding-top: var(--space-3); border-top: 1px solid var(--border); }
 .bld-notes { font-size: var(--text-sm); }
+
+.bld-working { margin: 0; font-weight: 500; }
+.bld-sources { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.bld-sources summary, .bld-built > summary { cursor: pointer; overflow-wrap: anywhere; }
+.bld-sources__columns { margin: var(--space-1) 0 0 var(--space-4); overflow-wrap: anywhere; }
+.bld-built { display: grid; gap: var(--space-2); }

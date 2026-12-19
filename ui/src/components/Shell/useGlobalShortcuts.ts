@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useUIStore } from "../../store/uiStore";
 import { useLogsStore } from "../../store/logsStore";
+import { hasBlockingDialog } from "../ui/Overlay";
 import { useCommandMenu } from "./commandStore";
 import { useShortcutsModal } from "./shortcutsStore";
 
@@ -21,6 +22,9 @@ export function useGlobalShortcuts() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Under a dialog nothing of the shell acts: ⌘K would open behind it, and
+      // leaving the page would lose what was typed. `?` still closes its own.
+      if (hasBlockingDialog() && !(e.key === "?" && useShortcutsModal.getState().open)) return;
       // ? (Shift + /) cheat sheet — only outside inputs and editors
       if (
         (e.key === "?" || (e.key === "/" && e.shiftKey)) &&

@@ -152,6 +152,7 @@ export function CodePage() {
 
   return (
     <div className="code-page">
+      <h1 className="sr-only">Code{splat ? `: ${splat}` : ""}</h1>
       {/* ⌘B hides the tree here as it hides the explorer on the canvas. */}
       <div className="code-page__tree" hidden={!explorerOpen}>
         <FileTree

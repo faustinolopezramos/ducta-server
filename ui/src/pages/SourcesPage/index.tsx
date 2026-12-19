@@ -10,77 +10,18 @@ import { DatabaseImport } from "../../components/Sources/DatabaseImport";
 import { EngineCard } from "../../components/Sources/EngineCard";
 import { FileImport } from "../../components/Sources/FileImport";
 import { SourceDetail } from "../../components/Sources/SourceDetail";
-import { StatusChip } from "../../components/Sources/StatusChip";
+import { SourceList } from "../../components/Sources/SourceList";
 import { useSources, useSource, useDiscardUpload, useUploadPreview, type Source, type Upload } from "../../api/sourcesApi";
 import { routes } from "../../utils/routes";
 import { sourcesText as t } from "../../i18n/sources.en";
 import "../../components/Sources/sources.css";
 
-function kindLine(source: Source): string {
-  if (source.kind === "file") return `${String(source.config.format ?? "file").toUpperCase()} · ${String(source.config.filename ?? "")}`;
-  const tables = source.details?.tables?.length;
-  return `${t.kind[source.kind]}${tables ? ` · ${tables} table${tables === 1 ? "" : "s"}` : ""}`;
-}
-
-function ago(iso: string): string {
-  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (!Number.isFinite(minutes) || minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return `${Math.round(hours / 24)} days ago`;
-}
-
-/** The project's sources: counts, then one row per source. */
-function SourceList({ sources, open }: { sources: Source[]; open: (id: string) => void }) {
-  const datasets = sources.reduce((n, s) => n + (s.details?.datasets?.length ?? 0), 0);
-  const attention = sources.filter((s) => s.status === "failed").length;
-  return (
-    <>
-      <div className="src-stats">
-        <div className="src-stat"><span>{t.statSources}</span><strong>{sources.length}</strong></div>
-        <div className="src-stat"><span>{t.statDatasets}</span><strong>{datasets}</strong></div>
-        <div className="src-stat"><span>{t.statAttention}</span><strong className={attention ? "is-err" : undefined}>{attention}</strong></div>
-      </div>
-      <section className="src-card src-list" aria-label={t.title}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{t.columns.name}</th>
-              <th scope="col">{t.columns.type}</th>
-              <th scope="col">{t.columns.status}</th>
-              <th scope="col" className="is-num">{t.columns.rows}</th>
-              <th scope="col">{t.columns.added}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sources.map((s) => (
-              <tr key={s.id}>
-                <td>
-                  <Link to={`?source=${encodeURIComponent(s.id)}`} onClick={() => open(s.id)} className="src-list__name">
-                    {s.name}
-                  </Link>
-                  <span className={s.status === "failed" ? "src-list__sub is-err" : "src-list__sub"}>
-                    {s.status === "failed" ? s.details?.last_error : s.description}
-                  </span>
-                </td>
-                <td>{kindLine(s)}</td>
-                <td><StatusChip status={s.status} /></td>
-                <td className="is-num">{s.status === "ready" ? (s.details?.rows ?? 0).toLocaleString() : "—"}</td>
-                <td>{[s.owner, ago(s.created_at)].filter(Boolean).join(" · ")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </>
-  );
-}
-
 /**
  * CONNECT: a project's data sources. Each step is in the address, so Back works:
- * `?source=<id>` one source, `?add=file&upload=<id>` checking a file before
- * importing it, `?add=database[&source=<id>]` connecting a database.
+ * `?source_id=<id>` one source, `?add=file&upload=<id>` checking a file before
+ * importing it, `?add=database[&source_id=<id>]` connecting a database.
+ * Not `?source=`: that names the workspace everywhere in the app, and a reload
+ * would have taken the source's id for the workspace.
  */
 export function SourcesPage({ header }: { header?: SectionHeader } = {}) {
   const { projectId = "" } = useParams<{ projectId: string }>();
@@ -91,7 +32,7 @@ export function SourcesPage({ header }: { header?: SectionHeader } = {}) {
   const [upload, setUpload] = useState<Upload | null>(null);
   const discard = useDiscardUpload(projectId);
   const add = params.get("add");
-  const sourceId = params.get("source");
+  const sourceId = params.get("source_id");
   const editing = useSource(projectId, add === "database" ? sourceId : null).data ?? null;
   // A reload in the middle of checking a file: the upload is still on the server.
   const uploadId = add === "file" ? params.get("upload") : null;
@@ -105,7 +46,7 @@ export function SourcesPage({ header }: { header?: SectionHeader } = {}) {
   };
   const toSource = (source: Source) => {
     setUpload(null);
-    go({ source: source.id });
+    go({ source_id: source.id });
   };
 
   let body;
@@ -126,6 +67,11 @@ export function SourcesPage({ header }: { header?: SectionHeader } = {}) {
           setDialog(true);
           go({});
         }}
+        onOpenSource={(id) => {
+          discard.mutate(uploaded.upload_id);
+          setUpload(null);
+          go({ source_id: id });
+        }}
       />
     );
   } else if (add === "database") {
@@ -133,7 +79,7 @@ export function SourcesPage({ header }: { header?: SectionHeader } = {}) {
       <DatabaseImport
         projectId={projectId}
         source={editing}
-        onSaved={(s) => go({ add: "database", source: s.id })}
+        onSaved={(s) => go({ add: "database", source_id: s.id })}
         onImported={toSource}
       />
     );
@@ -143,7 +89,7 @@ export function SourcesPage({ header }: { header?: SectionHeader } = {}) {
         projectId={projectId}
         sourceId={sourceId}
         onRemoved={toList}
-        onImportTables={(s) => go({ add: "database", source: s.id })}
+        onImportTables={(s) => go({ add: "database", source_id: s.id })}
       />
     );
   } else if (isLoading) {
@@ -169,7 +115,7 @@ export function SourcesPage({ header }: { header?: SectionHeader } = {}) {
   } else {
     body = (
       <>
-        <SourceList sources={sources} open={(id) => go({ source: id })} />
+        <SourceList projectId={projectId} sources={sources} open={(id) => go({ source_id: id })} />
         <EngineCard projectId={projectId} />
       </>
     );

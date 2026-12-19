@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,9 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+``/api/configs``: a workspace's configuration documents per environment, read, updated in
+place (not committed) and validated against Ducta's schemas.
 """
 
 from __future__ import annotations
@@ -100,7 +103,7 @@ async def update_config(
     body: ConfigUpdateRequest,
     config_svc: ConfigServiceDep,
 ) -> ConfigFileResponse:
-    """Update a config file and commit to git."""
+    """Update a config file in place (not committed: the person commits from Changes)."""
     _validate_env(env)
     try:
         return ConfigFileResponse.model_validate(

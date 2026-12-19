@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,11 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Previews of what runs wrote: where a catalog dataset is in an environment, as Ducta
+resolves it (:func:`dataset_location`), its first rows (:func:`read_frame`,
+:func:`preview`) and the newest rows a stream is writing (:func:`tail_rows`). Only local
+files are read here; anything else is :class:`PreviewUnavailable`, with the reason.
 """
 
 from __future__ import annotations
@@ -27,13 +32,10 @@ from pathlib import Path
 from threading import Lock
 from typing import Any, Dict, List, Optional, Tuple
 
-from ducta import state
+from ducta import absolute_paths, state
+from ducta import dataset_location as ducta_dataset_location
 
-from ducta_server.projects.context import (
-    load_project_context,
-    normalize_execution_context_paths,
-    select_execution_cwd,
-)
+from ducta_server.projects.context import load_project_context
 
 #: Formats read here, by catalog `format`.
 READABLE = {"parquet", "csv", "json"}
@@ -53,30 +55,18 @@ def dataset_location(
     """``(path, format)`` of *name* as the engine resolves it in *env* — or, with
     *scratch*, where the last sample run wrote it (``<output>/<env>/.ducta/scratch``)."""
     ctx = load_project_context(project_dir, env)
-    env_dir = project_dir / env if (project_dir / env).is_dir() else project_dir
-    normalize_execution_context_paths(ctx, select_execution_cwd(project_dir, env_dir, ctx))
-    entry = (getattr(ctx, "input_config", {}) or {}).get(name) or (
-        getattr(ctx, "output_config", {}) or {}
-    ).get(name)
-    if entry is None:
-        raise KeyError(name)
-    path = entry.get("filepath") or entry.get("path")
-    if not path:
-        # An output nobody reads: the conventional <output>/<env>/<schema>/<sub>/<table>.
-        parts = name.split(".")
-        output = (getattr(ctx, "global_config", {}) or {}).get("output_path")
-        if output and len(parts) == 3:
-            path = str(Path(output) / env / Path(*parts))
+    absolute_paths(ctx, project_dir)
+    path, fmt = ducta_dataset_location(ctx, name, env)  # KeyError for an unknown name
     if scratch and path and "://" not in path:
         output = (getattr(ctx, "global_config", {}) or {}).get("output_path")
         if not output:
-            return None, _fmt(entry.get("format"))
+            return None, _fmt(fmt)
         try:
             rel = Path(path).relative_to(Path(output))
         except ValueError:
             rel = Path(*name.split("."))  # as redirect_to_scratch places it
         path = str(state.scratch_dir(output, env) / rel)
-    return path, _fmt(entry.get("format"))
+    return path, _fmt(fmt)
 
 
 def read_frame(
@@ -409,7 +399,7 @@ def sink_location(project_dir: Path, env: str, sink: str) -> Tuple[str, Path]:
     """``(format, path)`` of a stream node's sink as the status says it (``"parquet data/dev/x"``,
     ``"delta merge on [id] data/dev/x"``), the path made absolute the way the run saw it.
 
-    A relative path is relative to the run's working directory (see ``select_execution_cwd``).
+    A relative path is relative to the project root, where a run works (as ``ducta run``).
     The result must lie in the project or in its configured input/output folders: this
     reads what configuration points at, and configuration must not be able to point it at
     the rest of the disk.
@@ -425,10 +415,8 @@ def sink_location(project_dir: Path, env: str, sink: str) -> Tuple[str, Path]:
         raise PreviewUnavailable(f"Remote storage is not read here: {raw}")
 
     ctx = load_project_context(project_dir, env)
-    env_dir = project_dir / env if (project_dir / env).is_dir() else project_dir
-    cwd = select_execution_cwd(project_dir, env_dir, ctx)
     path = Path(raw)
-    resolved = (path if path.is_absolute() else cwd / path).resolve()
+    resolved = (path if path.is_absolute() else project_dir / path).resolve()
 
     global_config = getattr(ctx, "global_config", {}) or {}
     roots = [project_dir.resolve()]
@@ -436,7 +424,7 @@ def sink_location(project_dir: Path, env: str, sink: str) -> Tuple[str, Path]:
         value = global_config.get(key)
         if isinstance(value, str) and value.strip() and "://" not in value:
             folder = Path(value)
-            roots.append((folder if folder.is_absolute() else cwd / folder).resolve())
+            roots.append((folder if folder.is_absolute() else project_dir / folder).resolve())
     if not any(resolved == root or root in resolved.parents for root in roots):
         raise PreviewUnavailable(
             "This sink lies outside the project, so its rows are not shown here"

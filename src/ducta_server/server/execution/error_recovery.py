@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,11 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+A run's errors, categorised (temporary, permanent, resource, configuration, timeout,
+cancelled) with their full
+traceback and a hint, kept in memory while it runs and written next to its record when it
+ends; what ``GET /api/executions/{id}/errors`` answers.
 """
 
 from __future__ import annotations

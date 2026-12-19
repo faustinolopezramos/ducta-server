@@ -179,3 +179,6 @@
   .ai-steps__list > li { grid-template-columns: 1fr; }
   .ai-steps__list .ai-steps__endpoint { grid-column: auto; }
 }
+
+/* The tint behind a chosen model takes contrast from the accent: write its name in the text colour. */
+.ai-model-chip.is-active { color: var(--text); }

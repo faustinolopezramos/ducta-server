@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Finding a project's Run Certificates: the run folders Ducta writes them to, per
+environment, every readable certificate, the newest successful one of each pipeline, and
+one run's certificate (the project's copy first, then the mirror).
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from ducta import (
     CoreSettings,
+    absolute_paths,
     find_certificate_dir,
     iter_certificate_dirs,
     load_certificate,
@@ -34,27 +39,21 @@ from ducta import (
 from ducta import candidate_runs_dirs as shared_candidate_runs_dirs
 from loguru import logger
 
-from ducta_server.projects.context import (
-    load_project_context,
-    normalize_execution_context_paths,
-    select_execution_cwd,
-)
+from ducta_server.projects.context import load_project_context
 
 
 def _env_context(project_dir: Path, env: str) -> Optional[Tuple[Any, Path]]:
     """``(context, execution_cwd)`` of *env*, resolved the way the runner resolves
-    them before executing (execution/runner.py): same context loader, same execution
-    cwd, same path normalisation. Nothing here calls ``os.chdir``: it runs inside
-    the server process."""
+    them before executing (execution/runner.py): same context loader, the project root
+    as the working directory, its relative paths made absolute from there. Nothing here
+    calls ``os.chdir``: it runs inside the server process."""
     try:
         ctx = load_project_context(project_dir, env)
     except Exception as exc:  # noqa: BLE001 — an environment the project can't load is skipped
         logger.debug("Could not load the context of env '{}': {}", env, exc)
         return None
-    env_dir = project_dir / env if (project_dir / env).is_dir() else project_dir
-    execution_cwd = select_execution_cwd(project_dir, env_dir, ctx)
-    normalize_execution_context_paths(ctx, execution_cwd)
-    return ctx, execution_cwd
+    absolute_paths(ctx, project_dir)
+    return ctx, Path(project_dir)
 
 
 def env_stream_journal_dir(project_dir: Path, env: str) -> Optional[Path]:
@@ -84,7 +83,7 @@ def _configured_runs_dir(project_dir: Path, env: str) -> Optional[Path]:
 
 def candidate_runs_dirs(project_dir: Path, env: Optional[str]) -> List[Tuple[Optional[str], Path]]:
     """``[(env, runs_dir), ...]`` to search — the same directories ``ducta certify``
-    searches (see ``ducta.core.certificate.candidate_runs_dirs``)."""
+    searches (see ``ducta.candidate_runs_dirs``)."""
     envs = [env] if env else search_environments(project_dir)
     return shared_candidate_runs_dirs(
         project_dir, envs, lambda e: _configured_runs_dir(project_dir, e)

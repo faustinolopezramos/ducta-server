@@ -305,7 +305,7 @@ function ExperimentRow({
               pipeline,
               project,
             })}
-            rows={detail?.runs ?? []}
+            rows={[...(detail?.runs ?? [])].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))}
             rowKey={(run) => String(run.run_id)}
             loading={isLoading}
             loadingRows={3}
@@ -351,10 +351,10 @@ export function ExperimentsTab({
   project?: string;
 }) {
   const { data, isLoading, isError, refetch } = useMlopsExperiments(env, pipeline, project);
-  const experiments = data ?? [];
+  const experiments = [...(data ?? [])].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
   const { data: status } = useMlopsStatus(env, pipeline, project);
   const { data: runTable } = useMlopsRunTable(env, pipeline, project);
-  const [view, setView] = useState<"experiments" | "runs">("experiments");
+  const [view, setView] = useState<"experiments" | "runs">("runs");
   const [compareSelection, setCompareSelection] = useState<Map<string, ExperimentRun>>(new Map());
   const [openRun, setOpenRun] = useState<ExperimentRun | null>(null);
   const [openRow, setOpenRow] = useState<RunTableRow | null>(null);
@@ -390,8 +390,8 @@ export function ExperimentsTab({
             value={view}
             onChange={setView}
             options={[
-              { value: "experiments", label: "By experiment" },
               { value: "runs", label: "All runs" },
+              { value: "experiments", label: "By experiment" },
             ]}
           />
           <span className="experiments-tab__s10">

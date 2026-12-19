@@ -72,3 +72,14 @@
 .mlops-history__when { color: var(--text-muted); font-family: var(--font-mono); }
 .mlops-history__refused { color: var(--warning); }
 .mlops-history__empty { margin: 8px 0 0; color: var(--text-muted); }
+
+.mlops-best {
+  margin-left: var(--space-2);
+  padding: 1px 6px;
+  border: 1px solid var(--success);
+  border-radius: var(--radius-sm);
+  color: var(--success);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.mlops-gain--worse { color: var(--danger); }

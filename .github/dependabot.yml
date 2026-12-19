@@ -1,0 +1,36 @@
+# Dependency updates (CONTRIBUTING.md, "Dependency updates").
+# There is no poetry.lock yet (Ducta 0.4.0 is not on PyPI to lock against), so pip
+# updates only open a PR when a release falls outside a range in pyproject.toml:
+# that PR is the proposal to widen the cap, and CI says whether it can be. The ranges
+# shared with Ducta move with Ducta (tests/test_shared_ranges.py fails otherwise);
+# the Ducta pin itself is changed by hand with each Ducta release.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    versioning-strategy: increase-if-necessary
+    ignore:
+      - dependency-name: ducta
+    open-pull-requests-limit: 5
+
+  # The web app: minor and patch releases together in one weekly PR, each major on its own.
+  - package-ecosystem: npm
+    directory: /ui
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      ui-minor:
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

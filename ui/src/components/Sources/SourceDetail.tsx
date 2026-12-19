@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { IconAlertCircle } from "@tabler/icons-react";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { PermittedButton } from "../ui/PermittedButton";
-import { useDeleteSource, useSource, type Source } from "../../api/sourcesApi";
+import { expiry, readersOf, useDeleteSource, useSource, type Source } from "../../api/sourcesApi";
 import { useMakeLive } from "../../api/connectionsApi";
 import { connectionsText as ct } from "../../i18n/connections.en";
 import { apiErrorMessage } from "../../api/mutations/errors";
@@ -11,6 +11,7 @@ import { routes } from "../../utils/routes";
 import { sourcesText as t } from "../../i18n/sources.en";
 import { StatusChip } from "./StatusChip";
 import { ColumnChips } from "./PreviewTable";
+import { UseInPipelineDialog } from "./UseInPipelineDialog";
 
 function when(iso?: string | null): string {
   if (!iso) return "—";
@@ -42,6 +43,8 @@ export function SourceDetail({
   const { data: source, error } = useSource(projectId, sourceId);
   const remove = useDeleteSource(projectId);
   const [confirm, setConfirm] = useState(false);
+  const [withData, setWithData] = useState(true);
+  const [useIn, setUseIn] = useState<string[] | null>(null);
   if (error) return <p role="alert" className="src-error">{apiErrorMessage(error)}</p>;
   if (!source) return null;
   const d = source.details ?? {};
@@ -49,6 +52,26 @@ export function SourceDetail({
   const datasets = d.tables?.length
     ? d.tables.map((tb) => ({ dataset: tb.dataset, label: tb.table, columns: tb.columns }))
     : (d.datasets ?? []).map((ds) => ({ dataset: ds, label: source.name, columns }));
+  const readers = readersOf(source);
+  const exp = expiry(source);
+  const removeDescription = readers.length ? (
+    <>
+      {t.removeUsedDescription}
+      <span className="src-readers">
+        {t.readBy}: {readers.join(", ")}
+      </span>
+    </>
+  ) : (
+    <>
+      {t.removeUnusedHelp} {t.removeDescription}
+      {datasets.length > 0 && (
+        <label className="src-confirm-check">
+          <input type="checkbox" checked={withData} onChange={(e) => setWithData(e.target.checked)} />
+          {t.removeWithData(source.status === "ready" ? d.rows ?? null : null)}
+        </label>
+      )}
+    </>
+  );
 
   return (
     <div className="src-flow">
@@ -57,6 +80,11 @@ export function SourceDetail({
           <div className="src-detail__title">
             <h2 className="src-h1">{source.name}</h2>
             <StatusChip status={source.status} />
+            {exp && (
+              <span className={`src-temp${exp.expired ? " is-expired" : ""}`}>
+                {exp.expired ? t.expired : t.temporaryChip(exp.days)}
+              </span>
+            )}
           </div>
           <p className="src-muted">
             {[source.description, origin(source), t.addedBy(source.owner), when(source.created_at)]
@@ -72,12 +100,20 @@ export function SourceDetail({
           )}
           <PermittedButton
             permission="source.write"
-            variant="danger"
+            variant="ghost"
             disabled={source.status === "importing"}
-            onClick={() => setConfirm(true)}
+            onClick={() => {
+              setWithData(true);
+              setConfirm(true);
+            }}
           >
             {t.remove}
           </PermittedButton>
+          {(source.status === "ready" || source.status === "connected") && datasets.length > 0 && (
+            <PermittedButton permission="pipeline.write" variant="primary" onClick={() => setUseIn(datasets.map((x) => x.dataset))}>
+              {t.useInPipeline}
+            </PermittedButton>
+          )}
         </div>
       </header>
 
@@ -115,9 +151,16 @@ export function SourceDetail({
                   <code>{ds.dataset}</code>
                 </div>
                 <ColumnChips columns={ds.columns} />
-                <Link className="src-button-link" to={routes.dataset(projectId, ds.dataset)}>
-                  {t.explore}
-                </Link>
+                <div className="src-datasets__actions">
+                  <Link className="src-button-link" to={routes.dataset(projectId, ds.dataset)}>
+                    {t.explore}
+                  </Link>
+                  {datasets.length > 1 && (source.status === "ready" || source.status === "connected") && (
+                    <PermittedButton permission="pipeline.write" variant="ghost" size="sm" onClick={() => setUseIn([ds.dataset])}>
+                      {t.useInPipeline}
+                    </PermittedButton>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -127,20 +170,26 @@ export function SourceDetail({
       <ConfirmDialog
         open={confirm}
         title={t.removeTitle}
-        description={t.removeDescription}
+        description={removeDescription}
         confirmLabel={t.remove}
         tone="danger"
         pending={remove.isPending}
         onCancel={() => setConfirm(false)}
-        onConfirm={() => remove.mutate(source.id, { onSuccess: onRemoved })}
+        onConfirm={() =>
+          remove.mutate(
+            { id: source.id, data: !readers.length && withData && datasets.length ? "delete" : "keep" },
+            { onSuccess: onRemoved, onSettled: () => setConfirm(false) },
+          )
+        }
       />
+      {useIn && <UseInPipelineDialog projectId={projectId} datasets={useIn} onClose={() => setUseIn(null)} />}
       {remove.isError && <p role="alert" className="src-error">{apiErrorMessage(remove.error)}</p>}
     </div>
   );
 }
 
 
-/** Read tables live at run time (ADR 0003 §4): the engine reads them; the server gives
+/** Read tables live at run time: the engine reads them; the server gives
  *  each run the credential. Nothing is copied. */
 function LiveTables({ projectId, source }: { projectId: string; source: Source }) {
   const live = useMakeLive(projectId);

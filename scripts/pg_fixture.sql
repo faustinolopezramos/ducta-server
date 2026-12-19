@@ -1,4 +1,4 @@
--- The database tests/connect/test_postgres.py expects (see docs/connect.md):
+-- The database tests/connect/test_postgres.py expects (see docs/reference/connections.rst):
 -- schema ventas with table pedidos (1200 rows) and view grandes; public.vacia, empty.
 -- Run as the owner of an empty database:  psql -v ON_ERROR_STOP=1 -f scripts/pg_fixture.sql
 CREATE SCHEMA ventas;

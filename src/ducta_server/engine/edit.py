@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -49,10 +49,10 @@ _LAZY: Dict[str, Tuple[str, Optional[str]]] = {
     "json_schema": ("ducta", "json_schema"),
     "find_nearest_project": ("ducta", "find_nearest_project"),
     "ml_plan": ("ducta", "ml_plan"),
-    "detect_workspace": ("ducta", "detect_workspace"),
-    "normalize_workspace_path": ("ducta", "normalize_workspace_path"),
+    "detect_workspace": ("ducta_server.projects.workspace", "detect_workspace"),
+    "normalize_workspace_path": ("ducta_server.projects.workspace", "normalize_workspace_path"),
     "DEFAULT_ENVIRONMENTS": ("ducta", "DEFAULT_ENVIRONMENTS"),
-    "compare_environments": ("ducta", "compare_environments"),
+    "compare_environments": ("ducta_server.projects.environment_compare", "compare_environments"),
     "effective_node_config": ("ducta", "effective_node_config"),
     "Problem": ("ducta", "ConfigProblem"),
     "parse_problems": ("ducta", "parse_problems"),
@@ -197,13 +197,10 @@ if TYPE_CHECKING:  # what a type checker sees; at run time, :func:`__getattr__`
         TemplateGenerator,
         TemplateType,
         TransformNode,
-        compare_environments,
-        detect_workspace,
         effective_node_config,
         find_nearest_project,
         json_schema,
         ml_plan,
-        normalize_workspace_path,
         parse_problems,
         project_files,
         quality_files,
@@ -216,6 +213,7 @@ if TYPE_CHECKING:  # what a type checker sees; at run time, :func:`__getattr__`
     from ducta import load_project_yaml as load_yaml
 
     from ducta_server.engine.protection import is_protected, protected_environments, with_floor
+    from ducta_server.projects.environment_compare import compare_environments
     from ducta_server.projects.store import errors as store_errors
     from ducta_server.projects.store.code_index import (
         RUN_REFERENCE,
@@ -252,6 +250,7 @@ if TYPE_CHECKING:  # what a type checker sees; at run time, :func:`__getattr__`
         sync_mapping,
         workspace_stores,
     )
+    from ducta_server.projects.workspace import detect_workspace, normalize_workspace_path
 
 
 def __getattr__(name: str) -> Any:

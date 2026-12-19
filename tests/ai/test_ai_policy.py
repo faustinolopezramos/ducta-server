@@ -1,4 +1,4 @@
-"""The project's `ai:` policy: off, local only, unreadable.
+"""The project's `server.ai` policy: off, local only, unreadable.
 
 AI adoption review (2026-10-23): measurement, cost, robustness, policy, structure.
 """
@@ -28,7 +28,7 @@ def test_ai_off_stops_every_feature_before_any_request(tmp_path):
     from ducta_server.ai.pipeline_review import review_pipeline
     from tests.ai.new_draft import generate
 
-    root = _with_ai(_project(tmp_path), "ai: {enabled: false}\n")
+    root = _with_ai(_project(tmp_path), "server:\n  ai: {enabled: false}\n")
     provider = Canned(GOOD)
     for call in (
         lambda: generate(root, "totals", provider),
@@ -36,7 +36,7 @@ def test_ai_off_stops_every_feature_before_any_request(tmp_path):
         lambda: review_pipeline(root, "etl", provider),
         lambda: explain_failure(root, {"title": "t"}, "e", provider),
     ):
-        with pytest.raises(AIPolicyError, match="ai.enabled: false"):
+        with pytest.raises(AIPolicyError, match="server.ai.enabled: false"):
             call()
     assert provider.calls == []
 
@@ -44,7 +44,7 @@ def test_ai_off_stops_every_feature_before_any_request(tmp_path):
 def test_local_only_refuses_a_remote_model_and_accepts_a_local_one(tmp_path):
     from tests.ai.new_draft import generate
 
-    root = _with_ai(_project(tmp_path), "ai: {remote: false}\n")
+    root = _with_ai(_project(tmp_path), "server:\n  ai: {remote: false}\n")
     with pytest.raises(AIPolicyError, match="only a local model") as e:
         generate(root, "totals", Canned(GOOD, config=REMOTE))
     assert e.value.http_status == 403
@@ -54,15 +54,15 @@ def test_local_only_refuses_a_remote_model_and_accepts_a_local_one(tmp_path):
 def test_an_unreadable_ai_block_allows_nothing(tmp_path):
     from ducta_server.ai.policy import project_policy
 
-    root = _with_ai(_project(tmp_path), "ai: {remote: maybe}\n")
-    with pytest.raises(AIPolicyError, match="ai.remote"):
+    root = _with_ai(_project(tmp_path), "server:\n  ai: {remote: maybe}\n")
+    with pytest.raises(AIPolicyError, match="server.ai.remote"):
         project_policy(root)
 
 
 def test_the_policy_is_read_even_when_the_project_does_not_validate(tmp_path):
     from ducta_server.ai.policy import project_policy
 
-    root = _with_ai(_project(tmp_path), "ai: {remote: false}\n")
+    root = _with_ai(_project(tmp_path), "server:\n  ai: {remote: false}\n")
     (root / "pipelines" / "etl.yaml").write_text("nodes: [broken")
     assert project_policy(root).remote is False
 
@@ -73,14 +73,14 @@ def test_the_ai_block_is_part_of_the_project_schema(tmp_path):
     from ducta_server.project_sections import sections_of
 
     # Ducta keeps the block (it ignores it); ducta-server reads it.
-    root = _with_ai(_project(tmp_path), "ai: {enabled: true, remote: false}\n")
+    root = _with_ai(_project(tmp_path), "server:\n  ai: {enabled: true, remote: false}\n")
     assert sections_of(validate_project(root)).ai.remote is False
 
 
 def test_sentinel_notes_a_project_that_turns_ai_off(tmp_path):
     from ducta_server.ai.agents.sentinel.propose import propose
 
-    root = _with_ai(_project(tmp_path), "ai: {enabled: false}\n")
+    root = _with_ai(_project(tmp_path), "server:\n  ai: {enabled: false}\n")
     notes: List[str] = []
     incident = SimpleNamespace(
         runbook="propose_fix",
@@ -93,4 +93,4 @@ def test_sentinel_notes_a_project_that_turns_ai_off(tmp_path):
     policy = SimpleNamespace(propose=SimpleNamespace(explain=True, fix_draft=True, remote=False))
     out = propose(root, incident, event, {"title": "t"}, policy, Canned(), requested=True)
     assert out == {"explanation": None, "draft": None}
-    assert any("ai.enabled: false" in n for n in notes)
+    assert any("server.ai.enabled: false" in n for n in notes)

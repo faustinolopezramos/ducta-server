@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Connections managed apart from projects (ADR 0003 §1–§5): connections, versioned
+Connections managed apart from projects: connections, versioned
 credentials, grants, the access log; a project source binds a connection (with a scope).
 
 Every database source a project had becomes its owner's *personal* connection, its

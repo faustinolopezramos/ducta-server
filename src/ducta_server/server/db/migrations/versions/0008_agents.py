@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Agents (ADR 0006): goals, tasks, artifacts and gate decisions — the task ledger.
+Agents: goals, tasks, artifacts and gate decisions — the task ledger.
 """
 
 from __future__ import annotations

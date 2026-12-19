@@ -20,11 +20,11 @@ SPDX-License-Identifier: Apache-2.0
 
 The semantic model: what each kind of definition holds, and how it is checked.
 
-A definition is **data, never code** (ADR 0003 §2). A metric is an aggregation of a
+A definition is **data, never code**. A metric is an aggregation of a
 column with filters from a closed list of operators, or an arithmetic expression over
 other metrics written ``[Net sales] / [Orders]``; the expression is parsed by the small
 grammar below and never evaluated or turned into SQL here. Computing a value is the
-read-only query engine's job (ADR 0002), which compiles this structure.
+read-only query engine's job, which compiles this structure.
 """
 
 from __future__ import annotations

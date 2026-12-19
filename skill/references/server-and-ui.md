@@ -1,15 +1,15 @@
 # The web UI and the API server
 
-A separate package from the CLI, at the same version: `pip install ducta-server`
-(it installs `ducta` too). `check_env.py` reports it as `server`.
+A separate package from the engine: `pip install ducta-server` (it installs `ducta`, on
+the minor release it supports). `check_env.py` reports it as `server`.
 
 ```bash
 ducta-server server start --source /path/to/project    # web app + API, opens the browser
-ducta-server ui --source /path/to/project        # the same, when `ducta` is installed too
+ducta-server ui --source /path/to/project        # the same
 ducta-server server start --port 8000 --no-browser
 ```
 
-Options for all three: `--port` (8000), `--host` (127.0.0.1), `--source PATH_OR_GIT_URL`,
+Options: `--port` (8000), `--host` (127.0.0.1), `--source PATH_OR_GIT_URL`,
 `--no-browser`, `--db PATH` (execution history, default `~/.ducta/executions.db`),
 `--allow-unauthenticated`.
 The server can run pipelines, so on a `--host` other than this machine it refuses to start
@@ -24,16 +24,18 @@ can run pipelines.
 
 ## What the web app does
 
-Projects and pipelines (canvas and YAML editor), the catalog, runs with live logs,
-quality reports, the model registry, run certificates, Git (status, diff, commit),
-ingestion connections, schedules, and the AI builder (see [ai-builder](ai-builder.md)).
+Build (say a result, approve each step, certify it), pipelines (canvas and YAML editor),
+data (sources, connections, profiles, relationships, metrics), questions in plain language,
+dashboards over certified results, runs with live logs, schedules and Sentinel, quality and
+intents, the model registry, run certificates, Git, and AI drafts (see
+[ai-builder](ai-builder.md)). Code and Git show in Engineering mode (the switch at the
+bottom of the menu).
 Every save edits the YAML in place (comments kept) and is validated against every
 environment first; **saving never commits** — committing is the user's action.
 
 ## Security: before exposing it beyond localhost
 
-Defaults are local-first: bound to 127.0.0.1, **authentication off**, history in memory
-or SQLite. Before anyone else can reach it:
+Defaults are local-first: bound to 127.0.0.1, **authentication off**, history in SQLite. Before anyone else can reach it:
 
 | Variable | Set to |
 |---|---|
@@ -57,11 +59,12 @@ memory per process. Scale the compute (Spark/Databricks), not the API.
 |---|---|
 | `admin` | everything (`*`), including AI settings (`ai.configure`) |
 | `developer` | read/write projects, pipelines, configs, Git, quality, ingestion; run pipelines; promote/delete models; use AI (`ai.use`) |
-| `operator` | read, and run pipelines including protected environments (`pipeline.execute.protected`) |
-| `viewer` | read only |
+| `operator` | read, run pipelines including protected environments (`pipeline.execute.protected`), approve metrics, certify results |
+| `viewer` | read, and ask questions about the data |
+| `member` | nothing until given a role in a project: `ducta-server server user grant <name> <project> <role>` |
 
 `GET /api/auth/me` returns a user's roles and permissions. Running in a protected
-environment (`governance.protected_environments`, default `[prod, production]`) needs
+environment (`server.protected_environments`, default `[prod, production]`) needs
 `pipeline.execute.protected`.
 
 ## Triggering runs from other tools

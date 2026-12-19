@@ -93,7 +93,7 @@
 button.ducta-statusbar__item { cursor: pointer; border-radius: var(--radius-sm); }
 button.ducta-statusbar__item:hover, button.ducta-statusbar__item:focus-visible { color: var(--text); background: var(--surface-hover); }
 .ducta-statusbar__item.tone-bad { color: var(--danger); }
-.ducta-statusbar__item.tone-warn { color: var(--warning); }
+.ducta-statusbar__item.tone-warn { color: var(--warning-strong); }
 .ducta-statusbar__item.tone-ok { color: var(--success); }
 .ducta-statusbar__muted { color: var(--text-dim); }
 
@@ -202,6 +202,7 @@ a.focus-run:hover, a.focus-run:focus-visible { background: var(--surface-hover);
 .code-pane__body { flex: 1; min-height: 0; padding: var(--space-2); display: flex; flex-direction: column; }
 .code-pane__body > * { flex: 1; min-height: 0; }
 .code-pane__warn {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   margin: 0; padding: 6px var(--space-3); font-size: var(--text-xs);
   background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--text); border-top: 1px solid var(--border);
 }
@@ -219,7 +220,7 @@ a.focus-run:hover, a.focus-run:focus-visible { background: var(--surface-hover);
 /* The environment a Run button will use, on the button itself. */
 .pipeline-run-env {
   margin-left: 4px; padding: 0 5px; border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--primary-foreground) 22%, transparent);
+  background: color-mix(in srgb, var(--primary) 72%, var(--text));
   font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: var(--weight-semibold);
 }
 .pipeline-run-env[data-env-kind="prod"] { background: var(--env-prod); color: var(--danger-foreground); }
@@ -361,26 +362,12 @@ button.stream-pill--interactive:focus-visible {
 .node-card-stale { flex-shrink: 0; color: var(--warning); font-size: var(--text-2xs); line-height: 1; }
 
 /* ▾ beside Run */
-.run-menu { position: relative; display: inline-flex; }
 .run-menu__toggle {
   display: grid; place-items: center; width: 26px; height: 30px; margin-left: -4px;
   border: 1px solid var(--border); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background: var(--surface); color: var(--text-muted); cursor: pointer;
 }
 .run-menu__toggle:hover, .run-menu__toggle:focus-visible { color: var(--text); border-color: var(--primary); outline: none; }
-.run-menu__list {
-  position: absolute; right: 0; top: calc(100% + 4px); z-index: var(--z-popover); min-width: 260px;
-  list-style: none; margin: 0; padding: 4px; background: var(--surface);
-  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-md);
-}
-.run-menu__item {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
-  padding: 6px 10px; border: 0; border-radius: var(--radius-sm); background: none;
-  color: var(--text); font-size: var(--text-sm); text-align: left; cursor: pointer;
-}
-.run-menu__item:hover:not(:disabled), .run-menu__item:focus-visible { background: var(--surface-hover); outline: none; }
-.run-menu__item:disabled { color: var(--text-dim); cursor: default; }
-.run-menu__hint { font-size: var(--text-2xs); color: var(--text-muted); }
 
 .focus-stale {
   padding: 6px 10px; border-left: 2px solid var(--warning); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
@@ -501,7 +488,7 @@ button.stream-pill--interactive:focus-visible {
 .run-timeline__ticks { display: flex; justify-content: space-between; padding: 0 2px; }
 .run-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .run-timeline__row { display: grid; grid-template-columns: minmax(140px, 240px) 1fr 64px; align-items: center; gap: var(--space-2); font-size: var(--text-xs); }
-.run-timeline__name { border: 0; background: none; padding: 0; text-align: left; font-family: var(--font-mono); color: var(--text); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-timeline__name { min-height: 24px; border: 0; background: none; padding: 0; text-align: left; font-family: var(--font-mono); color: var(--text); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .run-timeline__name:hover, .run-timeline__name:focus-visible { color: var(--primary); outline: none; }
 .run-timeline__track { position: relative; height: 14px; background: var(--surface-hover); border-radius: var(--radius-sm); }
 .run-timeline__bar { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-sm); background: var(--status-success-fg, var(--success)); }
@@ -509,6 +496,13 @@ button.stream-pill--interactive:focus-visible {
 .run-timeline__bar.status-skipped { background: var(--text-dim); }
 .run-timeline__bar.status-gate_blocked { background: var(--warning); }
 .run-timeline__dur { font-family: var(--font-mono); color: var(--text-muted); text-align: right; }
+/* On a phone the name takes a line of its own, so the clock keeps the width. */
+@media (max-width: 640px) {
+  .run-timeline__axis, .run-timeline__row { grid-template-columns: 1fr 56px; }
+  .run-timeline__axis > span:first-child { display: none; }
+  .run-timeline__name { grid-column: 1 / -1; padding-top: var(--space-1); }
+  .run-timeline__ticks > span:nth-child(2) { display: none; }
+}
 
 .pipeline-status-row { display: flex; align-items: stretch; flex-shrink: 0; }
 .pipeline-status-row > .pipeline-status-bar { flex: 1; min-width: 0; }
@@ -806,3 +800,8 @@ a.debug-panel__where { color: var(--primary); }
 .run-node-confirm__cancel { border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .run-node-confirm__run { border: 0; background: var(--primary); color: var(--primary-foreground); font-weight: var(--weight-semibold); }
 .run-node-confirm__actions button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.run-options__note { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+.run-options__params { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.run-options__params legend { padding: 0 0 var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.run-options__advanced summary { cursor: pointer; font-size: var(--text-sm); color: var(--text-muted); }

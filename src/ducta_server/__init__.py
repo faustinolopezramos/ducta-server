@@ -17,13 +17,20 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-ducta_server — Asistente de inteligencia empresarial.
+ducta_server: the platform for Ducta projects. Ducta (``import ducta``), the engine, defines,
+runs and checks pipelines; this package adds the web app and its server, people and
+roles, stored credentials and AI, and reaches Ducta only through its public API.
 
-* :mod:`ducta_server.ai` — everything done with a model (moved from ``ducta.ai``).
-* :mod:`ducta_server.server` — the REST API, WebSockets and web app (moved from the
-  ``ducta-server`` 0.3 distribution, which this package continues).
-
-Ducta (``import ducta``) is the pipeline engine underneath (ADR 0001).
+* :mod:`ducta_server.server`: the REST and WebSocket API, runs, and the web app.
+* :mod:`ducta_server.cli`: the ``ducta-server`` command.
+* :mod:`ducta_server.engine`: the adapter to Ducta, by moment (edit, compile, run, audit).
+* :mod:`ducta_server.projects`: the validated project store.
+* :mod:`ducta_server.ai`, :mod:`ducta_server.intent`, :mod:`ducta_server.agents`:
+  everything done with a model, intents, and the guided journey's agents.
+* :mod:`ducta_server.connect`, :mod:`ducta_server.understand`, :mod:`ducta_server.analyst`:
+  bringing data in, understanding it, and asking about it.
+* :mod:`ducta_server.trust`, :mod:`ducta_server.runs`, :mod:`ducta_server.data`,
+  :mod:`ducta_server.design`: certificates and certification, reading runs and data.
 """
 
 from __future__ import annotations

@@ -60,7 +60,7 @@ def test_a_developer_gets_each_nodes_source_sink_trigger_and_checkpoint(app, pro
     assert names == ["ingest_events", "clean_events"]
     clean = body["nodes"][1]
     assert clean["after"] == ["ingest_events"]
-    assert clean["transform"] == "clean_events"
+    assert clean["transform"] == "pipelines.transforms:clean_events"  # the node's run:
     assert clean["trigger"] == "every 5 seconds"
     assert clean["checkpoint"] and "clean_events" in clean["checkpoint"]
 

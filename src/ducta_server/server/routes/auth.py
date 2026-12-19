@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+``/api/auth``: whether the server asks for credentials and offers SSO, signing in with a
+password or through OpenID Connect, the signed-in person (``/me``: roles and permissions,
+which the web app uses to hide what they cannot do), refresh, sign-out, and their quotas.
 """
 
 from __future__ import annotations
@@ -206,7 +210,11 @@ async def oidc_callback(
             )  # fmt: skip
         )
         user = await get_db_user_store().sign_in_sso(
-            username_of(claims), claims.get("email"), roles_of(config, claims), config.default_role
+            username_of(claims),
+            claims.get("email"),
+            roles_of(config, claims),
+            config.default_role,
+            subject=f"{claims.get('iss') or meta.get('issuer')}|{claims['sub']}",
         )
     except OIDCError as e:
         raise HTTPException(status_code=e.status, detail=e.message) from e

@@ -280,3 +280,11 @@
   gap: var(--space-2);
   justify-content: flex-end;
 }
+
+/* A node whose function is not written yet: what is missing and the way out. */
+.focus-missing-fn {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  margin: var(--space-2) 0; padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); font-size: var(--text-xs);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+}

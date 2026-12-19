@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The Director (ADR 0006 §2): the parent agent. It chooses which specialist acts next
+The Director: the parent agent. It chooses which specialist acts next
 among the moves the journey allows, and reviews each result against the goal before the
 goal goes on. Its review is advisory: the audit by code has already passed, and only a
 person passes a gate. Without a model it follows the journey's order and accepts what

@@ -23,6 +23,8 @@ import { useInlineLogsState, type FlattenedItem } from "./useInlineLogsState";
 import "../InlineLogs.css";
 import "./index.styles.css";
 
+/** A scroll this soon after the reader's input is theirs. */
+const USER_SCROLL_MS = 600;
 const DOCKED_MIN_HEIGHT = 160;
 const DOCKED_MAX_HEIGHT = 760;
 const DOCKED_DEFAULT_HEIGHT = 340;
@@ -69,6 +71,11 @@ export function InlineLogs({
   const errorCursor = useRef(-1);
   const rootRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<FlattenedItem[]>([]);
+  /** When the reader last moved the list themselves (wheel, touch, scrollbar, keys). */
+  const lastScrollInput = useRef(0);
+  const noteScroll = useCallback(() => {
+    lastScrollInput.current = Date.now();
+  }, []);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [dockedHeight, setDockedHeight] = useState(DOCKED_DEFAULT_HEIGHT);
@@ -100,6 +107,13 @@ export function InlineLogs({
   useEffect(() => {
     itemsRef.current = flattenedItems;
   }, [flattenedItems]);
+  // Following means the last line is on screen, however fast they come.
+  const itemCount = flattenedItems.length;
+  useEffect(() => {
+    if (!autoScroll || !isRunning || itemCount === 0) return;
+    const frame = requestAnimationFrame(() => virtuosoRef.current?.scrollToIndex({ index: "LAST", align: "end" }));
+    return () => cancelAnimationFrame(frame);
+  }, [autoScroll, isRunning, itemCount]);
   // A link to a line: scroll there once its row exists.
   const scrolledTo = useRef<string | null>(null);
   useEffect(() => {
@@ -395,7 +409,15 @@ export function InlineLogs({
             </Toolbar>
 
             {/* Log list */}
-            <div className="ilog__list-container">
+            <div
+              className="ilog__list-container"
+              role="presentation"
+              onWheel={noteScroll}
+              onTouchMove={noteScroll}
+              onPointerDown={noteScroll}
+              onPointerMove={(e) => e.buttons > 0 && noteScroll()}
+              onKeyDown={noteScroll}
+            >
               {emptyState ? (
                 <div className="ilog__list-empty">{emptyState}</div>
               ) : (
@@ -403,8 +425,13 @@ export function InlineLogs({
                   ref={virtuosoRef}
                   data={flattenedItems}
                   itemContent={renderItem}
-                  followOutput={autoScroll ? "smooth" : false}
-                  atBottomStateChange={(atBottom) => setAutoScroll(atBottom)}
+                  followOutput={autoScroll ? "auto" : false}
+                  atBottomStateChange={(atBottom) => {
+                    // Lines arriving faster than the list scrolls also leave it off the end:
+                    // only the reader's own scroll stops following.
+                    if (atBottom) setAutoScroll(true);
+                    else if (Date.now() - lastScrollInput.current < USER_SCROLL_MS) setAutoScroll(false);
+                  }}
                   className="u-h-full"
                   totalCount={flattenedItems.length}
                   initialTopMostItemIndex={flattenedItems.length - 1}

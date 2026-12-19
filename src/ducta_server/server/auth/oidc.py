@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Single sign-on with OpenID Connect (ADR 0004: SSO after per-project roles): the
+Single sign-on with OpenID Connect: the
 authorization-code flow with PKCE against the company's identity provider. The server
 never sees a password; the ID token is verified (signature from the provider's JWKS,
 issuer, audience, nonce, expiry) before an account is used.

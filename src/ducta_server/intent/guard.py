@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -79,7 +79,7 @@ def check_before_run(context: Any, pipeline: str, env: Optional[str]) -> Optiona
     """What *pipeline* was compiled from, refusing a stale one where it matters.
 
     ``None`` for a pipeline no intent compiled: nothing changes for it.
-    Raises :class:`~ducta.core.errors.ConfigurationError` (exit 2) when the code
+    Raises :class:`ducta.ConfigurationError` (exit 2) when the code
     no longer answers its intent and *env* is protected.
     """
     root = project_root_of(context)
@@ -158,7 +158,7 @@ def check_run(
     environment, for it and for the upstream pipelines its chain would run; elsewhere,
     warn. Ducta itself does not look at intents.
 
-    Raises :class:`~ducta.core.errors.ConfigurationError`; a fault of the check itself
+    Raises :class:`ducta.ConfigurationError`; a fault of the check itself
     is logged and never blocks the run.
     """
     from ducta import ConfigurationError

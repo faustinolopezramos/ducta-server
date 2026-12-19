@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,9 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+``/api/quality``: the quality checks available, running checks on a dataset, stored
+reports with their trend and score, and validating a node's quality configuration.
 """
 
 from __future__ import annotations
@@ -74,10 +77,12 @@ def _resolve_storage_from_env(manager: WorkspaceManagerDep, env: Optional[str]) 
     if not env:
         return None
 
-    from ducta_server.engine.run import ValidationPhaseRunner, normalize_execution_context_paths
+    from ducta import absolute_paths
+
+    from ducta_server.engine.run import ValidationPhaseRunner
 
     context = manager.load_context(env)
-    normalize_execution_context_paths(context, manager.root)
+    absolute_paths(context, manager.root)
     return ValidationPhaseRunner(context=context).storage
 
 

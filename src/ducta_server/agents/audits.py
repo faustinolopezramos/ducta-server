@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The audit by code (ADR 0006 §2, authoritative): every artifact a specialist returns is
+The audit by code (authoritative): every artifact a specialist returns is
 checked here before the Director or a person sees it. A stage plan, for example, is
 compiled by Ducta over the real columns of its inputs and proved against the intent's
 examples (:func:`ducta_server.intent.verify.verify_plan`). What fails goes back to the specialist with the

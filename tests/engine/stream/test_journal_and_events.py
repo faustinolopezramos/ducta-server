@@ -31,7 +31,7 @@ class TestAlertDelivery:
             root = Path("/proj")
 
             def project(self):
-                return type("P", (), {"project": type("Q", (), {"alerts": rules})()})()
+                return type("P", (), {"project": type("Q", (), {"server": {"alerts": rules}})()})()
 
         monkeypatch.setattr(
             "ducta_server.projects.store.store.V2ProjectStore.detect",

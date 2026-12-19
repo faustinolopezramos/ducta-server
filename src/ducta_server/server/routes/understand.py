@@ -18,7 +18,7 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 
 
-UNDERSTAND (ADR 0003): profiles, discovery, the data dictionary and the semantic model.
+UNDERSTAND: profiles, discovery, the data dictionary and the semantic model.
 
 Permissions:
 

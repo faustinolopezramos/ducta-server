@@ -188,6 +188,16 @@
   flex: 1;
 }
 
+/* What a node is when it is not a plain batch step: a stream, or a step of a model. */
+.node-card-kind {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
 /* A node's layer as a stripe down its left edge: tied to the card, not a
    loose dot that read like a status. */
 .node-card .node-card-swatch {
@@ -239,6 +249,7 @@
 /* A live stream node: healthy, quiet (idle), or possibly hung (stalled). */
 .node-card-status.status-dot-active { background: var(--success); }
 .node-card-status.status-dot-idle { background: var(--text-dim); }
+.node-card-status.status-dot-restarting,
 .node-card-status.status-dot-stalled { background: var(--warning); }
 
 /* ── Gate and checks ────────────────────────────────────────────────────────
@@ -536,7 +547,9 @@
 .ext-node__name {
   display: flex;
   min-width: 0;
-  padding: 0;
+  /* A taller target than its one line of text, without moving it. */
+  margin: -8px 0;
+  padding: 8px 0;
   border: 0;
   background: none;
   color: var(--text);

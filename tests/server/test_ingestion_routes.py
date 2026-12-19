@@ -1,6 +1,6 @@
 """The `/api/ingestion/connections` routes on a real project.
 
-Creating and deleting from here are retired (ADR 0003 §4: one connection system, no
+Creating and deleting from here are retired (one connection system, no
 secret on disk): they answer 410 and say where to go. A project made before keeps its
 ``sources.yaml`` and ``.env`` (made here through Ducta's own service); the read routes
 still describe them, and no read route returns a credential. Connectivity is decided by ``JDBCConnector.test_connection``,

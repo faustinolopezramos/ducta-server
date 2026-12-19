@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,13 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Unsaved edits checked as Ducta would load them (:func:`validate_draft`): the project with
+the drafted files applied on a scratch copy, then the configuration in every environment,
+what ``ducta check`` finds beyond loading (:func:`preflight_problems`; Ducta's static
+preflight reads each node's ``run:`` function from its source file, never importing it,
+with the same rules as a run). The web app's Problems panel and every AI draft use the
+same check.
 """
 
 from __future__ import annotations
@@ -23,12 +30,11 @@ from __future__ import annotations
 import shutil
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Dict, List
 
 from ducta import ConfigProblem as Problem
 from ducta import ProjectConfigError, parse_problems, state, validate_project
 
-from ducta_server.projects.store.code_index import module_file, top_level_functions
 from ducta_server.projects.store.store import V2ProjectStore
 
 _SKIP = {
@@ -48,8 +54,10 @@ _SKIP = {
     ".ruff_cache",
     ".tox",
 }
-#: Passed by the engine, not by an input.
-_INJECTED = {"start_date", "end_date", "ml_context", "spark", "context", "kwargs"}
+
+
+#: Problems of a node's function (Ducta's preflight reads it from its file).
+_CODE_PROBLEMS = {"function_not_found", "input_not_a_parameter", "parameter_not_given"}
 
 
 def _copy_project(root: Path, dest: Path) -> None:
@@ -103,8 +111,8 @@ def preflight_problems(store: V2ProjectStore) -> List[Problem]:
     """What ``ducta check`` finds beyond loading — read from the files only.
 
     The same preflight the CLI runs, in its static mode: no project module is
-    imported and no registry is asked (:func:`code_problems` checks the
-    functions from their syntax tree). Run in the base configuration and in
+    imported and no registry is asked (Ducta checks the functions from their
+    syntax tree). Run in the base configuration and in
     every declared environment, since an override can break one of them only;
     a problem found in several is reported once.
     """
@@ -121,6 +129,14 @@ def preflight_problems(store: V2ProjectStore) -> List[Problem]:
         try:
             _, ctx = load_project_context(root, env, allow_python_config=False)
             reports = validate_all_pipelines(ctx, static=True, root=root)
+        except ProjectConfigError as e:
+            # Valid files that still do not make a runnable project (a pipeline with no
+            # nodes): said, not skipped in silence.
+            for problem in parse_problems(e.problems, source="preflight"):
+                if (problem.severity, None, problem.message) not in seen:
+                    seen.add((problem.severity, None, problem.message))
+                    out.append(problem)
+            continue
         except Exception:  # noqa: BLE001 — a project that does not load is reported elsewhere
             continue
         for pipeline, report in reports.items():
@@ -132,88 +148,12 @@ def preflight_problems(store: V2ProjectStore) -> List[Problem]:
                 # A path in a message names the scratch copy, not the project.
                 problem.message = problem.message.replace(f"{root}/", "")
                 problem.pipeline = problem.pipeline or pipeline
+                if problem.code in _CODE_PROBLEMS:
+                    problem.source = "code"  # the editor opens the node's function
                 if not problem.file:
                     path = store.pipeline_path(pipeline)
                     problem.file = path.relative_to(root).as_posix() if path.exists() else None
                 out.append(problem)
-    return out
-
-
-def code_problems(store: V2ProjectStore) -> List[Problem]:
-    """Each node's ``run:`` checked against its source file, without importing it."""
-    root = store.root
-    owner: Dict[str, str] = {}
-    files: Dict[str, str] = {}
-    for pname, pspec in store.pipelines().items():
-        for nname in (pspec or {}).get("nodes") or []:
-            owner.setdefault(nname, pname)
-    for pname in store.pipelines():
-        path = store.pipeline_path(pname)
-        files[pname] = (
-            path.relative_to(root).as_posix() if path.exists() else f"pipelines/{pname}.yaml"
-        )
-
-    parsed: Dict[Path, list] = {}
-    out: List[Problem] = []
-    for name, spec in store.nodes().items():
-        module, function = spec.get("module"), spec.get("function")
-        if not module or not function:
-            continue
-        pipeline = owner.get(name)
-        where: Dict[str, Any] = dict(
-            node=name, pipeline=pipeline, file=files.get(pipeline or ""), source="code"
-        )
-        path = module_file(root, module)
-        rel = path.relative_to(root).as_posix()
-        if not path.exists():
-            out.append(
-                Problem(
-                    severity="error",
-                    code="function_not_found",
-                    message=f"Node '{name}' runs {module}:{function}, but {rel} does not exist",
-                    **where,
-                )
-            )
-            continue
-        if path not in parsed:
-            parsed[path] = top_level_functions(path.read_text(encoding="utf-8"))
-        fn = next((f for f in parsed[path] if f.name == function), None)
-        if fn is None:
-            out.append(
-                Problem(
-                    severity="error",
-                    code="function_not_found",
-                    message=f"Node '{name}' runs {function}(), which {rel} does not define",
-                    **where,
-                )
-            )
-            continue
-        raw = spec.get("input") or {}
-        aliases = list(raw.keys()) if isinstance(raw, dict) else []
-        if aliases and not fn.varkw:
-            for alias in aliases:
-                if alias not in fn.params:
-                    out.append(
-                        Problem(
-                            severity="error",
-                            code="input_not_a_parameter",
-                            message=f"Node '{name}' passes input '{alias}', but {function}() "
-                            f"has no parameter of that name ({', '.join(fn.params) or 'none'})",
-                            **where,
-                        )
-                    )
-        if aliases:
-            missing = [p for p in fn.required if p not in aliases and p not in _INJECTED]
-            for param in missing:
-                out.append(
-                    Problem(
-                        severity="warning",
-                        code="parameter_not_given",
-                        message=f"{function}() requires '{param}', and node '{name}' gives no "
-                        f"input of that name",
-                        **where,
-                    )
-                )
     return out
 
 
@@ -233,7 +173,6 @@ def validate_draft(store: V2ProjectStore, drafts: Dict[str, str]) -> List[Proble
         if not any(p.severity == "error" for p in problems):
             draft_store = V2ProjectStore.detect(scratch)
             if draft_store is not None:
-                problems += code_problems(draft_store)
                 problems += preflight_problems(draft_store)
                 problems += _governance(draft_store)
                 problems += _wiring(draft_store)

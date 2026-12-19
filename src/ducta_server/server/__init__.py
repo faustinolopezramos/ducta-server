@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -17,9 +17,9 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Ducta's web server (part of the ``ducta-server`` distribution): the REST/WebSocket API
-and the web app. It runs Ducta's engine (the ``ducta`` distribution), which it
-depends on at the same version.
+ducta-server's web server: the REST and WebSocket API and the web app it serves, on one
+port. Pipelines run on Ducta (the ``ducta`` distribution, any patch release of the minor
+this server is pinned to). ``README.md`` next to this file maps its folders.
 """
 
 from __future__ import annotations

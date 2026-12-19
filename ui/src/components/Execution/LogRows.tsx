@@ -1,6 +1,7 @@
+import { MiddleTruncate } from "../Pipeline/MiddleTruncate";
 import { useMemo, useState } from "react";
 import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
-import { StatusBadge } from "../ui/StatusBadge";
+import { StatusBadge, normalizeStatus } from "../ui/StatusBadge";
 import type { LogEntry } from "../../store/logsStore";
 import { HighlightedText } from "./HighlightedText";
 import { AnsiText } from "./AnsiText";
@@ -18,6 +19,9 @@ import {
 import "./LogRows.styles.css";
 
 // ── NodeListRow ───────────────────────────────────────────────────────────────
+
+/** States that need no word on screen: the name takes the room (the word stays for screen readers). */
+const QUIET = new Set(["success", "idle", "pending"]);
 
 export function NodeListRow({
   label, count, active, status, onSelect,
@@ -37,11 +41,11 @@ export function NodeListRow({
       onKeyDown={(e) => e.key === "Enter" && onSelect()}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="log-rows__s5" style={{ background: active ? "var(--surface-hover)" : hovered ? "var(--overlay-subtle)" : "transparent", borderLeft: active ? "2px solid var(--primary)" : "2px solid transparent" }}
+      className="log-rows__s5" data-quiet={QUIET.has(normalizeStatus(status)) || undefined} style={{ background: active ? "var(--surface-hover)" : hovered ? "var(--overlay-subtle)" : "transparent", borderLeft: active ? "2px solid var(--primary)" : "2px solid transparent" }}
     >
       <StatusBadge status={status} variant="dot" size="sm" />
       <span className="log-rows__s6" style={{ color: active ? "var(--text)" : hovered ? "var(--text)" : "var(--text-dim)", fontWeight: active ? 600 : 400 }}>
-        {label}
+        <MiddleTruncate text={label} />
       </span>
       {count > 0 && (
         <span className="log-rows__s7" style={{ background: active ? "var(--surface-hover)" : "var(--overlay-subtle)", color: active ? "var(--text)" : "var(--text-dim)" }}>

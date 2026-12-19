@@ -48,7 +48,7 @@ export function CertificateModal({
   };
 
   return (
-    <Modal open title={`Run Certificate — ${runId.slice(0, 12)}`} onClose={onClose} width={520}>
+    <Modal open title={`Run certificate ${runId.slice(0, 12)}`} onClose={onClose} width={520}>
       {isLoading && (
         <div className="certificate-modal__s1">
           <Skeleton variant="text" width="60%" />

@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -17,9 +17,10 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-A person's certification of a run (ducta-server's ADR 0004, part C): who certified it, when,
+A person's certification of a run (part C): who certified it, when,
 against which checks, bound to the run certificate's hash and signed like it (HMAC or
-Ed25519, :mod:`ducta.core.signing`).
+Ed25519, by Ducta: ``ducta.canonical_hash``, ``ducta.sign_digest``, ``ducta.verify_digest``,
+``ducta.resolve_signing_key_from_dir``).
 
 It is a document of its own, ``certification.json`` next to ``certificate.json``: the
 certificate stays exactly as the run sealed it, and the certification cannot be moved to
@@ -29,8 +30,6 @@ again is refused.
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -43,14 +42,6 @@ class CertificationError(ValueError):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         self.message = message
-
-
-def _canonical(data: Dict[str, Any]) -> str:
-    return json.dumps(data, sort_keys=True, separators=(",", ":"), default=str)
-
-
-def _hash(content: Dict[str, Any]) -> str:
-    return "sha256:" + hashlib.sha256(_canonical(content).encode("utf-8")).hexdigest()
 
 
 def find_run_dir(project_root: Path, env: Optional[str], run_id: str) -> Path:
@@ -81,10 +72,10 @@ def certify_run(
     certified already. Signed with *key* (or the project's signing key) when there is one.
     """
     from ducta import (
-        ed25519_sign,
-        is_pem,
+        canonical_hash,
         load_certificate,
         resolve_signing_key_from_dir,
+        sign_digest,
         verify_certificate,
     )
 
@@ -109,17 +100,10 @@ def certify_run(
         "checks": list(checks or []),
         "note": note,
     }
-    sealed = {**content, "certification_hash": _hash(content)}
+    sealed = {**content, "certification_hash": canonical_hash(content)}
     key = key if key is not None else resolve_signing_key_from_dir(Path(project_root))
     if key:
-        if is_pem(key):
-            sealed["signature"], sealed["key_id"] = ed25519_sign(key, sealed["certification_hash"])
-        else:
-            digest = hmac.new(
-                key, sealed["certification_hash"].encode("utf-8"), hashlib.sha256
-            ).hexdigest()
-            sealed["signature"] = "hmac-sha256:" + digest
-            sealed["key_id"] = hashlib.sha256(key).hexdigest()[:8]
+        sealed["signature"], sealed["key_id"] = sign_digest(key, sealed["certification_hash"])
     with open(target, "x", encoding="utf-8") as f:  # write once: never over another
         json.dump(sealed, f, indent=2, sort_keys=True)
     return sealed
@@ -130,10 +114,14 @@ def load_certification(run_dir: Path) -> Optional[Dict[str, Any]]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def verify_certification(run_dir: Path, key: Optional[bytes] = None) -> Dict[str, Any]:
+def verify_certification(
+    run_dir: Path, key: Optional[bytes] = None, *, require_signature: bool = False
+) -> Dict[str, Any]:
     """``{"ok", "reason"}``: the certification is unaltered, names this run's
-    certificate, and (with *key*) carries a valid signature."""
-    from ducta import ED25519_PREFIX, ed25519_verify, is_pem, load_certificate
+    certificate, and (with *key*) carries a valid signature. With *require_signature*
+    and a *key*, an unsigned certification is refused: anyone who can write the run
+    folder can write a matching unsigned one."""
+    from ducta import canonical_hash, load_certificate, verify_digest
 
     data = load_certification(run_dir)
     if data is None:
@@ -141,23 +129,19 @@ def verify_certification(run_dir: Path, key: Optional[bytes] = None) -> Dict[str
     content = {
         k: v for k, v in data.items() if k not in ("certification_hash", "signature", "key_id")
     }
-    if _hash(content) != data.get("certification_hash"):
+    if canonical_hash(content) != data.get("certification_hash"):
         return {"ok": False, "reason": "the certification was altered"}
     certificate = load_certificate(Path(run_dir) / "certificate.json")
     if certificate.get("certificate_hash") != data.get("certificate_hash"):
         return {"ok": False, "reason": "the certification names another certificate"}
     signature = data.get("signature")
+    if key is not None and require_signature and not signature:
+        return {"ok": False, "reason": "the certification is not signed, but this project signs"}
     if key is None or not signature:
         return {
             "ok": True,
             "reason": "integrity OK" + (" (signature not checked)" if signature else " (unsigned)"),
         }
-    if str(signature).startswith(ED25519_PREFIX):
-        valid = is_pem(key) and ed25519_verify(key, data["certification_hash"], str(signature))
-    else:
-        expected = (
-            "hmac-sha256:"
-            + hmac.new(key, data["certification_hash"].encode("utf-8"), hashlib.sha256).hexdigest()
-        )
-        valid = hmac.compare_digest(expected, str(signature))
+    # None: a key of the other kind (an Ed25519 signature checked with an HMAC secret).
+    valid = bool(verify_digest(key, data["certification_hash"], str(signature)))
     return {"ok": valid, "reason": "signature valid" if valid else "signature does not match"}

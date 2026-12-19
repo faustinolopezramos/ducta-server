@@ -184,7 +184,7 @@
 /* ── Sidebar ──────────────────────────────────────────────────────────────────── */
 
 .ilog__sidebar {
-  width: 160px;
+  width: clamp(180px, 22%, 280px);
   flex-shrink: 0;
   border-right: 1px solid var(--border);
   display: flex;

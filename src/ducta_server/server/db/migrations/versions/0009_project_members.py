@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Per-project roles (ADR 0004 A): a person's role in one project, on top of their global
+Per-project roles: a person's role in one project, on top of their global
 roles.
 """
 

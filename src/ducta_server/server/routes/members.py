@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-A project's members (ADR 0004 A): reading them needs ``project.read`` in the project;
+A project's members: reading them needs ``project.read`` in the project;
 granting and revoking needs ``members.manage`` (admins).
 """
 

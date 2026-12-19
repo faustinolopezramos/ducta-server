@@ -34,7 +34,7 @@
 /* ── Dots and chips: the state is always said in words; these only back it up ── */
 .stream-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); display: inline-block; flex: none; }
 .stream-dot--active { background: var(--success); }
-.stream-dot--stalled { background: var(--warning); }
+.stream-dot--stalled, .stream-dot--restarting { background: var(--warning); }
 .stream-dot--failed { background: var(--danger); }
 /* The live pulse: a ring that grows and fades. Transform and opacity only, so the compositor
    runs it without repainting the page on every frame (a box-shadow animation repaints). */
@@ -254,6 +254,7 @@
 .stream-launcher { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 14px 20px; font-size: var(--text-sm); color: var(--text); }
 .stream-launcher__text { font-weight: var(--weight-medium); }
 .stream-launcher__sub { color: var(--text-muted); font-size: var(--text-xs); }
+.stream-launcher__error { order: 1; flex-basis: 100%; color: var(--danger); overflow-wrap: anywhere; }
 .stream-launcher__actions { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; }
 .stream-launcher__link { display: inline-flex; align-items: center; gap: 4px; color: var(--primary); text-decoration: none; font-weight: var(--weight-medium); }
 .stream-launcher__link:hover { text-decoration: underline; }
@@ -261,3 +262,9 @@
 .stream-live-line__link { color: inherit; text-decoration: none; max-width: 100%; }
 .stream-live-line__link:hover .stream-live-line__text { text-decoration: underline; }
 .stream-live-line__link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+/* The engine's own text (a Spark plan, a JVM stack): there to open, not to read first. */
+.folded-error { margin-top: 6px; color: var(--text-muted); }
+.folded-error summary { cursor: pointer; font-size: var(--text-xs); }
+.folded-error pre { max-height: 240px; margin: 6px 0 0; overflow: auto; font-size: var(--text-2xs); white-space: pre-wrap; overflow-wrap: anywhere; }
+.stream-headline__value, .stream-headline small { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }

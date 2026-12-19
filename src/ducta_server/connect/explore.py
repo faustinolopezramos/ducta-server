@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Explore a table before importing it (ADR 0003 §6): a bounded sample, written as Parquet
+Explore a table before importing it: a bounded sample, written as Parquet
 to the project's explore cache, profiled by UNDERSTAND through Ducta's query service.
 
 * The sample is the table's first rows, at most :data:`SAMPLE_ROWS` and about

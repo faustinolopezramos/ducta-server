@@ -9,17 +9,21 @@ import {
   IconPlus,
   IconLogout,
   IconCertificate,
+  IconServer,
   IconKeyboard,
+  IconSearch,
 } from "@tabler/icons-react";
 import { useWorkspaceSelection } from "../../hooks/useWorkspaceSelection";
 import { useUIStore } from "../../store/uiStore";
 import { useAuthStore } from "../../store/auth";
 import { EnvSwitcher } from "../Shell/EnvSwitcher";
-import { projectIdFromPath } from "../../utils/routes";
+import { projectIdFromPath, routes } from "../../utils/routes";
 import { StorageService } from "../../utils/storage";
 import { sourceLabel } from "../../utils/sourceLabel";
 import { useShortcutsModal } from "../Shell/shortcutsStore";
 import client from "../../api/client";
+import { useCommandMenu } from "../Shell/commandStore";
+import { KeyHint } from "./KeyHint";
 import { Menu, type MenuItem } from "./Menu";
 import { Breadcrumbs } from "./Breadcrumbs";
 
@@ -115,6 +119,13 @@ function UserMenu() {
           onSelect: () => navigate("/verify-certificate"),
         },
         {
+          key: "server",
+          label: "Server settings",
+          hint: "AI model, About",
+          icon: <IconServer size={14} />,
+          onSelect: () => navigate(routes.serverSettings()),
+        },
+        {
           key: "shortcuts",
           label: "Keyboard shortcuts",
           hint: "?",
@@ -138,6 +149,7 @@ function UserMenu() {
 export function Header() {
   const { pathname } = useLocation();
   const { theme, toggleTheme } = useUIStore();
+  const showMenu = useCommandMenu((s) => s.show);
   const projectId = projectIdFromPath(pathname);
   const { selectedSource } = useWorkspaceSelection();
   // A workspace folder that is itself the project: the project crumb already
@@ -152,7 +164,19 @@ export function Header() {
       </div>
 
       <div className="header-actions">
-        <EnvSwitcher projectId={projectId} />
+        <button
+          type="button"
+          className="header-search"
+          onClick={() => showMenu()}
+          aria-keyshortcuts="Meta+K Control+K"
+          title="Go to a pipeline, node, dataset, file or run, or run a command"
+        >
+          <IconSearch size={15} stroke={1.6} aria-hidden="true" />
+          <span className="header-search__word">Search</span>
+          <span aria-hidden="true"><KeyHint keys="mod+k" /></span>
+        </button>
+        {/* The list of projects has no environment: it counts every one. */}
+        {pathname !== "/projects" && <EnvSwitcher projectId={projectId} />}
         <button
           type="button"
           className="icon-btn"

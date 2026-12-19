@@ -158,6 +158,14 @@ describe("Experiments › All runs", () => {
     expect(link).toHaveAttribute("href", "/workspace/certificates/p1/cert-a");
   });
 
+  it("opens on the runs, newest first, and marks the best one", () => {
+    renderTab();
+    expect(screen.getAllByTitle("Open run details").map((b) => b.textContent)).toEqual(["churn-c", "churn-b", "churn-a"]);
+    const best = screen.getByTitle("Best val auc of these runs");
+    expect(best.closest("tr")).toHaveTextContent("churn-a");
+    expect(screen.getByRole("img", { name: /val auc over 3 runs: 0.912 in the first, 0.850 in the latest/ })).toBeInTheDocument();
+  });
+
   it("orders by a metric when its header is clicked", () => {
     renderTab();
     openAllRuns();

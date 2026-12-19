@@ -1,5 +1,4 @@
-"""DatabaseConnector registry, declared keys, explore-before-import, declared relationships
-(ADR 0003 §6 and §8)."""
+"""DatabaseConnector registry, declared keys, explore-before-import, declared relationships."""
 
 from __future__ import annotations
 

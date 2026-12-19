@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -190,8 +190,8 @@ def _same(expected: Any, actual: Any, tolerance: Optional[float]) -> bool:
     numbers = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (e, a))
     if numbers:
         limit = tolerance if tolerance is not None else _FLOAT_EPSILON
-        return abs(float(e) - float(a)) <= limit
-    return day_of(e) == day_of(a)
+        return bool(abs(float(e) - float(a)) <= limit)
+    return bool(day_of(e) == day_of(a))
 
 
 def day_of(value: Any) -> Any:
@@ -307,7 +307,7 @@ def simple_type(spark: Any, declared: str) -> str:
     """``long`` → ``bigint``, ``decimal(12, 2)`` → ``decimal(12,2)``: Spark's own spelling."""
     from pyspark.sql.types import _parse_datatype_string  # type: ignore[attr-defined]
 
-    return _parse_datatype_string(declared).simpleString()
+    return str(_parse_datatype_string(declared).simpleString())
 
 
 def _rows_of(result: Any) -> Tuple[List[Dict[str, Any]], Dict[str, str]]:
@@ -1041,7 +1041,9 @@ def _verify_with(intent: Intent, run: Any, static: Any) -> VerifyResult:
 
     result = VerifyResult(intent=intent.name)
     columns = {
-        param: sorted({k for ex in intent.examples for row in ex.given.get(param, []) for k in row})
+        param: sorted(
+            {k for ex in intent.examples for row in intent.rows_given(ex, param) for k in row}
+        )
         for param in intent.inputs
     }
     result.static_errors = static(columns) if all(columns.values()) else []
@@ -1050,7 +1052,7 @@ def _verify_with(intent: Intent, run: Any, static: Any) -> VerifyResult:
     tolerances = {name: spec.tolerance for name, spec in intent.columns.items()}
     for ex in intent.examples:
         frames = {
-            param: pd.DataFrame(ex.given.get(param, []), columns=columns[param])
+            param: pd.DataFrame(intent.rows_given(ex, param), columns=columns[param])
             for param in intent.inputs
         }
         try:

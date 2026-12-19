@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Optimistic concurrency for project files: :func:`content_version` hashes what a file or
+folder holds now (the token the API still calls ``commit_sha``), and
+:func:`validate_version` refuses a write when it changed since the client read it.
 """
 
 from __future__ import annotations

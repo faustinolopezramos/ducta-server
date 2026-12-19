@@ -40,3 +40,9 @@
 .explorer__row[data-layer="silver"] svg:last-of-type { color: var(--layer-silver); }
 .explorer__row[data-layer="gold"] svg:last-of-type { color: var(--layer-gold); }
 .explorer__empty { padding: var(--space-1) var(--space-3); color: var(--text-dim); font-size: var(--text-xs); }
+
+.explorer__type {
+  flex: none;
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+}

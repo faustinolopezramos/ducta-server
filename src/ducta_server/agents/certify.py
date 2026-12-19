@@ -17,7 +17,7 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 
 The certification gate's action: a person's certification of the run, written and signed
-by Ducta (:func:`ducta_server.trust.certification.certify_run`, ADR 0004 C). The platform decides who may certify
+by Ducta (:func:`ducta_server.trust.certification.certify_run`). The platform decides who may certify
 (the ``run.certify`` permission); the record and its signature are the engine's.
 """
 

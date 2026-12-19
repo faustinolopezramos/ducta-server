@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,9 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+How a project's pipelines depend on each other: node-level edges through the datasets
+they share, and which pipelines each one waits for.
 """
 
 from __future__ import annotations
@@ -40,7 +43,9 @@ class DependencyEdge(BaseModel):
 
 
 def build_dependency_graph(
-    pipelines: Dict[str, Any], node_specs: Dict[str, Any]
+    pipelines: Dict[str, Any],
+    node_specs: Dict[str, Any],
+    aliases: Optional[Dict[str, str]] = None,
 ) -> Tuple[Dict[str, List[str]], List[DependencyEdge]]:
     """Node-level edges across a project's pipelines.
 
@@ -81,7 +86,7 @@ def build_dependency_graph(
     # dataset name → producing node (only nodes that belong to this project)
     producers: Dict[str, str] = {}
     for node_name in node_pipeline:
-        for out in node_io(node_specs.get(node_name) or {}, "output"):
+        for out in node_io(node_specs.get(node_name) or {}, "output", aliases):
             if out:
                 producers.setdefault(out, node_name)
 
@@ -90,9 +95,39 @@ def build_dependency_graph(
         for dep in io_names(spec.get("dependencies")):
             if dep in node_pipeline:
                 add_edge(dep, node_name, None, "explicit")
-        for inp in node_io(spec, "input"):
+        for inp in node_io(spec, "input", aliases):
             producer = producers.get(inp)
             if producer and (producer, node_name, None) not in seen:
                 add_edge(producer, node_name, inp, "dataset")
 
     return pipeline_nodes, edges
+
+
+def pipeline_depends_on(
+    pipelines: Dict[str, Any], node_specs: Dict[str, Any]
+) -> Dict[str, List[str]]:
+    """The pipelines each pipeline waits for: what running it runs first.
+
+    The engine's own answer (``merge_pipeline_depends_on``): the declared ``depends_on``
+    and the ones it infers from the datasets that cross pipelines. Reading only the
+    declared ones, the web app ran three pipelines without saying so.
+    """
+    from ducta import merge_pipeline_depends_on
+
+    def as_declared(spec: Any) -> Dict[str, Any]:
+        # The node repository lists nodes with ``inputs``/``outputs``; the engine infers
+        # from ``input``/``output``, and without them it only saw what was declared.
+        out = dict(spec) if isinstance(spec, dict) else {}
+        for single, plural in (("input", "inputs"), ("output", "outputs")):
+            value = out.get(plural)
+            if single not in out and value:
+                alone = isinstance(value, list) and len(value) == 1 and isinstance(value[0], dict)
+                out[single] = value[0] if alone else value
+        return out
+
+    specs = {name: spec for name, spec in pipelines.items() if isinstance(spec, dict)}
+    merged = merge_pipeline_depends_on(
+        {name: {**spec, "nodes": pipeline_node_names(spec)} for name, spec in specs.items()},
+        {name: as_declared(spec) for name, spec in node_specs.items()},
+    )
+    return {name: [d for d in deps if d in specs and d != name] for name, deps in merged.items()}

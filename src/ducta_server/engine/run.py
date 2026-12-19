@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -34,11 +34,6 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 _LAZY: Dict[str, Tuple[str, Optional[str]]] = {
     "engine_errors": ("ducta", "engine_errors"),
     "load_project_context": ("ducta_server.projects.context", "load_project_context"),
-    "normalize_execution_context_paths": (
-        "ducta_server.projects.context",
-        "normalize_execution_context_paths",
-    ),
-    "select_execution_cwd": ("ducta_server.projects.context", "select_execution_cwd"),
     "ducta_command": ("ducta_server.engine.cli_command", "ducta_command"),
     "pin_served_models": ("ducta", "pin_served_models"),
     "prepare_reproduction": ("ducta", "prepare_reproduction"),
@@ -101,7 +96,6 @@ __all__ = [
     "load_project_context",
     "new_sweep_id",
     "node_id_var",
-    "normalize_execution_context_paths",
     "pin_served_models",
     "prepare_reproduction",
     "print_execution_header",
@@ -109,7 +103,6 @@ __all__ = [
     "redirect_writes",
     "reproduction_window",
     "reserve_env",
-    "select_execution_cwd",
     "set_reporter",
     "stack_problems",
 ]
@@ -154,8 +147,6 @@ if TYPE_CHECKING:  # what a type checker sees; at run time, :func:`__getattr__`
     from ducta_server.engine.cli_command import ducta_command
     from ducta_server.projects.context import (
         load_project_context,
-        normalize_execution_context_paths,
-        select_execution_cwd,
     )
 
 

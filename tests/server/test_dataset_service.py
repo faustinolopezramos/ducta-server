@@ -235,3 +235,73 @@ class TestStreamEndpoints:
         assert medallion_layer("bronze/fraud_events") == "bronze"
         assert medallion_layer("silver.education.student") == "silver"
         assert medallion_layer("kafka:ecommerce-events") is None
+
+    def test_a_streams_lookups_are_datasets_it_reads(self):
+        """`hybrid.silver.customers` said "not read by any pipeline" next to the stream
+        node that joins it: the engine passes lookups as transform params."""
+        spec = {
+            "inputs": [{"format": "file_stream", "options": {"path": "seed_data/orders_events"}}],
+            "function": {
+                "key": "enrich",
+                "params": {
+                    "customers": {"dataset": "silver.customers", "path": "x", "format": "delta"},
+                    "threshold": 3,
+                },
+            },
+        }
+        assert node_io(spec, "input") == ["seed_data/orders_events", "silver.customers"]
+
+    def test_one_table_has_one_name_whoever_reads_it(self):
+        from ducta_server.server.services.dataset_service import dataset_aliases
+
+        path = "${output_path}/${environment}/silver/orders_enriched"
+        writer = {
+            "outputs": [{"dataset": "silver.orders.enriched", "format": "delta", "path": path}]
+        }
+        reader = {"inputs": [{"format": "delta_stream", "path": path}]}
+        aliases = dataset_aliases({"w": writer, "r": reader})
+
+        assert node_io(writer, "output", aliases) == ["silver.orders.enriched"]
+        assert node_io(reader, "input", aliases) == ["silver.orders.enriched"]
+
+    def test_the_catalogs_path_names_an_endpoint_too(self):
+        from ducta_server.server.services.dataset_service import dataset_aliases
+
+        aliases = dataset_aliases({}, [{"bronze.events": {"filepath": "${out}/bronze/events/"}}])
+        assert node_io(
+            {"inputs": [{"format": "delta", "path": "${out}/bronze/events"}]}, "input", aliases
+        ) == ["bronze.events"]
+
+    def test_golden_is_the_gold_layer(self):
+        from ducta_server.server.models.dataset import medallion_layer
+
+        assert medallion_layer("golden.sales") == "gold"
+
+
+class TestPipelineDependsOn:
+    @pytest.mark.parametrize(
+        "ingest, clean",
+        [
+            ({"output": ["bronze.x"]}, {"input": {"df": "bronze.x"}, "output": ["silver.x"]}),
+            # As the node repository lists them.
+            ({"outputs": ["bronze.x"]}, {"inputs": [{"df": "bronze.x"}], "outputs": ["silver.x"]}),
+        ],
+    )
+    def test_declared_and_inferred_dependencies_are_what_a_run_runs_first(self, ingest, clean):
+        from ducta_server.server.services.dependency_graph import pipeline_depends_on
+
+        pipelines = {
+            "bronze": {"nodes": ["ingest"]},
+            "silver": {"nodes": ["clean"]},
+            "report": {"nodes": ["send"], "depends_on": ["silver"]},
+        }
+        nodes = {
+            "ingest": ingest,
+            "clean": clean,
+            "send": {},
+        }
+        assert pipeline_depends_on(pipelines, nodes) == {
+            "bronze": [],
+            "silver": ["bronze"],
+            "report": ["silver"],
+        }

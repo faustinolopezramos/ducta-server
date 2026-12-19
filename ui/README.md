@@ -1,6 +1,6 @@
-# Ducta UI
+# ducta-server web app
 
-> **The web front-end of Ducta** — a React + TypeScript single-page app that provides a visual workspace for building, running, and observing Ducta pipelines. It talks to [Ducta's server](../docs/server.md) over REST + WebSocket and is served by that same server in production.
+> **The web front-end of ducta-server** — a React + TypeScript single-page app for building, running, certifying and analysing Ducta projects. It talks to the server (`ducta_server.server`, [docs/server.rst](../docs/server.rst)) over REST + WebSocket and is served by that same server, on the same origin.
 
 ## At a glance
 
@@ -9,22 +9,19 @@
 | **Purpose** | Visual workspace: build pipelines, edit config/code, run and observe executions |
 | **Layer** | Interface (web front-end) |
 | **Stack** | React 18 · TypeScript 5 · Vite 6 · React Router 7 · TanStack Query · Zustand · Zod |
-| **Depends on** | [`ducta_server.server`](../docs/server.md) over REST + WebSocket |
+| **Depends on** | [`ducta_server.server`](../docs/server.rst) over REST + WebSocket |
 | **Used by** | End users (browser); built to `../src/ducta_server/server/ui_dist/` and served by the API (shipped in the `ducta-server` wheel) |
-| **Key entry points** | `main.tsx` / `App.tsx`, `npm run dev`, `npm run build`, `ducta-server server` |
+| **Key entry points** | `main.tsx` / `App.tsx`, `npm run dev`, `npm run build`, `ducta-server ui` |
 
 ## Where it fits
 
 ```mermaid
 flowchart TD
-    console["console · CLI"] --> core
-    api["api · REST / WebSocket"] --> core
-    ui["ui · Web UI"] --> api
-    setting["setting · Config foundation"] --> core["core · Orchestration"]
-    core --> gate["gate · Data I/O"]
-    core --> stream["stream · Streaming"]
-    core --> check["check · Data quality"]
-    core --> mlrun["mlrun · MLOps"]
+    ui["ui · web app (this folder)"] -->|REST /api/* · WebSocket /api/ws/*| server["ducta_server.server · FastAPI"]
+    server --> domain["ducta_server: ai · agents · intent · connect · understand · analyst · trust"]
+    domain --> engine["ducta_server.engine · the adapter"]
+    engine --> ducta["import ducta · the engine"]
+    server -. serves the build .-> ui
     style ui fill:#4f46e5,stroke:#312e81,color:#fff
 ```
 
@@ -33,12 +30,14 @@ flowchart TD
 ## 1. Overview
 
 ### For Non-Technical Users
-Ducta UI is the **app you actually click around in**. It lets you open a project, see your pipelines as a diagram, edit configuration and node code, launch runs and watch their logs stream in live, review data-quality results, and manage models — all in the browser, without touching a terminal.
+The web app is the **app you actually click around in**. It lets you open a project, see your pipelines as a diagram, edit configuration and node code, launch runs and watch their logs stream in live, review data-quality results, and manage models — all in the browser, without touching a terminal.
 
 It is laid out like a code editor: an explorer on the left, the canvas or an editor in the middle, an inspector on the right, a bottom panel for logs and problems, and a status bar with the branch, uncommitted changes and what the page reports. The header holds the workspace, the environment everything runs and resolves against, and your account. Saving writes the files but does **not** commit them — you review and commit from the Changes panel when you are ready.
 
 ### For Technical Users
-Ducta UI is the presentation layer, implementing:
+The web app is the presentation layer, implementing:
+*   **Two work modes** (`hooks/useWorkMode.ts`, a preference in `uiStore`): **Builder**, the guided journey (`pages/BuilderPage`: sources → result wanted → design → run → certify) with no code, Git or YAML on screen; and **Engineering**, with the canvas, the editors, Git and the debugger. Someone without `pipeline.write` always gets Builder. It is a view, not a permission: the server checks every request.
+*   **Words in catalogues**: the text of the newer areas (Builder, CONNECT, UNDERSTAND, the analyst, analysis) is kept in `i18n/*.en.ts`, one catalogue per area, ready for translation.
 *   **App shell & routing**: React Router v7 (`createBrowserRouter`) with lazy-loaded pages, protected routes, workspace gating, breadcrumbs, and a top-level error boundary (`App.tsx`).
 *   **Server state**: TanStack **React Query** for fetching/caching, with typed hooks over an Axios client (`api/`).
 *   **Resilient API client**: shared Axios interceptors inject the auth token and per-request `source`, refresh JWTs with a queued single-flight guard, retry transient errors (429/timeout) with exponential backoff, and log out on unrecoverable 401s (`api/client.ts`).
@@ -60,12 +59,12 @@ React 18 · TypeScript 5 · Vite 6 · React Router 7 · TanStack Query 5 · Zust
 
 The app is configured at build/dev time via Vite env variables and the API-served bundle.
 
-*   **`VITE_API_URL`** (default `/api`): base URL of the Ducta API. In production the UI is served from the same origin as the API, so the relative default works; point it elsewhere for a split deployment.
+*   **`VITE_API_URL`** (default `/api`): base URL of the ducta-server API. In production the UI is served from the same origin as the API, so the relative default works; point it elsewhere for a split deployment.
 *   **Auth token**: stored client-side and attached as `Authorization: Bearer <token>`; refreshed automatically on 401.
 *   **`source`**: the active project source (local path or Git URL) is read from storage and injected as a request param on every call, so the same UI drives many projects.
 *   **Vite configs**: `vite.config.ts` (dev/app build), `vite.config.bundle.ts` (single-file bundle for embedding), `vitest.config.ts` (tests).
 
-Build output goes to `dist/`, which the API serves as a static SPA (with a path-contained fallback to `index.html`).
+Build output goes to `../src/ducta_server/server/ui_dist/`, which the API serves as a static SPA (with a path-contained fallback to `index.html`).
 
 ---
 
@@ -78,7 +77,7 @@ npm install
 # Dev server (proxies /api to the backend)
 npm run dev
 
-# Type-check + production build -> dist/
+# Type-check + production build -> ../src/ducta_server/server/ui_dist/
 npm run build
 npm run preview            # serve the built bundle locally
 
@@ -155,7 +154,7 @@ async function runPipeline(projectId: string, name: string, env: string) {
     `/projects/${projectId}/pipelines/${name}/execute`,
     { env },
   );
-  return data.execution_id;
+  return data.id;
 }
 ```
 

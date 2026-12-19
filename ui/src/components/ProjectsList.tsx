@@ -91,7 +91,7 @@ export function ProjectsList({ projects, loading, error, onRetry }: ProjectsList
               <Link className="tui-btn tui-btn--secondary tui-btn--md" to={routes.newAIProject()}>
                 <span className="tui-btn__content">
                   <span className="tui-btn__icon" aria-hidden="true"><IconSparkles size={16} stroke={1.75} /></span>
-                  <span className="tui-btn__label">Create with AI</span>
+                  <span className="tui-btn__label">New project with AI</span>
                 </span>
               </Link>
               <Button
@@ -127,6 +127,7 @@ export function ProjectsList({ projects, loading, error, onRetry }: ProjectsList
           loading={runsLoading}
           onCancelStuck={canWrite ? (ids) => bulkCancel(ids) : undefined}
           next={next}
+          failedLast24h={stats.failedLast24h}
         />
 
         <ProjectsBoard

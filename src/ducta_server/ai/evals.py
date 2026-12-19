@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -38,7 +38,7 @@ passes some runs is *flaky*. Every report is kept in ``~/.ducta/ai/evals/``
 versions of Ducta's prompts — can be compared later (:func:`compare`).
 
 The template itself goes to the model, so with a remote provider the CLI and
-the API ask before it runs. No project is read, so a project's ``ai:`` policy
+the API ask before it runs. No project is read, so a project's ``server.ai`` policy
 does not apply.
 """
 
@@ -110,14 +110,11 @@ class EvalCase:
 
 #: The streaming template's silver node, as written, and with ``checkpoint_location``
 #: moved inside ``output`` — where a query setting is refused.
-_STREAM_SINK = (
-    "        path: ${paths.output}/${env}/silver/events\n"
-    "      streaming:\n"
-    "        checkpoint_location: ${paths.output}/${env}/_ckpt\n"
-)
+#: The streaming template's bronze sink; broken, it carries a checkpoint outside
+#: ``streaming:``, where `ducta check` refuses it.
+_STREAM_SINK = "      output: bronze.events.raw\n"
 _STREAM_SINK_BROKEN = (
-    "        path: ${paths.output}/${env}/silver/events\n"
-    "        checkpoint_location: ${paths.output}/${env}/_ckpt\n"
+    "      output: bronze.events.raw\n      checkpoint_location: ${paths.output}/${env}/_ckpt\n"
 )
 #: The medallion template's gold checks, inline.
 _LOAD_CHECKS = (
@@ -169,7 +166,7 @@ CASES: List[EvalCase] = [
         "fix-stream-setting",
         "fix",
         breaks={"pipelines/events_stream.yaml": (_STREAM_SINK, _STREAM_SINK_BROKEN)},
-        about="a stream's checkpoint written inside its output",
+        about="a stream's checkpoint written outside its streaming block",
         pipeline="events_stream",
         template="streaming_basic",
     ),
@@ -850,7 +847,7 @@ def run_case(
     result = EvalResult(case=case.id, kind=case.kind, passed=False, seconds=0.0)
     try:
         if case.kind == "new":
-            # `ducta-server new` drafts an intent (Ducta's ADR 0002): the model writes no code.
+            # `ducta-server new` drafts an intent: the model writes no code.
             _take_draft(
                 result, draft_intent(root, case.prompt, provider, should_stop=should_stop), case
             )

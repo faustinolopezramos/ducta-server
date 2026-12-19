@@ -505,3 +505,8 @@
   margin-top: var(--space-1);
 }
 .dash-stat-sub[data-tone="warn"] { color: var(--warning); }
+
+.dash-project-card-types {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}

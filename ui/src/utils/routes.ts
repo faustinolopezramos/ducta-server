@@ -26,8 +26,15 @@ export type ProjectSection =
   | "ai"
   | "settings";
 
-/** The tabs of AI: what the model builds, its drafts, questions, and its settings. */
-export type AITab = "build" | "drafts" | "ask" | "settings";
+/** The tabs of AI: improving what exists, the model's drafts, questions, and its settings. */
+export type AITab = "improve" | "drafts";
+/** Analysis: data products and dashboards (certified runs), and Ask (approved metrics). */
+export type AnalysisTab = "products" | "ask";
+/** The server's own settings, for every project: the AI model and this installation. */
+export type ServerSettingsTab = "ai" | "about";
+
+/** What Build starts from, besides a result in the person's words. */
+export type BuildStart = "goal" | "ml" | "source" | "intent";
 
 /** The tabs of DATA: everything about the project's datasets, in one place. */
 export type DataTab = "catalog" | "sources" | "profile" | "relationships" | "metrics" | "connections";
@@ -79,13 +86,14 @@ export const routes = {
     withQuery(`/p/${enc(projectId)}/streams/${enc(runId)}`, query),
   /**
    * Where a run opens: its page, or — for a run started with `ducta start`, which
-   * the server knows only from its certificate — that certificate.
+   * the server knows only from its certificate, or one a server run made on its way to
+   * another pipeline — that certificate.
    */
   runOrCertificate: (
     projectId: string,
-    run: { id: string; origin?: string | null; certificate_run_id?: string | null },
+    run: { id: string; origin?: string | null; certificate_run_id?: string | null; parent_execution_id?: string | null },
   ) =>
-    run.origin === "cli"
+    run.origin === "cli" || run.origin === "chain"
       ? routes.certificate(projectId, run.certificate_run_id ?? run.id)
       : routes.run(projectId, run.id),
   /** The project's Run Certificates: a tab of Runs. */
@@ -93,17 +101,26 @@ export const routes = {
   /** DATA: the catalog, sources, profiles, relationships, metrics and connections. */
   data: (projectId: string, tab: DataTab = "catalog", query?: Record<string, string | null | undefined>) =>
     withQuery(`/p/${enc(projectId)}/data/${tab}`, query),
-  /** AI: build with the model, its drafts, Ask and the provider's settings. */
-  ai: (projectId: string, tab: AITab = "build", query?: Record<string, string | null | undefined>) =>
+  /** AI: improve what exists, the model's drafts, Ask and the provider's settings. */
+  ai: (projectId: string, tab: AITab = "improve", query?: Record<string, string | null | undefined>) =>
     withQuery(`/p/${enc(projectId)}/ai/${tab}`, query),
-  /** BUILD: the guided journey (Builder mode); `goalId` opens one goal's timeline. */
-  /** Horizon 2: analysis on certified data products (ADR 0008). */
-  analysis: (projectId: string) => `/p/${enc(projectId)}/analysis`,
-  /** `want` fills the request, for whoever arrives from another screen. */
-  build: (projectId: string, goalId?: string, query?: { want?: string | null }) =>
+  /** Horizon 2: analysis on certified data products. */
+  analysis: (projectId: string, tab: AnalysisTab = "products") =>
+    tab === "products" ? `/p/${enc(projectId)}/analysis` : `/p/${enc(projectId)}/analysis/${tab}`,
+  /**
+   * BUILD: the one place to make something new. `goalId` opens one goal's timeline;
+   * `want` fills the request and `start` opens another way to start (with its `goal`),
+   * for whoever arrives from another screen.
+   */
+  build: (
+    projectId: string,
+    goalId?: string,
+    query?: { want?: string | null; start?: BuildStart | null; goal?: string | null },
+  ) =>
     withQuery(`/p/${enc(projectId)}/build${goalId ? `/${enc(goalId)}` : ""}`, query),
   /** A new project, started by the model from a goal, a model to train, data or an intent. */
   newAIProject: () => "/ai/new",
+  serverSettings: (tab: ServerSettingsTab = "ai") => `/workspace/settings/${tab}`,
   /** Intents: a tab of Quality; `intent` selects one. */
   intents: (projectId: string, intent?: string) =>
     withQuery(`/p/${enc(projectId)}/quality/intents`, { intent: intent ?? null }),

@@ -12,3 +12,5 @@
 .schedule-form-modal__s3.schedule-form-modal__s3 {
   margin-top: 20px;
 }
+
+.schedule-form__warning { color: var(--warning-strong, var(--warning)); }

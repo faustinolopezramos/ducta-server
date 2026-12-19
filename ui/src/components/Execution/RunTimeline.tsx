@@ -1,3 +1,4 @@
+import { statusLabel } from "../ui/statusMeta";
 import { formatDuration } from "../../utils/formatDuration";
 import { timelineBars } from "./timelineBars";
 
@@ -28,14 +29,19 @@ export function RunTimeline({
       <ol className="run-timeline" aria-label="Node timeline">
         {bars.map((b) => (
           <li key={b.name} className="run-timeline__row">
-            <button type="button" className="run-timeline__name" onClick={() => onSelect?.(b.name)} title={b.name}>
-              {b.name}
-            </button>
+            {onSelect ? (
+              <button type="button" className="run-timeline__name" onClick={() => onSelect(b.name)} title={`Open ${b.name}`}>
+                {b.name}
+              </button>
+            ) : (
+              <span className="run-timeline__name" title={b.name}>{b.name}</span>
+            )}
             <span className="run-timeline__track">
               <span
+                role="img"
                 className={`run-timeline__bar status-${b.status}`}
                 style={{ left: `${(b.start / total) * 100}%`, width: `${Math.max((b.duration / total) * 100, 0.6)}%` }}
-                aria-label={`${b.name}: ${b.status}, ${formatDuration(b.duration, "precise")}`}
+                aria-label={`${b.name}: ${statusLabel(b.status).toLowerCase()}, ${formatDuration(b.duration, "precise")}`}
               />
             </span>
             <span className="run-timeline__dur">{formatDuration(b.duration, "precise")}</span>

@@ -1,4 +1,4 @@
-"""When CONNECT acts on Ducta's engine advice (ADR 0003 §7).
+"""When CONNECT acts on Ducta's engine advice.
 
 What a project can run on is Ducta's (``ducta.advise_engine``, tested in Ducta's
 ``tests/project_store/test_engine.py``); here, only the platform's rule for applying it.

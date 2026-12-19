@@ -16,6 +16,11 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+The project's alert rules (its ``server.alerts`` section): which events a finished run is worth
+(:func:`events_for_run`: failure, quality gate, missed SLA, slow, Sentinel), which rules
+match, and delivery to their channels (Slack, Teams, a webhook, e-mail), with secrets named by
+environment variable. The server sends them through :mod:`ducta_server.server.services.alerts`.
 """
 
 from __future__ import annotations

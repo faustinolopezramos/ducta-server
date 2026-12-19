@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { IconChevronDown, IconChevronRight, IconDatabase, IconSearch, IconSitemap } from "@tabler/icons-react";
 import { useProjectDatasets } from "../../api/queries";
 import { groupDatasets, filterTree, type ExplorerPipeline } from "./explorerModel";
+import { pipelineType, pipelineTypeLabel } from "../../utils/pipelineType";
 import "./Explorer.css";
 
 /** Drag payload of a dataset from the explorer (dropped on the canvas: a node that reads it). */
@@ -12,7 +13,7 @@ interface PipelineExplorerProps {
   projectId: string;
   currentPipeline: string;
   /** name → its node names, as the project lists them. */
-  pipelines: Record<string, { nodes?: string[] } | undefined>;
+  pipelines: Record<string, { nodes?: string[]; type?: string } | undefined>;
   selectedNodeId: string | null;
   selectedDataset: string | null;
   /** Node ids with a failed last run or a problem — marked in the tree. */
@@ -80,7 +81,7 @@ export function PipelineExplorer({
         />
       </div>
       <div className="explorer__scroll">
-        <h3 className="explorer__section">Pipelines</h3>
+        <h2 className="explorer__section">Pipelines</h2>
         <ul className="explorer__list" role="tree" aria-label="Pipelines">
           {filtered.map((p) => {
             const open = isOpen(`p:${p.name}`, p.name === currentPipeline);
@@ -94,6 +95,10 @@ export function PipelineExplorer({
                   {open ? <IconChevronDown size={12} aria-hidden="true" /> : <IconChevronRight size={12} aria-hidden="true" />}
                   <IconSitemap size={13} aria-hidden="true" />
                   <span className="explorer__name">{p.name}</span>
+                  {/* Batch is the common case; the others say what they are. */}
+                  {pipelineType(pipelines[p.name]?.type) !== "batch" && (
+                    <span className="explorer__type">{pipelineTypeLabel(pipelines[p.name]?.type)}</span>
+                  )}
                   <span className="explorer__count">{p.nodes.length}</span>
                 </button>
                 {open && (
@@ -120,7 +125,7 @@ export function PipelineExplorer({
           {filtered.length === 0 && <li className="explorer__empty">No pipeline or node matches.</li>}
         </ul>
 
-        <h3 className="explorer__section">Catalog</h3>
+        <h2 className="explorer__section">Catalog</h2>
         <ul className="explorer__list" role="tree" aria-label="Datasets">
           {layers.map((layer) => {
             const open = isOpen(`l:${layer.layer}`, false);
@@ -162,7 +167,7 @@ export function PipelineExplorer({
 
         {functions.length > 0 && (
           <>
-            <h3 className="explorer__section">Functions without a node</h3>
+            <h2 className="explorer__section">Functions without a node</h2>
             <ul className="explorer__list" aria-label="Functions without a node">
               {functions
                 .filter((f) => !query || f.toLowerCase().includes(query.toLowerCase()))

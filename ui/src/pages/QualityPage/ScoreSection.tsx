@@ -21,11 +21,12 @@ const GATE_ACTION_STATUS: Record<string, Status> = {
   block: "failed",
 };
 
-function metric(title: string, value: string) {
+function metric(title: string, value: string, help: string) {
   return (
     <div className="quality-stat">
       <dt>{title}</dt>
       <dd>{value}</dd>
+      <dd className="quality-stat__help">{help}</dd>
     </div>
   );
 }
@@ -90,9 +91,9 @@ export function ScoreSection({
       {score.data && (
         <div>
           <dl className="quality-stats">
-            {metric("Health index", scorePercent(score.data.health_index))}
-            {metric("Sanity score", scorePercent(score.data.sanity_score))}
-            {metric("DQ score", scorePercent(score.data.dq_score))}
+            {metric("Health index", scorePercent(score.data.health_index), "Average score of every dataset this run checked.")}
+            {metric("Sanity score", scorePercent(score.data.sanity_score), score.data.sanity_score == null ? "Checks on what a node receives: none in this run." : "Checks on what each node receives, before it works.")}
+            {metric("Data quality (DQ) score", scorePercent(score.data.dq_score), "Checks on what each node writes: nulls, duplicates, ranges and rules.")}
           </dl>
           {score.data.nodes_blocked?.length > 0 && (
             <div className="quality-score-group">

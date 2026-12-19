@@ -14,7 +14,7 @@ GOOD_EXPLANATION = (
 )
 
 
-#: `ducta-server new` drafts an intent (ADR-0002): the model writes no code.
+#: `ducta-server new` drafts an intent: the model writes no code.
 DAILY = """```yaml file=intents/gold_daily.intent.yaml
 intent: 1
 want: The total amount per order_date.

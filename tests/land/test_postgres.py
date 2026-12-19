@@ -2,7 +2,7 @@
 
 DUCTA_TEST_PG_HOST, DUCTA_TEST_PG_PORT, DUCTA_TEST_PG_USER, DUCTA_TEST_PG_PASSWORD,
 DUCTA_TEST_PG_DB  (a database with schema ``ventas``: table ``pedidos`` of 1200 rows
-and view ``grandes``; table ``public.vacia`` empty — see docs/connect.md)
+and view ``grandes``; table ``public.vacia`` empty — see docs/connect.rst)
 """
 
 from __future__ import annotations

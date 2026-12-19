@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { shortenPaths } from "./errors";
+import { apiErrorMessage, shortenPaths } from "./errors";
 
 describe("shortenPaths", () => {
   it("keeps only the last segment of a quoted absolute path", () => {
@@ -14,5 +14,14 @@ describe("shortenPaths", () => {
 
   it("leaves relative paths and plain text alone", () => {
     expect(shortenPaths("pipelines/silver.yaml not found")).toBe("pipelines/silver.yaml not found");
+  });
+});
+
+describe("apiErrorMessage", () => {
+  it("adds what is wrong when the server lists it", () => {
+    const error = {
+      response: { status: 400, data: { error: "VALIDATION_ERROR", message: "Pipeline 'x' cannot be saved", detail: { problems: ["['active'] are not pipeline settings"] } } },
+    };
+    expect(apiErrorMessage(error)).toBe("Pipeline 'x' cannot be saved: ['active'] are not pipeline settings");
   });
 });

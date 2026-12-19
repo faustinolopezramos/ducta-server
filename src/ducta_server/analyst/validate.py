@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The safe-query contract's SQL check (ADR 0002 §2) is the allowlist policy of
+The safe-query contract's SQL check is the allowlist policy of
 :func:`ducta_server.data.sql_select.validate_select`. This module only turns its
 refusals into the analyst's errors, which carry HTTP statuses.
 """

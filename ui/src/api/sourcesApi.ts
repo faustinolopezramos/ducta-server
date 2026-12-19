@@ -43,8 +43,15 @@ export interface SourceDetails {
   server_version?: string | null;
 }
 
+/** A node that reads a dataset a source brought in. */
+export interface SourceReader {
+  dataset: string;
+  pipeline: string | null;
+  node: string;
+}
+
 export interface Source {
-  /** The connection this source binds (ADR 0003); absent for an upload. */
+  /** The connection this source binds; absent for an upload. */
   connection_id?: string | null;
   scope?: { schemas?: string[]; tables?: string[] };
   id: string;
@@ -57,6 +64,10 @@ export interface Source {
   config: Record<string, unknown>;
   has_credentials: boolean;
   details: SourceDetails;
+  /** The nodes that read the datasets it brought in; empty when nothing uses it. */
+  used_by?: SourceReader[];
+  /** A temporary source: when it may be cleaned up. */
+  expires_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -87,6 +98,8 @@ export interface Upload {
   kind: "csv" | "xlsx" | "xls";
   size: number;
   preview: FilePreview;
+  /** A file source of the project imported from the same bytes. */
+  duplicate_of?: { id: string; name: string } | null;
 }
 
 export interface DatabaseConnection {
@@ -164,6 +177,10 @@ export const useImportUpload = (projectId: string) => {
       description?: string;
       options: FileOptions;
       skipInvalidRows: boolean;
+      /** Import into this file source instead of adding a new one. */
+      replace?: string;
+      /** Test data: offered for cleanup after these days. */
+      temporaryDays?: number;
     }) =>
       (
         await executionClient.post<Source>(`${base(projectId)}/uploads/${body.uploadId}/import`, {
@@ -171,6 +188,8 @@ export const useImportUpload = (projectId: string) => {
           description: body.description || null,
           options: body.options,
           skip_invalid_rows: body.skipInvalidRows,
+          ...(body.replace ? { replace: body.replace } : {}),
+          ...(body.temporaryDays ? { temporary_days: body.temporaryDays } : {}),
         })
       ).data,
     onSettled: () => qc.invalidateQueries({ queryKey: qk.sources.list(projectId) }),
@@ -235,17 +254,37 @@ export const useImportTables = (projectId: string) => {
   });
 };
 
+/** Remove a source; with `data: "delete"` its imported datasets go too (409 when a node reads them). */
 export const useDeleteSource = (projectId: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      await executionClient.delete(`${base(projectId)}/${id}`);
+    mutationFn: async (target: string | { id: string; data?: "keep" | "delete" }) => {
+      const { id, data = "keep" } = typeof target === "string" ? { id: target } : target;
+      await executionClient.delete(`${base(projectId)}/${id}`, { params: { data } });
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: qk.sources.list(projectId) }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: qk.sources.list(projectId) });
+      // Its datasets may have left the catalog.
+      qc.invalidateQueries({ queryKey: qk.projects.detail(projectId) });
+    },
   });
 };
 
-// ── declared keys, explore before import, engine (ADR 0003 §6–§8) ──────────
+/** Who reads a source's data, as "pipeline › node" (unique). */
+export function readersOf(source: Pick<Source, "used_by">): string[] {
+  return [...new Set((source.used_by ?? []).map((r) => `${r.pipeline ?? "?"} › ${r.node}`))];
+}
+
+/** A temporary source's state: null when not temporary. */
+export function expiry(source: Pick<Source, "expires_at">, now = Date.now()): { expired: boolean; days: number } | null {
+  if (!source.expires_at) return null;
+  const at = new Date(source.expires_at).getTime();
+  if (Number.isNaN(at)) return null;
+  const days = Math.ceil((at - now) / 86_400_000);
+  return { expired: at <= now, days: Math.max(days, 0) };
+}
+
+// ── declared keys, explore before import, engine ───────────────────────────
 
 export interface ForeignKey {
   columns: string[];

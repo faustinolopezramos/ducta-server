@@ -5,7 +5,7 @@ import { problemsFromError } from "../../api/queries/problems";
 import { toastStore } from "../../hooks/useModalStack";
 import { useProblemsStore } from "../../store/problemsStore";
 import type { DagCanvasItem } from "../../components/Pipeline/types";
-import { datasetsToConnect, wouldCycle } from "./canvasEdits";
+import { datasetsToConnect, plainServerError, wouldCycle } from "./canvasEdits";
 
 const outputsOf = (items: Map<string, DagCanvasItem>, id: string) => (items.get(id)?.outputs ?? []).map((o) => o.name);
 const inputsOf = (items: Map<string, DagCanvasItem>, id: string) => (items.get(id)?.inputs ?? []).map((i) => i.name);
@@ -104,7 +104,13 @@ export function useCanvasEditing({
 
   /** Apply an edit to this pipeline, record it, and offer to undo it. */
   const apply = useCallback(
-    async (label: string, ops: PipelineOp[], newDatasets?: Record<string, Record<string, unknown>>) => {
+    async (
+      label: string,
+      ops: PipelineOp[],
+      newDatasets?: Record<string, Record<string, unknown>>,
+      /** Show a refusal where the edit was made (a form) instead of in a toast. */
+      onError?: (message: string) => void,
+    ) => {
       if (!pipelineId) return false;
       try {
         const result = await run(pipelineId, ops, newDatasets);
@@ -122,7 +128,9 @@ export function useCanvasEditing({
         });
         return true;
       } catch (err) {
-        toastStore.getState().show(apiErrorMessage(err, `Could not ${label.toLowerCase()}`), "error");
+        const message = apiErrorMessage(err, `Could not ${label.toLowerCase()}`);
+        if (onError) onError(plainServerError(message));
+        else toastStore.getState().show(message, "error");
         return false;
       }
     },

@@ -184,7 +184,7 @@ _READ_ONLY_POSTS = {
     "preview a viewer already has; writes nothing",
 }
 
-#: Routes a viewer uses on purpose (the business user asks the analyst, ADR 0006). They
+#: Routes a viewer uses on purpose (the business user asks the analyst). They
 #: write only the person's own conversation and the audit; the data is read through the
 #: analyst's validated, read-only engine, never changed.
 _OWN_RECORDS = {

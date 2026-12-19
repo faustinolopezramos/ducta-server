@@ -3,6 +3,7 @@ import yaml from "js-yaml";
 import {
   useNodes,
   usePipelineNodeSchemas,
+  useProjectDependencies,
   useProjectDatasets,
   type NodeSchema,
 } from "../../api/queries";
@@ -11,9 +12,10 @@ import { useBuilderStore } from "../../store/builderStore";
 import { useSourceStore } from "../../store/workspace";
 import { resolveDepId, computeLevels } from "../../utils/dagValidation";
 import { computeLineage } from "../../utils/lineage";
-import { dependsOnFromSpecs, descendantsOf, orderPipelines, runChainOf } from "../../utils/pipelineChain";
-import { buildStrata } from "../../utils/strata";
-import type { CanvasDataset, DagCanvasItem } from "../../components/Pipeline/types";
+import { dependsOnFromServer, dependsOnFromSpecs, descendantsOf, orderPipelines, runChainOf } from "../../utils/pipelineChain";
+import { buildPhases, buildStrata } from "../../utils/strata";
+import { canvasDatasets } from "../../utils/canvasDatasets";
+import type { DagCanvasItem } from "../../components/Pipeline/types";
 import type { PipelineScope } from "../../components/Pipeline/HUDToolbar";
 import type { ContractRow } from "../../components/Pipeline/ContractList";
 import type { NeighbourNode } from "../../components/Pipeline/Focus/NodeFocus";
@@ -61,27 +63,16 @@ export function usePipelineGraph({
   // focus panel needs the full record. Both come from the same request.
   const { data: datasetsData, isLoading: datasetsLoading } = useProjectDatasets(projectId ?? "");
   const datasetList = useMemo(() => datasetsData?.datasets ?? [], [datasetsData]);
-  const registryDatasets = useMemo(() => {
-    const map = new Map<string, CanvasDataset>();
-    for (const d of datasetList) {
-      map.set(d.name, {
-        name: d.name,
-        declared: (d.declared_in?.length ?? 0) > 0,
-        format: d.format ?? null,
-        path: d.path ?? null,
-        writeMode: d.write_mode ?? null,
-        schema: d.schema ?? null,
-        layer: d.layer ?? null,
-      });
-    }
-    return map;
-  }, [datasetList]);
   const datasetByName = useMemo(() => new Map(datasetList.map((d) => [d.name, d])), [datasetList]);
 
   // ── The chain ─────────────────────────────────────────────────────────────
   // What Run executes: this pipeline's upstream pipelines, then itself. The top
   // bar also shows what consumes it; the canvas draws only what the run touches.
-  const pipelineGraph = useMemo(() => dependsOnFromSpecs(pipelinesData?.pipelines ?? {}), [pipelinesData]);
+  const { data: dependencies } = useProjectDependencies(projectId ?? "");
+  const pipelineGraph = useMemo(() => {
+    const specs = pipelinesData?.pipelines ?? {};
+    return dependsOnFromServer(Object.keys(specs), dependencies?.pipeline_depends_on) ?? dependsOnFromSpecs(specs);
+  }, [pipelinesData, dependencies]);
   const runChain = useMemo(
     () => (pipelineId ? runChainOf(pipelineId, pipelineGraph) : []),
     [pipelineId, pipelineGraph]
@@ -94,6 +85,14 @@ export function usePipelineGraph({
     [pipelineId, runChain, pipelineGraph]
   );
   const hasChain = runChain.length > 1;
+  /** The pipelines a run runs before this one, with their nodes: what its progress counts. */
+  const upstream = useMemo(
+    () =>
+      runChain
+        .filter((p) => p !== pipelineId)
+        .map((p) => ({ pipeline: p, nodes: (pipelineById.get(p)?.nodes ?? []).map((n) => n.id) })),
+    [runChain, pipelineId, pipelineById],
+  );
   const scope: PipelineScope = hasChain && requestedScope === "chain" ? "chain" : "pipeline";
   const drawnPipelines = useMemo(
     () => (scope === "chain" ? runChain : pipelineId ? [pipelineId] : []),
@@ -147,18 +146,7 @@ export function usePipelineGraph({
   // What the chips show: the catalog, plus the format a stream node declares
   // inline on its endpoint — without it a Kafka or Delta endpoint read
   // "format not declared" although its node says exactly what it is.
-  const datasetMap = useMemo(() => {
-    const map = new Map(registryDatasets);
-    for (const item of dagItems) {
-      for (const port of [...(item.inputs ?? []), ...(item.outputs ?? [])]) {
-        if (!port.format) continue;
-        const known = map.get(port.name);
-        if (known?.declared && known.format) continue;
-        map.set(port.name, { ...(known ?? { name: port.name }), declared: true, format: port.format });
-      }
-    }
-    return map;
-  }, [registryDatasets, dagItems]);
+  const datasetMap = useMemo(() => canvasDatasets(datasetList, dagItems), [datasetList, dagItems]);
   const isOnCanvas = useCallback((nodeId: string) => itemById.has(nodeId), [itemById]);
 
   /**
@@ -278,16 +266,20 @@ export function usePipelineGraph({
     return states;
   }, [executionStates, schemasData]);
 
+  const isHybrid = (rawPipelineSpec?.type ?? "").toLowerCase() === "hybrid";
   const strata = useMemo(
-    () => (scope === "chain" ? buildStrata(dagItems, drawnPipelines, pipelineId) : null),
-    [scope, dagItems, drawnPipelines, pipelineId]
+    () =>
+      scope === "chain"
+        ? buildStrata(dagItems, drawnPipelines, pipelineId)
+        : isHybrid ? buildPhases(dagItems) : null,
+    [scope, dagItems, drawnPipelines, pipelineId, isHybrid]
   );
 
   return {
     currentProject, projectsLoading, currentPipeline, pipelineNodes,
     pipelinesData, pipelinesError, rawPipelineSpec, yamlString, existingNodeNames,
     datasetList, datasetMap, datasetByName, datasetsLoading,
-    hasChain, chainStrip, scope, drawnPipelines,
+    hasChain, upstream, chainStrip, scope, drawnPipelines,
     schemaById, schemasLoading, executionStates, nodeStates,
     dagItems, itemById, isOnCanvas, parentsMap, lineage, navMaps, neighbours,
     listOrder, contractRows, strata,

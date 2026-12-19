@@ -1,6 +1,7 @@
 import { useEffectiveConfig } from "../../../api/queries";
 import { Skeleton } from "../../ui/Skeleton";
 import { InheritedValue, shortSource } from "../../ui/InheritedValue";
+import { useWorkMode } from "../../../hooks/useWorkMode";
 
 const EDITABLE: Record<string, "number" | "boolean" | "missing"> = {
   retry: "number",
@@ -29,6 +30,7 @@ export function NodeConfig({
   /** Set (value) or drop back to the inherited value (null). Absent: read-only. */
   onSet?: (key: string, value: unknown) => void;
 }) {
+  const engineering = useWorkMode().mode === "engineering";
   const { data, isLoading, isError } = useEffectiveConfig(projectId, pipeline, node);
   if (isLoading) return <Skeleton variant="block" height="120px" />;
   if (isError || !data) return <p className="focus-empty">The settings could not be read. Check Problems.</p>;
@@ -76,7 +78,7 @@ export function NodeConfig({
           </tbody>
         </table>
       </div>
-      <p className="focus-empty">Base values are set on the node. An environment overrides them in ducta.yaml.</p>
+      <p className="focus-empty">Base values are set on the node. An environment can override them{engineering ? " in ducta.yaml" : ""}.</p>
     </section>
   );
 }

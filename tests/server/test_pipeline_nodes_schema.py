@@ -64,11 +64,17 @@ class _Nodes:
             raise NodeNotFoundError(f"Node '{name}' not found")
         return NODE_SPECS[name], "sha"
 
+    def list_nodes(self):
+        return NODE_SPECS
+
     def get_node_python_file_by_module(self, module):
         raise NodeNotFoundError(f"Module '{module}' not found")
 
 
 class _Datasets:
+    def aliases(self, node_specs):
+        return {}
+
     def resolve_refs(self, names, side):
         return [
             SimpleNamespace(

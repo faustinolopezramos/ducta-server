@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-The specialists of the Horizon 1 journey (ADR 0006 §1). Each is registered by name in
+The specialists of the Horizon 1 journey. Each is registered by name in
 :data:`SPECIALISTS`; a new one is a class and a registry line.
 
 | Specialist | Model | Produces |
@@ -634,13 +634,17 @@ def _converse(
 
 
 def _given_columns(intent: Any, param: str) -> List[str]:
-    return sorted({k for ex in intent.examples for row in ex.given.get(param, []) for k in row})
+    return sorted(
+        {k for ex in intent.examples for row in intent.rows_given(ex, param) for k in row}
+    )
 
 
 def _examples_text(intent: Any) -> str:
     return "\n".join(
         f"- {ex.name}\n"
-        + "".join(f"  {p}: {json.dumps(rows, default=str)}\n" for p, rows in ex.given.items())
+        + "".join(
+            f"  {p}: {json.dumps(intent.rows_given(ex, p), default=str)}\n" for p in intent.inputs
+        )
         + f"  expected: {json.dumps(ex.expect, default=str)}"
         for ex in intent.examples
     )
@@ -693,7 +697,7 @@ def _example_frames(intent: Any) -> List[Dict[str, Any]]:
         return []
     return [
         {
-            dataset: pd.DataFrame(ex.given.get(p, []), columns=_given_columns(intent, p))
+            dataset: pd.DataFrame(intent.rows_given(ex, p), columns=_given_columns(intent, p))
             for p, dataset in intent.inputs.items()
         }
         for ex in intent.examples
@@ -840,7 +844,7 @@ class Runner:
         plan = context.body("stage_plan")
         report: Dict[str, Any] = {}
         ok = True
-        try:  # live sources' credentials, for the run's process only (ADR 0003 §4)
+        try:  # live sources' credentials, for the run's process only
             from ducta_server.server.services.live_credentials import env_for_root
 
             extra = env_for_root(context.project_root, context.person.get("id"))

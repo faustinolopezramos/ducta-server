@@ -355,3 +355,29 @@ def test_repeated_rows_are_dropped_only_when_the_words_ask_for_it():
     assert unasked_duplicates(steps, "Quantity per month") == steps[1:]
     assert unasked_duplicates(steps, "Orders per month, without duplicates") == steps
     assert unasked_duplicates(steps, "The latest address of each client") == steps
+
+
+def test_an_input_whose_dataset_has_a_dotted_name():
+    """An uploaded file is ``sources.<name>``: examples name the dataset, steps the parameter."""
+    intent = intent_of("""\
+intent: 1
+want: Total amount per category, without cancelled orders.
+from: [sources.orders]
+produces: gold.shop.x
+grain: [category]
+columns: {category: {type: string}, total_amount: {type: double}}
+examples:
+  - name: one
+    given:
+      sources.orders:
+        - {category: A, amount: 5.0, status: paid}
+        - {category: A, amount: 2.0, status: cancelled}
+        - {category: B, amount: 1.0, status: paid}
+    expect:
+      - {category: A, total_amount: 5.0}
+      - {category: B, total_amount: 1.0}
+""")
+    found = solve(intent, "")
+    assert found is not None and found.recipe.main == "orders"
+    plan = plan_of(found.recipe, intent, nodes=set(), pipelines=set(), datasets=set())
+    assert verify_plan(intent, engine_access.all_nodes(plan)).ok

@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-Connections, managed apart from projects (ADR 0003 §1–§5): personal (their owner's) or
+Connections, managed apart from projects: personal (their owner's) or
 the organization's (``connection.manage``), with versioned credentials tested before they
 are activated, grants (``browse`` / ``use`` / ``manage``) and a life cycle
 (registered → suspended → retired). A project uses one through a binding
@@ -209,10 +209,11 @@ async def new_credentials(
         if body.mine and conn["credential_mode"] != "per_user":
             raise ConnectError("This connection has one shared credential.", status=409)
         if body.reference:
-            from ducta_server.connect.secrets.backends import reference, resolve
+            from ducta_server.connect.secrets.backends import allowed, reference, resolve
 
             backend, _, locator = body.reference.partition(":")
             stored = reference(backend, locator)
+            allowed(backend, locator, user.has_permission("connection.manage"))
             await _test(
                 conn["kind"], conn["config"], await asyncio.to_thread(resolve, stored), Path(root)
             )

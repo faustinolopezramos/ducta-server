@@ -1,3 +1,4 @@
+import { statusLabel } from "../components/ui/statusMeta";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -91,7 +92,7 @@ function ConnectionUsagePanel({ name }: { name: string }) {
           className="ingestion-page__s13" style={{ cursor: e.project_id ? "pointer" : "default" }}
         >
           <span>{e.pipeline_name}</span>
-          <span>{e.status}</span>
+          <span>{statusLabel(e.status)}</span>
         </button>
       ))}
     </div>
@@ -204,8 +205,8 @@ export default function IngestionPage({ header }: { header?: SectionHeader } = {
   return (
     <PageContainer>
       <PageHeader
-        title={header?.title ?? "Connections"}
-        description={header?.description ?? "The databases your ingestion nodes read from."}
+        title={header?.title ?? "Ingestion connections"}
+        description={header?.description ?? "The databases declarative ingestion nodes read from. A project's own sources and connections are in its Data section."}
         tabs={header?.tabs}
         // With no connections the empty state carries the one "New connection".
         actions={

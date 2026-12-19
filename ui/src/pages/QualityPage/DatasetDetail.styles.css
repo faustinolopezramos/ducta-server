@@ -5,20 +5,8 @@
   gap: 4px;
 }
 
-.dataset-detail__s2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.dataset-detail__s3 {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: 600;
-  color: var(--text);
-  flex: 1;
-}
+/* The panel body does not scroll by itself: its content does. */
+.dataset-detail { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4); }
 
 .dataset-detail__s4 {
   margin-bottom: 12px;

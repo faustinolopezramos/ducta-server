@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -25,34 +25,24 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from ducta import resolve_node_dependencies
 
-def _reads(spec: Dict[str, Any]) -> List[str]:
-    raw = spec.get("input") or []
-    if isinstance(raw, dict):
-        return [str(v) for v in raw.values()]
-    if isinstance(raw, str):
-        return [raw]
-    return [str(v) for v in raw]
+
+def _needs(members: List[str], nodes: Dict[str, Dict[str, Any]]) -> Dict[str, List[str]]:
+    """Each member's upstream nodes, by Ducta's rule: declared ``dependencies`` and the
+    producers of what it reads (the order a run follows)."""
+    return resolve_node_dependencies(members, {n: nodes.get(n) or {} for n in members}, warn=False)
 
 
 def downstream_of(start: str, members: List[str], nodes: Dict[str, Dict[str, Any]]) -> List[str]:
     """*start* and every node of *members* that reads, transitively, what it writes."""
-    produced_by: Dict[str, str] = {}
-    for name in members:
-        for ds in (nodes.get(name) or {}).get("output") or []:
-            produced_by[str(ds)] = name
+    needs = _needs(members, nodes)
     picked = {start}
     changed = True
     while changed:
         changed = False
         for name in members:
-            if name in picked:
-                continue
-            spec = nodes.get(name) or {}
-            deps = {produced_by.get(ds) for ds in _reads(spec)} | set(
-                spec.get("dependencies") or []
-            )
-            if deps & picked:
+            if name not in picked and picked.intersection(needs[name]):
                 picked.add(name)
                 changed = True
     return [n for n in members if n in picked]
@@ -61,17 +51,12 @@ def downstream_of(start: str, members: List[str], nodes: Dict[str, Dict[str, Any
 def upstream_of(target: str, members: List[str], nodes: Dict[str, Dict[str, Any]]) -> List[str]:
     """*target* and every node of *members* it needs, transitively — a run that
     stops right after *target* (a data breakpoint)."""
-    produced_by: Dict[str, str] = {}
-    for name in members:
-        for ds in (nodes.get(name) or {}).get("output") or []:
-            produced_by[str(ds)] = name
+    needs = _needs(members, nodes)
     picked = {target}
     stack = [target]
     while stack:
-        spec = nodes.get(stack.pop()) or {}
-        deps = {produced_by.get(ds) for ds in _reads(spec)} | set(spec.get("dependencies") or [])
-        for dep in deps:
-            if dep and dep in members and dep not in picked:
+        for dep in needs.get(stack.pop(), []):
+            if dep in members and dep not in picked:
                 picked.add(dep)
                 stack.append(dep)
     return [n for n in members if n in picked]

@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -40,7 +40,7 @@ AGENT = "sentinel"
 
 @dataclass
 class Settings:
-    """The project's ``sentinel:`` block and protected environments, read once."""
+    """The project's ``server.sentinel`` block and protected environments, read once."""
 
     policy: Any
     protected: List[str]
@@ -53,14 +53,13 @@ class Settings:
         from ducta_server.project_sections import sections_of
 
         try:
-            project = validate_project(root).project
-            sentinel = sections_of(project).sentinel
+            sections = sections_of(validate_project(root))
         except (ProjectConfigError, ValueError):
             return None
         from ducta_server.engine.edit import with_floor
 
         # The floor too: a project file cannot unprotect what the server protects.
-        return cls(sentinel, with_floor(list(project.governance.protected_environments)))
+        return cls(sections.sentinel, with_floor(list(sections.protected_environments)))
 
 
 def paused_path(root: Path) -> Path:

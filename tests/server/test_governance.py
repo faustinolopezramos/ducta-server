@@ -51,20 +51,31 @@ def test_only_an_operator_or_admin_runs_in_prod(batch):
     check_can_run(developer, "dev", batch)
 
 
+def _protect(batch, value: str) -> None:
+    """Set ``server.protected_environments`` in the project file (the demo has a
+    ``server:`` block already: a second one would be a duplicate key)."""
+    path = batch / "ducta.yaml"
+    text = path.read_text()
+    line = f"  protected_environments: {value}\n"
+    if "\nserver:\n" in text:
+        text = text.replace("\nserver:\n", "\nserver:\n" + line, 1)
+    else:
+        text += "\nserver:\n" + line
+    path.write_text(text)
+
+
 def test_a_project_adds_protected_environments_but_cannot_remove_the_floor(batch, monkeypatch):
     from ducta_server.engine.protection import FLOOR_ENV, protected_environments
 
     monkeypatch.delenv(FLOOR_ENV, raising=False)
-    text = (batch / "ducta.yaml").read_text()
-    (batch / "ducta.yaml").write_text(text + "\ngovernance:\n  protected_environments: [sandbox]\n")
+    _protect(batch, "[sandbox]")
     assert protected_environments(batch) == ["prod", "production", "sandbox"]
 
 
 def test_the_floor_is_the_servers_setting(batch, monkeypatch):
     from ducta_server.engine.protection import FLOOR_ENV, protected_environments
 
-    text = (batch / "ducta.yaml").read_text()
-    (batch / "ducta.yaml").write_text(text + "\ngovernance:\n  protected_environments: []\n")
+    _protect(batch, "[]")
     monkeypatch.setenv(FLOOR_ENV, "live, prod")
     assert protected_environments(batch) == ["live", "prod"]
     monkeypatch.setenv(FLOOR_ENV, "")
@@ -77,8 +88,7 @@ def test_a_developer_cannot_unprotect_prod_by_editing_the_project(batch, monkeyp
 
     monkeypatch.delenv(FLOOR_ENV, raising=False)
     monkeypatch.chdir(batch.parent)
-    text = (batch / "ducta.yaml").read_text()
-    (batch / "ducta.yaml").write_text(text + "\ngovernance:\n  protected_environments: [nothing]\n")
+    _protect(batch, "[nothing]")
     with _client(["developer"]) as c:
         r = c.post(
             "/api/projects/batch/pipelines/silver.clean/execute",
@@ -93,8 +103,7 @@ def test_sentinel_keeps_out_of_the_floor_too(batch, monkeypatch):
     from ducta_server.engine.protection import FLOOR_ENV
 
     monkeypatch.delenv(FLOOR_ENV, raising=False)
-    text = (batch / "ducta.yaml").read_text()
-    (batch / "ducta.yaml").write_text(text + "\ngovernance:\n  protected_environments: []\n")
+    _protect(batch, "[]")
     settings = SentinelSettings.of(batch)
     assert settings is not None and "prod" in settings.protected
 

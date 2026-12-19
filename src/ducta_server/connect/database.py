@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -19,7 +19,7 @@ SPDX-License-Identifier: Apache-2.0
 
 What a person does with a source database: test it, browse it, describe and preview a
 table, and read one in batches to land it. It adds these to Ducta's read-only connector
-(:class:`ducta.gate.gateway.database.Connector`), which holds the connection rules.
+(:class:`ducta.Connector`), which holds the connection rules.
 """
 
 from __future__ import annotations

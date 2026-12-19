@@ -4,6 +4,8 @@ import { DataTable, type DataTableColumn } from "../../components/ui/DataTable";
 import type { ExperimentRun, RunTable, RunTableRow } from "../../api/mlopsApi";
 import { formatDate } from "../../utils/formatDate";
 import { routes } from "../../utils/routes";
+import { bestRun, formatGain, gain, mainMetric, type MainMetric } from "../../utils/mlMetrics";
+import { MetricByRun } from "./MetricByRun";
 import { CertificateState, RunStatusLabel } from "./RunBits";
 import { columnLabel, isMetricColumn, isParamColumn, rowToRun } from "./runTable";
 import "./MLOps.css";
@@ -37,6 +39,8 @@ function columnsFor({
   onOpen,
   project,
   params,
+  metric,
+  best,
 }: {
   table: RunTable;
   selection: ReadonlyMap<string, ExperimentRun>;
@@ -45,9 +49,13 @@ function columnsFor({
   project?: string;
   /** The hyperparameter columns to show. */
   params: string[];
+  /** The figure that judges the model, and the run that does best on it. */
+  metric: MainMetric | null;
+  best: string | null;
 }): DataTableColumn<RunTableRow>[] {
   const present = new Set(table.columns);
-  const metrics = table.columns.filter(isMetricColumn);
+  // The main metric leads the others, with its distance to the baseline beside it.
+  const metrics = table.columns.filter(isMetricColumn).sort((a, b) => Number(b === metric?.column) - Number(a === metric?.column));
 
   const columns: DataTableColumn<RunTableRow>[] = [
     {
@@ -71,6 +79,7 @@ function columnsFor({
       sortable: true,
       sortValue: (row) => row.run_name ?? row.run_id,
       cell: (row) => (
+        <span className="mlops-nowrap">
         <button
           type="button"
           className="mlops-run-link mlops-nowrap"
@@ -79,6 +88,10 @@ function columnsFor({
         >
           {row.run_name ?? row.run_id.slice(0, 8)}
         </button>
+        {row.run_id === best && metric && (
+          <span className="mlops-best" title={`Best ${metric.label} of these runs`}>Best</span>
+        )}
+        </span>
       ),
     },
     {
@@ -108,6 +121,22 @@ function columnsFor({
       align: "right",
       cell: (row) => metricText(row[key]),
     });
+    if (metric?.baseline && key === metric.column) {
+      columns.push({
+        key: "vs_baseline",
+        header: "vs baseline",
+        headerLabel: `${metric.label} against the baseline: positive is better`,
+        sortable: true,
+        sortValue: (row) => gain(row, metric),
+        mono: true,
+        align: "right",
+        cell: (row) => {
+          const value = gain(row, metric);
+          if (value == null) return "—";
+          return <span className={value < 0 ? "mlops-gain--worse" : undefined}>{formatGain(value)}</span>;
+        },
+      });
+    }
   }
 
   for (const key of params) {
@@ -168,6 +197,10 @@ export function RunTableView({
   const varying = varyingParams(table, allParams);
   const shown = showAll ? allParams : varying;
   const hidden = allParams.length - shown.length;
+  const metric = mainMetric(table.columns);
+  const best = metric && bestRun(table.rows, metric);
+  // The newest run first: it is the one that was just trained.
+  const rows = [...table.rows].sort((a, b) => (b.started_at ?? "").localeCompare(a.started_at ?? ""));
 
   const columns = columnsFor({
     table,
@@ -176,9 +209,12 @@ export function RunTableView({
     onOpen,
     project,
     params: shown,
+    metric,
+    best,
   });
   return (
     <>
+      {metric && <MetricByRun rows={table.rows} metric={metric} best={best} />}
       {(hidden > 0 || showAll) && (
         <p className="mlops-runtable-note">
           {showAll
@@ -193,7 +229,7 @@ export function RunTableView({
         density="compact"
         stickyHeader
         columns={columns}
-        rows={table.rows}
+        rows={rows}
         rowKey={(row) => row.run_id}
         empty={<span>No runs found.</span>}
       />

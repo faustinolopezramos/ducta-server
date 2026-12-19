@@ -128,7 +128,7 @@ describe("NodeReview", () => {
   it("needs a model for the AI review, not for the checks", async () => {
     settings = { configured: false, model: null };
     renderIt();
-    expect(await screen.findByText(/an AI review needs a model/)).toBeInTheDocument();
+    expect(await screen.findByText(/an AI review needs an AI model/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Review with AI" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Run checks" })).toBeEnabled();
   });

@@ -1,4 +1,8 @@
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom";
+import { IconDots } from "@tabler/icons-react";
+import { Menu } from "../../components/ui/Menu";
+import { toastStore } from "../../hooks/useModalStack";
+import { apiErrorMessage } from "../../api/mutations/errors";
 import { useMemo, useState } from "react";
 import { useProjectList, useProjectPipelines } from "../../hooks/useProjects";
 import { useDeletePipeline } from "../../api/mutations";
@@ -51,13 +55,24 @@ export function ProjectPage() {
   // Offered only while something has no description.
   const { data: gaps } = useAIDocsGaps(projectId ?? "", canUseAI);
   const undocumented = gaps ? gaps.datasets + gaps.pipelines + gaps.nodes : 0;
-  const [view, setView] = useState<"pipelines" | "dependencies" | "health">("dependencies");
+  // The view is in the address (?view=map|list|health): links and Back keep it.
+  const [params, setParams] = useSearchParams();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [runPipelineId, setRunPipelineId] = useState<string | null>(null);
   const { mutate: deletePipeline, isPending: isDeleting } = useDeletePipeline();
 
   const { pipelines, raw: serverPipelines } = useProjectPipelines(projectId);
   const pipelineCount = pipelines.length;
+  // A map of one pipeline says nothing the list does not: the list leads until there are two.
+  const VIEWS = { map: "dependencies", list: "pipelines", health: "health" } as const;
+  type View = (typeof VIEWS)[keyof typeof VIEWS];
+  const asked = params.get("view") as keyof typeof VIEWS | null;
+  const view: View = asked && asked in VIEWS ? VIEWS[asked] : serverPipelines && pipelineCount < 2 ? "pipelines" : "dependencies";
+  const setView = (v: View) => {
+    const next = new URLSearchParams(params);
+    next.set("view", (Object.keys(VIEWS) as (keyof typeof VIEWS)[]).find((k) => VIEWS[k] === v) ?? "map");
+    setParams(next, { replace: true });
+  };
 
   const handleDeletePipeline = () => {
     if (!projectId || !confirmDeleteId) return;
@@ -86,7 +101,7 @@ export function ProjectPage() {
           description={`There is no project “${projectId}” in this workspace.`}
           action={
             <Button variant="primary" onClick={() => navigate("/projects")}>
-              Back to dashboard
+              Back to Projects
             </Button>
           }
         />
@@ -106,10 +121,10 @@ export function ProjectPage() {
           them, and the one action that creates something. The header trail
           already names the project. */}
       <div className="project-header">
-        {/* Not a heading: the list view below carries the page's h1. */}
-        <span className="project-header-title">
-          Pipelines <span className="project-header-count">{pipelineCount}</span>
-        </span>
+        {/* The page's one h1, in every view: the map has no other heading. */}
+        <h1 className="project-header-title">
+          Pipelines <span className="project-header-count"><span className="sr-only">(</span>{pipelineCount}<span className="sr-only">)</span></span>
+        </h1>
 
         <div className="header-actions">
           <SegmentedControl
@@ -123,18 +138,7 @@ export function ProjectPage() {
               { value: "health", label: "Health", icon: <IconActivity size={14} />, title: "Pipeline health, SLA and recent runs" },
             ]}
           />
-          {canUseAI && undocumented > 0 && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="ai-build-btn"
-              onClick={() => setShowDocs(true)}
-              leftIcon={<IconSparkles size={15} stroke={2} />}
-              title={`${undocumented} without a description`}
-            >
-              Document with AI
-            </Button>
-          )}
+          {/* One AI entry here: Build. Documenting is a secondary action, in the menu. */}
           {canUseAI && (
             <Button
               variant="secondary"
@@ -143,8 +147,24 @@ export function ProjectPage() {
               onClick={() => navigate(routes.build(projectId!))}
               leftIcon={<IconSparkles size={15} stroke={2} />}
             >
-              Create with AI
+              Build with AI
             </Button>
+          )}
+          {canUseAI && undocumented > 0 && (
+            <Menu
+              trigger={<IconDots size={16} aria-hidden="true" />}
+              triggerLabel="More pipeline actions"
+              triggerClassName="tui-btn tui-btn--secondary tui-btn--sm tui-btn--icon"
+              items={[
+                {
+                  key: "docs",
+                  label: "Document with AI",
+                  hint: `${undocumented} without a description`,
+                  icon: <IconSparkles size={14} />,
+                  onSelect: () => setShowDocs(true),
+                },
+              ]}
+            />
           )}
           <Button
             variant="primary"
@@ -204,8 +224,9 @@ export function ProjectPage() {
       <ConfirmDialog
         open={Boolean(confirmDeleteId)}
         title={`Delete pipeline ${confirmDeleteId ?? ""}?`}
-        description="This removes the pipeline from the project."
+        description="Its pipeline file and its quality settings are deleted. The code its nodes run and the data they wrote stay."
         tone="danger"
+        requireTyping={confirmDeleteId ?? undefined}
         confirmLabel="Delete pipeline"
         pending={isDeleting}
         onConfirm={handleDeletePipeline}
@@ -225,7 +246,11 @@ function BrokenProject({ projectId }: { projectId: string }) {
       projectId={projectId}
       problems={problems}
       isChecking={isChecking}
-      onFix={(p) => void applyFix(projectId, p).catch(() => undefined)}
+      onFix={(p) =>
+        void applyFix(projectId, p).catch((err: unknown) =>
+          toastStore.getState().show(`The fix was not applied: ${apiErrorMessage(err)}`, "error"),
+        )
+      }
     />
   );
 }
@@ -242,7 +267,9 @@ function ProjectAttentionStrip({ projectId }: { projectId: string }) {
     [projectId, problems, runs, stale],
   );
 
+  const [all, setAll] = useState(false);
   if (attention.length === 0) return null;
+  const shown = all ? attention : attention.slice(0, 3);
 
   return (
     <aside className="project-attention-banner" aria-label="Project issues needing attention">
@@ -250,13 +277,18 @@ function ProjectAttentionStrip({ projectId }: { projectId: string }) {
         <IconAlertCircle size={15} /> Needs attention ({attention.length}):
       </span>
       <div className="project-attention-links">
-        {attention.slice(0, 3).map((a) => (
+        {shown.map((a) => (
           <Link key={a.key} to={a.to} className={`project-attention-link tone-${a.tone}`}>
             <span className="overview-dot" aria-hidden="true" />
             <span>{a.text}</span>
             <IconArrowRight size={13} aria-hidden="true" />
           </Link>
         ))}
+        {attention.length > 3 && (
+          <button type="button" className="project-attention-more" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? "Show fewer" : `${attention.length - 3} more`}
+          </button>
+        )}
       </div>
     </aside>
   );

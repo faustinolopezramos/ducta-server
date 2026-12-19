@@ -104,7 +104,7 @@ function outputsSummary(diff: CertificateDiffResult): { tone: ProofTone; label: 
   const comparable = diff.outputs.filter((o) => o.match !== null);
   const mismatched = diff.outputs.filter((o) => o.match === false);
   if (mismatched.length > 0) {
-    return { tone: "fail", label: `Not reproducible — ${mismatched.length} of ${total} output${total === 1 ? "" : "s"} differ.` };
+    return { tone: "fail", label: `Not reproducible: ${mismatched.length} of ${total} output${total === 1 ? "" : "s"} differ.` };
   }
   if (comparable.length < total) {
     return {

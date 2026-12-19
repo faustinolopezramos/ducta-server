@@ -32,6 +32,19 @@ export function dependsOnFromSpecs(
 }
 
 /**
+ * From the server's `pipeline_depends_on`: what the engine runs first, the dependencies
+ * it infers from datasets included. `null` until the server has answered.
+ */
+export function dependsOnFromServer(
+  pipelines: string[],
+  dependsOn: Record<string, string[]> | undefined,
+): PipelineGraph | null {
+  if (!dependsOn) return null;
+  const known = new Set(pipelines);
+  return new Map(pipelines.map((p) => [p, new Set((dependsOn[p] ?? []).filter((d) => d !== p && known.has(d)))]));
+}
+
+/**
  * From `GET /projects/{id}/dependencies` edges — explicit node dependencies and
  * shared datasets that cross a pipeline boundary.
  */

@@ -16,7 +16,7 @@ License for the specific language governing permissions and limitations
 under the License.
 SPDX-License-Identifier: Apache-2.0
 
-DUCTA's agent system (ADR 0006): specialists, one per task of the Horizon 1 journey; the
+DUCTA's agent system: specialists, one per task of the Horizon 1 journey; the
 Director, the parent agent that chooses and reviews; and the runtime underneath them —
 code that enforces allowed moves, permissions, the audit by code, gates only a person
 passes, budgets, and an append-only task ledger.

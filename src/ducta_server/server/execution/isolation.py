@@ -1,7 +1,7 @@
 """
 Copyright (C) 2024-2026 Faustino Lopez Ramos
 
-This file is part of ducta.
+This file is part of ducta_server.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use this file except in compliance with the License. You may obtain a copy
@@ -16,6 +16,10 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Module isolation for runs inside the server process (``RUN_ISOLATION=thread``): the
+project modules a run imported are removed from ``sys.modules`` when it ends, so the next
+run imports the code as it is on disk.
 """
 
 from __future__ import annotations

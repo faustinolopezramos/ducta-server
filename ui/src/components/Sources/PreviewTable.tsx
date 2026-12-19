@@ -17,7 +17,9 @@ export function ColumnChips({ columns }: { columns: SourceColumn[] }) {
 function cell(value: unknown): string {
   if (value === null || value === undefined) return "";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "number") return value.toLocaleString(undefined, { maximumFractionDigits: 6 });
+  // Whole numbers are often ids and codes (1001, 2024): no thousands separator.
+  if (typeof value === "number")
+    return Number.isInteger(value) ? String(value) : value.toLocaleString(undefined, { maximumFractionDigits: 6 });
   return String(value);
 }
 

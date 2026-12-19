@@ -17,7 +17,7 @@ under the License.
 
 SPDX-License-Identifier: Apache-2.0
 
-AI ANALYST (ADR 0002, ADR 0006): conversations, their messages, and the audit of
+AI ANALYST: conversations, their messages, and the audit of
 every question.
 """
 

@@ -46,6 +46,7 @@ vi.mock("../../api/client", () => {
       if (url === "/ai/settings") return Promise.resolve({ data: { configured: aiConfigured, model: aiConfigured ? "qwen" : null } });
       if (url.endsWith("/goals")) return Promise.resolve({ data: [goal()] });
       if (url.endsWith("/goals/g1")) return Promise.resolve({ data: status() });
+      if (url.endsWith("/sources")) return Promise.resolve({ data: [] });
       return Promise.resolve({ data: {} });
     },
     post: (url: string, body: unknown) => {
@@ -90,7 +91,8 @@ beforeEach(() => {
 describe("BuilderPage", () => {
   it("shows the journey, the steps in sentences with sample rows, and the gate", async () => {
     renderAt();
-    expect(await screen.findByText("Ready for your review")).toBeTruthy();
+    // Said by the goal and by its row in the list, which follows it.
+    expect(await screen.findAllByText("Ready for your review")).toHaveLength(2);
     expect(screen.getByRole("list", { name: "Journey" })).toBeTruthy();
     expect(screen.getByText("One row per category")).toBeTruthy();
     expect(await screen.findByText("498 rows")).toBeTruthy();
@@ -148,9 +150,26 @@ describe("BuilderPage", () => {
     aiConfigured = false;
     renderAt("/p/demo/build");
     expect(await screen.findByText(/The agents need an AI model/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Choose a provider and model" }).getAttribute("href")).toBe("/p/demo/ai/settings");
+    expect(screen.getByRole("link", { name: "Choose a provider and model" }).getAttribute("href")).toBe("/workspace/settings/ai");
     fireEvent.change(screen.getByLabelText("What result do you want?"), { target: { value: "Orders per category" } });
     expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("puts the decision under the design it decides on, before the sources, which stay folded to their size", async () => {
+    renderAt();
+    const gate = await screen.findByRole("heading", { name: /Your decision/ });
+    const design = screen.getByRole("heading", { name: "The steps, node by node" });
+    const sources = screen.getByRole("heading", { name: "Sources the agents read" });
+    expect(design.compareDocumentPosition(gate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(gate.compareDocumentPosition(sources) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Up top, only the way down to it.
+    expect(screen.getByRole("link", { name: "Go to the decision" }).getAttribute("href")).toBe("#bld-gate");
+    expect(screen.getByText(/508 rows · 2 columns/)).toBeTruthy();
+  });
+
+  it("offers the other ways to start until a goal is open", async () => {
+    renderAt("/p/demo/build");
+    expect(await screen.findByRole("heading", { name: "Other ways to start" })).toBeTruthy();
   });
 
   it("does not let a person without the gate's permission decide", async () => {

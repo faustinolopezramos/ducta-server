@@ -16,6 +16,11 @@ License for the specific language governing permissions and limitations
 under the License.
 
 SPDX-License-Identifier: Apache-2.0
+
+Why a run failed, without a model: the kind of failure (:func:`classify`), the innermost
+frame in the project's own code, what changed in code, data and configuration since the
+last good run (:func:`what_changed`), and what to try (:func:`suggestions`). The AI's
+explanation (:mod:`ducta_server.ai.explain`) and Sentinel's triage start from it.
 """
 
 from __future__ import annotations
