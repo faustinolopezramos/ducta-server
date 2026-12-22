@@ -94,7 +94,9 @@ class _Executions:
     def __init__(self, runs=()):
         self.runs = list(runs)
 
-    def list_executions_paginated(self, skip=0, limit=50, node_name=None, pipeline_name=None, **_):
+    def list_executions_paginated(self, filters=None, skip=0, limit=50, **_):
+        node_name = filters.node_name if filters else None
+        pipeline_name = filters.pipeline_name if filters else None
         matches = [
             r
             for r in self.runs
@@ -182,7 +184,8 @@ class TestRoute:
     PATH = "/projects/{project_id}/pipelines/{pipeline_name}/nodes/schema"
 
     def _route(self):
-        from ducta_server.server.routes.projects import router
+        # The routes package includes its parts' routers; this route is declared in `schemas`.
+        from ducta_server.server.routes.projects.schemas import router
 
         return next(r for r in router.routes if getattr(r, "path", None) == self.PATH)
 

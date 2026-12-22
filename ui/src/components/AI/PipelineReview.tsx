@@ -17,6 +17,7 @@ import { routes } from "../../utils/routes";
 import { formatRelative } from "../../utils/timeLabels";
 import { Overlay } from "../ui/Overlay";
 import { Button } from "../ui/Button";
+import { AIJobBusy } from "./AIJobBusy";
 import { PermittedButton } from "../ui/PermittedButton";
 import { AIDraftDialog } from "./AIDraftDialog";
 import { usageLine, useElapsed } from "./aiText";
@@ -212,19 +213,14 @@ export function PipelineReview({
 
         <div className="ai-drawer__body" aria-live="polite">
           {running && (
-            <div className="ai-explanation__busy">
-              <span className="ai-step-num ai-step-num--running" aria-hidden="true" />
-              <span>
-                Reviewing {pipeline}
-                {elapsed ? ` · ${elapsed}` : "…"}
-                {job?.is_local ? <span className="ai-dim"> (local models can take a few minutes)</span> : null}
-              </span>
-              {jobId && (
-                <Button type="button" variant="ghost" size="sm" loading={cancel.isPending} onClick={() => cancel.mutate(jobId)}>
-                  Stop
-                </Button>
-              )}
-            </div>
+            <AIJobBusy
+              label={`Reviewing ${pipeline}`}
+              elapsed={elapsed}
+              isLocal={job?.is_local}
+              localNote="local models can take a few minutes"
+              onStop={jobId ? () => cancel.mutate(jobId) : undefined}
+              stopping={cancel.isPending}
+            />
           )}
           {(error ?? failed) && (
             <p className="dash-form-error" role="alert">

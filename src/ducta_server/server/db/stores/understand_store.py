@@ -41,7 +41,8 @@ from ducta_server.server.db.models import (
     SemanticObjectRow,
     SemanticRevisionRow,
 )
-from ducta_server.server.db.session import get_session_factory
+from ducta_server.server.db.session import NEEDS_DATABASE, require_session_factory
+from ducta_server.timeutil import utc_now
 from ducta_server.understand.errors import Conflict, NotFound, StoreUnavailable
 
 #: The statuses a new revision may have; ``approved`` is reached only by a decision.
@@ -50,17 +51,10 @@ RELATIONSHIP_STATUSES = ("suggested", "confirmed", "rejected")
 
 
 def _factory() -> Any:
-    factory = get_session_factory()
-    if factory is None:
-        raise StoreUnavailable(
-            "Understand needs the server's database: start the server with `ducta-server ui` "
-            "(SQLite by default) or set DATABASE_URL."
-        )
-    return factory
+    return require_session_factory(StoreUnavailable("Understand needs " + NEEDS_DATABASE))
 
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
+_now = utc_now
 
 
 def _utc(value: Optional[datetime]) -> Optional[str]:

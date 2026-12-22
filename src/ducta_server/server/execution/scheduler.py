@@ -36,6 +36,7 @@ from ducta import state
 from loguru import logger
 from pydantic import BaseModel, Field
 
+from ducta_server.server.execution.runner import RunSpec
 from ducta_server.server.utils.fsio import atomic_write_json
 
 if TYPE_CHECKING:
@@ -315,13 +316,15 @@ class AsyncCronScheduler:
 
                             try:
                                 response = manager.execute(
-                                    source_path=source_path,
-                                    pipeline_name=sched.pipeline_name,
-                                    env=sched.env,
-                                    node_name=sched.node_name,
-                                    project_id=sched.project_id,
-                                    hyperparams=sched.hyperparams,
-                                    user_id=sched.user_id,
+                                    RunSpec(
+                                        source_path=source_path,
+                                        pipeline_name=sched.pipeline_name,
+                                        env=sched.env,
+                                        node_name=sched.node_name,
+                                        project_id=sched.project_id,
+                                        hyperparams=sched.hyperparams,
+                                        started_by=sched.user_id,
+                                    )
                                 )
                                 sched.last_execution_id = response.id
                                 self._save_schedules()

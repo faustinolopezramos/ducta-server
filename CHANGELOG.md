@@ -27,13 +27,14 @@ keep their names.
 
 ### Upgrade notes
 
+- `ExecutionManager.execute` and `execute_from_thread` take one `RunSpec` (`ducta_server.server.execution.runner`) instead of a keyword per option; the run's owner is `RunSpec.started_by` (was `user_id=`).
 - `ducta.yaml`: `alerts`, `sentinel`, `ai` and `governance.protected_environments` go under `server:` (`server.alerts`…).
 - A run's relative paths resolve from the project root, as for `ducta run`: a `<project>/<env>/` folder is no longer used.
 
 ### Changed
 
 - Ducta is installed from PyPI (`~0.4.0`) and used only through its public API.
-- Engine rules come from Ducta instead of copies: node checks, code hash, run scope, signing, dataset paths.
+- Engine rules come from Ducta instead of copies: node checks, code hash, run scope, signing, dataset paths, and the dependency map (`ducta.project_graph`; an edge Ducta deduces from a dataset is now `kind: dataset`, with its dataset).
 - `ducta-server intent` and `ducta-server compile --stub|--verify` replace the `ducta` ones.
 
 ### Fixed

@@ -36,7 +36,7 @@ from __future__ import annotations
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 from ducta_server.ai.drafts import Attempt, Draft, read_text, text_sha
 from ducta_server.ai.errors import AIConfigError

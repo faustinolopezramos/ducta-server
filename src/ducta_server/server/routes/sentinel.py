@@ -22,7 +22,7 @@ with them. Reading takes ``sentinel.read``; pausing, resolving, ignoring or
 re-running takes ``sentinel.manage`` (operators, admins). A re-run asked for
 here is never in a protected environment, and is the person's run. Asking the
 model for a proposal is an AI job (``ai.use`` and ``sentinel.read``):
-``kind: sentinel_propose`` in ``routes/ai.py``.
+``kind: sentinel_propose`` in ``routes/ai/jobs.py``.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from ducta_server.server.dependencies import CurrentUserDep, require_permission
-from ducta_server.server.routes.projects import ProjectServiceDep
+from ducta_server.server.routes._project_deps import ProjectServiceDep
 
 router = APIRouter(tags=["Sentinel"])
 
@@ -89,7 +89,7 @@ def _who(user: Any) -> str:
 
 
 def _incident(root: Path, incident_id: str) -> Any:
-    from ducta_server.ai.agents.sentinel.incidents import Incidents
+    from ducta_server.agents.sentinel.incidents import Incidents
 
     found = Incidents(root).get(incident_id)
     if found is None:
@@ -100,8 +100,8 @@ def _incident(root: Path, incident_id: str) -> Any:
 
 
 def _status(root: Path) -> SentinelStatus:
-    from ducta_server.ai.agents.sentinel import policy as gate
-    from ducta_server.ai.agents.sentinel.incidents import Incidents
+    from ducta_server.agents.sentinel import policy as gate
+    from ducta_server.agents.sentinel.incidents import Incidents
 
     settings = gate.Settings.of(root)
     active = Incidents(root).list(status="active")
@@ -156,7 +156,7 @@ async def list_incidents(
     ] = Query(default=None, alias="status"),
     env: Optional[str] = None,
 ) -> List[IncidentModel]:
-    from ducta_server.ai.agents.sentinel.incidents import Incidents
+    from ducta_server.agents.sentinel.incidents import Incidents
 
     root = _root(svc, project_id)
     found = await asyncio.to_thread(Incidents(root).list, status=state, env=env)
@@ -176,8 +176,8 @@ async def get_incident(project_id: str, incident_id: str, svc: ProjectServiceDep
 
 
 def _close(root: Path, incident_id: str, to: str, who: str, note: str) -> IncidentModel:
-    from ducta_server.ai.agents import audit
-    from ducta_server.ai.agents.sentinel.incidents import Incidents
+    from ducta_server.agents import action_log as audit
+    from ducta_server.agents.sentinel.incidents import Incidents
     from ducta_server.ai.store import now
 
     with _locked(root):
@@ -208,7 +208,7 @@ def _close(root: Path, incident_id: str, to: str, who: str, note: str) -> Incide
 @contextmanager
 def _locked(root: Path) -> Iterator[None]:
     """Sentinel's engine lock, waited for: a person's change never overwrites the engine's."""
-    from ducta_server.ai.agents.sentinel.engine import LOCK_WAIT, engine_lock
+    from ducta_server.agents.sentinel.engine import LOCK_WAIT, engine_lock
 
     with engine_lock(root, wait=LOCK_WAIT) as got:
         if not got:
@@ -247,10 +247,10 @@ async def incident_action(
 
 
 def _retry(root: Path, incident_id: str, who: str, user_id: str, project_id: str) -> IncidentModel:
-    from ducta_server.ai.agents import audit
-    from ducta_server.ai.agents.sentinel import policy as gate
-    from ducta_server.ai.agents.sentinel.actions import ServerExecutor
-    from ducta_server.ai.agents.sentinel.incidents import Incidents
+    from ducta_server.agents import action_log as audit
+    from ducta_server.agents.sentinel import policy as gate
+    from ducta_server.agents.sentinel.actions import ServerExecutor
+    from ducta_server.agents.sentinel.incidents import Incidents
     from ducta_server.ai.store import now
 
     settings = gate.Settings.of(root)
@@ -322,7 +322,7 @@ async def pause_or_resume(
     svc: ProjectServiceDep,
     current_user: CurrentUserDep,
 ) -> SentinelStatus:
-    from ducta_server.ai.agents.sentinel import policy as gate
+    from ducta_server.agents.sentinel import policy as gate
 
     root = _root(svc, project_id)
     who = _who(current_user)

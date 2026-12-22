@@ -6,7 +6,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai" / "agents"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agents"))
 from conftest import no_real_model  # noqa: E402,F401
 from test_sentinel import INFRA, certs, sales  # noqa: E402,F401
 
@@ -17,8 +17,8 @@ def test_the_server_hook_queues_a_rerun_as_sentinel(sales, monkeypatch):
     calls = []
 
     class Manager:
-        def execute_from_thread(self, **kwargs):
-            calls.append(kwargs)
+        def execute_from_thread(self, spec):
+            calls.append({**vars(spec), "user_id": spec.started_by})
 
     monkeypatch.setattr(
         "ducta_server.server.execution.manager.get_execution_manager", lambda: Manager()

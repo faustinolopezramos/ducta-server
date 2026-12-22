@@ -35,5 +35,4 @@ def test_every_job_kind_runs_something():
     from ducta_server.server.routes import ai
 
     kinds = set(typing.get_args(ai.JobRequest.model_fields["kind"].annotation))
-    assert kinds == set(ai._DRAFT_JOBS) | set(ai._RESULT_JOBS)
-    assert not set(ai._DRAFT_JOBS) & set(ai._RESULT_JOBS)
+    assert kinds == set(ai.JOB_KINDS)

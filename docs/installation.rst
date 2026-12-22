@@ -57,7 +57,7 @@ From source, before the PyPI release
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 You need the source of Ducta and of ducta-server in two folders side by side, plus Node.js
-20 for the web app. Run these from ducta-server's folder:
+22.12 or later (24 recommended) for the web app. Run these from ducta-server's folder:
 
 .. code-block:: bash
 

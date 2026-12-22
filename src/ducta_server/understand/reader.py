@@ -28,7 +28,6 @@ Ducta's query errors into :mod:`ducta_server.understand.errors`, which carry HTT
 from __future__ import annotations
 
 import contextlib
-import os
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional, Sequence, TypeVar
 
@@ -40,7 +39,13 @@ from ducta_server.data.query.errors import (
     QueryError,
     QueryTooSlow,
 )
-from ducta_server.data.query.reader import DEFAULT_SAMPLE_ROWS, DISTINCT_CAP, QueryReader, quote
+from ducta_server.data.query.reader import (
+    DEFAULT_SAMPLE_ROWS,
+    DISTINCT_CAP,
+    QueryReader,
+    int_env,
+    quote,
+)
 from ducta_server.understand.errors import NotFound, NotReadable, TooSlow, UnderstandError
 
 __all__ = [
@@ -58,20 +63,12 @@ __all__ = [
 T = TypeVar("T")
 
 
-def _int_env(name: str, default: int) -> int:
-    try:
-        value = int(os.environ.get(name, default))
-    except ValueError:
-        return default
-    return value if value > 0 else default
-
-
 def memory_limit_mb() -> int:
-    return _int_env("DUCTA_UNDERSTAND_MEMORY_MB", 1024)
+    return int_env("DUCTA_UNDERSTAND_MEMORY_MB", 1024)
 
 
 def timeout_seconds() -> int:
-    return _int_env("DUCTA_UNDERSTAND_TIMEOUT_SECONDS", 120)
+    return int_env("DUCTA_UNDERSTAND_TIMEOUT_SECONDS", 120)
 
 
 def understand_error(error: QueryError) -> UnderstandError:

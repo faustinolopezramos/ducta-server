@@ -105,6 +105,20 @@ def test_a_rejected_gate_goes_back_with_the_persons_note(tmp_path):
     assert interpreter.seen[-1] == ["ana said: per store, not per city"]
 
 
+def test_a_gate_decision_joins_the_agents_action_log(tmp_path):
+    # One history of what agents did: the Director's gates next to Sentinel's actions.
+    from ducta_server.agents import action_log
+
+    rt = _runtime()
+    goal = rt.start("p1", "daily sales", ALL)
+    rt.advance(goal.id, tmp_path)
+    rt.decide(goal.id, tmp_path, "intent_accepted", "rejected", ALL, note="per store")
+    (entry,) = list(action_log.entries(tmp_path, "director"))
+    assert entry["action"] == "gate.intent_accepted"
+    assert (entry["result"], entry["reason"], entry["actor"]) == ("rejected", "per store", "ana")
+    assert entry["target"] == {"goal": goal.id, "request": "daily sales"}
+
+
 def test_gates_and_moves_take_the_persons_permissions(tmp_path):
     rt = _runtime()
     goal = rt.start("p1", "daily sales", VIEWER)

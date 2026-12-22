@@ -13,9 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai" / "agents"))
 from test_ai_routes import _client, _configure, _use, _wait, home  # noqa: E402,F401
 from test_architect import BLUEPRINT, GOLD, SALES, SILVER  # noqa: E402
 
-from ducta_server.ai.agents.sentinel.engine import Sentinel  # noqa: E402
-from ducta_server.ai.agents.sentinel.incidents import Incidents  # noqa: E402
-from ducta_server.ai.agents.sentinel.triage import RunEvent  # noqa: E402
+from ducta_server.agents.sentinel.engine import Sentinel  # noqa: E402
+from ducta_server.agents.sentinel.incidents import Incidents  # noqa: E402
+from ducta_server.agents.sentinel.triage import RunEvent  # noqa: E402
 
 POLICY = "\nserver:\n  sentinel: {enabled: true, environments: [dev], retry_infra: {backoff_seconds: [3600]}}\n"
 INFRA = "py4j.protocol.Py4JJavaError: Connection refused"
@@ -226,8 +226,8 @@ def test_a_retry_is_the_persons_run(home, proj, monkeypatch):
     calls = []
 
     class Manager:
-        def execute_from_thread(self, **kwargs):
-            calls.append(kwargs)
+        def execute_from_thread(self, spec):
+            calls.append({**vars(spec), "user_id": spec.started_by})
 
     monkeypatch.setattr(
         "ducta_server.server.execution.manager.get_execution_manager", lambda: Manager()
@@ -248,7 +248,7 @@ def test_a_retry_is_the_persons_run(home, proj, monkeypatch):
 
 
 def test_a_persons_change_waits_for_the_engine(home, proj, monkeypatch):
-    from ducta_server.ai.agents.sentinel import engine
+    from ducta_server.agents.sentinel import engine
 
     incident = _incident(proj)
     monkeypatch.setattr(engine, "LOCK_WAIT", 0.3)

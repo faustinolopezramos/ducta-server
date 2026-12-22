@@ -36,19 +36,21 @@ def project(tmp_path, monkeypatch):
 
 
 class _Run:
-    def __init__(self, port):
+    def __init__(self, port, project_id="proj"):
         self.debug_port = port
+        self.project_id = project_id
 
 
 class _Manager:
-    def __init__(self, port=None):
+    def __init__(self, port=None, project_id="proj"):
         self.port = port
+        self.project_id = project_id
         self.attached: list = []
 
-    def get_execution(self, execution_id):
+    def get_execution(self, execution_id, user_id=None):
         if execution_id != "run-1":
             raise KeyError(execution_id)
-        return _Run(self.port)
+        return _Run(self.port, self.project_id)
 
     def mark_debug_attached(self, execution_id):
         self.attached.append(execution_id)
@@ -133,6 +135,19 @@ class TestDebugSocket:
         closed = _refused(_client(), f"/api/ws/projects/proj/debug?source={project}&execution=x")
         assert (closed.code, closed.reason) == (1008, "No such run")
 
+    def test_a_run_of_another_project_is_refused(self, project, monkeypatch):
+        """The project in the URL is the one the role was checked in: a debugger reads and
+        changes anything in the run's process, so it never attaches to another's run."""
+        from ducta_server.server.services import debugger
+
+        monkeypatch.setattr(debugger, "available", lambda: True)
+        manager = _Manager(port=1, project_id="someone-elses")
+        closed = _refused(
+            _client(manager), f"/api/ws/projects/proj/debug?source={project}&execution=run-1"
+        )
+        assert (closed.code, closed.reason) == (1008, "No such run")
+        assert manager.attached == []
+
     def test_a_source_that_does_not_resolve_is_refused(self, project, monkeypatch):
         from ducta_server.server.services import debugger
 
@@ -156,7 +171,7 @@ class TestDebugSocket:
         monkeypatch.setattr(debugger, "available", lambda: True)
         from ducta_server.server.routes import editor
 
-        async def signed_in(websocket, settings, permission=None):
+        async def signed_in(websocket, settings, permission=None, project_id=None):
             return User(id="admin", username="admin", email="a@example.com", roles=["admin"])
 
         monkeypatch.setattr(editor, "authenticate_websocket", signed_in)

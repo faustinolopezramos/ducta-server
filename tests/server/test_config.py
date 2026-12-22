@@ -21,14 +21,14 @@ class TestProductionGuards:
         with pytest.raises(PydanticValidationError, match="auth_enabled"):
             Settings(
                 environment="production",
-                jwt_secret_key="a-strong-secret",
+                jwt_secret_key="a-strong-secret-for-tests-0123456789abcdef",
                 auth_enabled=False,
             )
 
     def test_valid_production_settings(self):
         s = Settings(
             environment="production",
-            jwt_secret_key="a-strong-secret",
+            jwt_secret_key="a-strong-secret-for-tests-0123456789abcdef",
             auth_enabled=True,
         )
         assert s.is_production() is True
@@ -78,7 +78,7 @@ class TestGitCloneHostDefault:
         s = Settings(
             environment=environment,
             auth_enabled=True,
-            jwt_secret_key="not-the-default",
+            jwt_secret_key="not-the-default-0123456789abcdef0123456789",
         )
         assert "github.com" in s.git_clone_allowed_hosts
         assert "dev.azure.com" in s.git_clone_allowed_hosts
@@ -88,7 +88,7 @@ class TestGitCloneHostDefault:
         s = Settings(
             environment="production",
             auth_enabled=True,
-            jwt_secret_key="not-the-default",
+            jwt_secret_key="not-the-default-0123456789abcdef0123456789",
             git_clone_allowed_hosts=["git.internal"],
         )
         assert s.git_clone_allowed_hosts == ["git.internal"]

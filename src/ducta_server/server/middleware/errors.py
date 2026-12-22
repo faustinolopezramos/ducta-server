@@ -31,11 +31,11 @@ from __future__ import annotations
 from typing import Any, Dict, Tuple, Type
 
 from ducta import DuctaError as EngineError
-from fastapi import FastAPI, HTTPException, Request  # type: ignore
-from fastapi.encoders import jsonable_encoder  # type: ignore
-from fastapi.exceptions import RequestValidationError  # type: ignore
-from fastapi.responses import JSONResponse  # type: ignore
-from loguru import logger  # type: ignore
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from loguru import logger
 
 from ducta_server.engine.audit import MLOpsValidationError
 from ducta_server.engine.audit import mlops_exceptions as mlops_exc
@@ -97,6 +97,23 @@ def _respond(
     return JSONResponse(status_code=status_code, content=body, headers=headers)
 
 
+def _http_body(detail: Any) -> Dict[str, Any]:
+    """An ``HTTPException``'s detail as the error envelope.
+
+    A text detail is the message. A structured one (``{"problems": [...]}``) is sent as
+    ``detail``, so a client can list what is wrong, with its own ``message`` or a
+    general one: ``str()`` of a dict is no message for a person.
+    """
+    if not isinstance(detail, (dict, list)):
+        return {"error": "HTTP_ERROR", "message": str(detail)}
+    message = detail.get("message") if isinstance(detail, dict) else None
+    return {
+        "error": "HTTP_ERROR",
+        "message": message if isinstance(message, str) and message else "The request has problems",
+        "detail": jsonable_encoder(detail),
+    }
+
+
 def _internal_error(request: Request, exc: Exception) -> JSONResponse:
     logger.bind(request_id=getattr(request.state, "request_id", None), path=request.url.path).opt(
         exception=exc
@@ -116,7 +133,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         return _respond(
             request,
             exc.status_code,
-            {"error": "HTTP_ERROR", "message": str(exc.detail)},
+            _http_body(exc.detail),
             headers=dict(exc.headers) if exc.headers else None,
         )
 
@@ -170,6 +187,34 @@ def register_exception_handlers(app: FastAPI) -> None:
             400,
             {"error": ErrorCode.GIT_ERROR.value, "message": f"Git operation failed: {exc}"},
         )
+
+    # The errors of a domain that knows its own HTTP status, answered the way a route's
+    # `HTTPException` is: one place instead of a translator in every router.
+    from ducta_server.connect.errors import CONNECT_ERRORS, message_of, status_of
+    from ducta_server.server.db.stores.member_store import MemberError
+    from ducta_server.understand import semantic
+    from ducta_server.understand.errors import UnderstandError
+
+    def _as_http(request: Request, status: int, detail: Any) -> JSONResponse:
+        return _respond(request, status, _http_body(detail))
+
+    async def _connect(request: Request, exc: Exception) -> JSONResponse:
+        return _as_http(request, status_of(exc), message_of(exc))
+
+    for error in CONNECT_ERRORS:
+        app.add_exception_handler(error, _connect)
+
+    @app.exception_handler(UnderstandError)
+    async def _understand(request: Request, exc: UnderstandError) -> JSONResponse:
+        return _as_http(request, exc.status, exc.message)
+
+    @app.exception_handler(semantic.InvalidBody)
+    async def _invalid_body(request: Request, exc: semantic.InvalidBody) -> JSONResponse:
+        return _as_http(request, 422, {"problems": exc.problems})
+
+    @app.exception_handler(MemberError)
+    async def _member(request: Request, exc: MemberError) -> JSONResponse:
+        return _as_http(request, exc.status, exc.message)
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:

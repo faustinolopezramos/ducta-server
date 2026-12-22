@@ -25,7 +25,7 @@ grants (``WORKSPACE_PERMISSIONS``).
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field, PrivateAttr, computed_field
 
@@ -88,6 +88,12 @@ class User(BaseModel):
         if "*" in perms:
             return True
         return permission in perms
+
+
+def is_admin(user: Any) -> bool:
+    """Whether *user* holds every permission (``*``): the admin, whom ownership and
+    limits do not restrict. Any object with ``permissions`` will do."""
+    return "*" in (getattr(user, "permissions", None) or ())
 
 
 class TokenResponse(BaseModel):

@@ -102,7 +102,9 @@ async def lsp_socket(
     project_id: str,
     settings: Settings = Depends(get_settings),
 ) -> None:
-    user = await authenticate_websocket(websocket, settings, permission=LSP_PERMISSION)
+    user = await authenticate_websocket(
+        websocket, settings, permission=LSP_PERMISSION, project_id=project_id
+    )
     if user is None:
         return
     root = _project_root(websocket, project_id)
@@ -154,7 +156,9 @@ async def debug_socket(
     from ducta_server.server.services import debugger
     from ducta_server.server.services.language_server import frame, read_message
 
-    user = await authenticate_websocket(websocket, settings, permission="pipeline.execute")
+    user = await authenticate_websocket(
+        websocket, settings, permission="pipeline.execute", project_id=project_id
+    )
     if user is None:
         return
     if settings.auth_enabled and not settings.debug:
@@ -170,12 +174,19 @@ async def debug_socket(
     manager = websocket.app.state.execution_manager
     execution_id = websocket.query_params.get("execution") or ""
     reader = writer = None
+    # Only a run of this project, and with accounts only one this person started: a
+    # debugger reads and changes anything in the run's process.
+    owner = user.id if settings.auth_enabled else None
     for _ in range(120):
         try:
-            port = manager.get_execution(execution_id).debug_port
+            execution = manager.get_execution(execution_id, user_id=owner)
         except Exception:  # noqa: BLE001
             await websocket.close(code=1008, reason="No such run")
             return
+        if execution.project_id is not None and execution.project_id != project_id:
+            await websocket.close(code=1008, reason="No such run")
+            return
+        port = execution.debug_port
         if port:
             try:
                 reader, writer = await asyncio.open_connection(debugger.HOST, port)

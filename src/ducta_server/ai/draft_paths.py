@@ -33,7 +33,7 @@ import sys
 from pathlib import Path, PurePosixPath
 from typing import FrozenSet, List, Optional, Set
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 from ducta import PIPELINES_DIR
 
 from ducta_server.ai.context import SKIP_DIRS
@@ -158,7 +158,7 @@ def modules_run_by(root: Path, pipeline_text: str) -> Set[str]:
 
 
 def _transform_modules(pipeline_text: str) -> Set[str]:
-    import yaml  # type: ignore[import-untyped]
+    import yaml
 
     try:
         doc = yaml.safe_load(pipeline_text)

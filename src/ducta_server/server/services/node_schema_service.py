@@ -31,9 +31,10 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, cast
 
-from loguru import logger  # type: ignore
+from loguru import logger
 
 from ducta_server.engine.edit import NodeNotFoundError, PipelineNotFoundError
+from ducta_server.server.execution.manager_reads import ExecutionFilter
 from ducta_server.server.models.node_schema import (
     IOItem,
     NodeSchemaResponse,
@@ -400,7 +401,7 @@ class NodeSchemaService:
         """The most recent execution targeting *pipeline_name* (best-effort)."""
         try:
             runs, _ = self._exec_manager.list_executions_paginated(
-                skip=0, limit=1, pipeline_name=pipeline_name, project_id=project_id
+                ExecutionFilter(pipeline_name=pipeline_name, project_id=project_id), limit=1
             )
         except Exception as exc:  # noqa: BLE001 - history lookup must never break the schema
             logger.warning(
@@ -493,7 +494,8 @@ class NodeSchemaService:
         """The pipeline's latest runs, newest first (best-effort)."""
         try:
             runs, _ = self._exec_manager.list_executions_paginated(
-                skip=0, limit=self._RECENT_RUNS, pipeline_name=pipeline_name, project_id=project_id
+                ExecutionFilter(pipeline_name=pipeline_name, project_id=project_id),
+                limit=self._RECENT_RUNS,
             )
         except Exception as exc:  # noqa: BLE001 - history lookup must never break the schema
             logger.warning(

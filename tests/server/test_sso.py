@@ -38,7 +38,7 @@ def _provider(nonce, **claims):
 
 
 def _begin():
-    begun = oidc.start(CONFIG, "server-secret", META)
+    begun = oidc.start(CONFIG, "server-secret-0123456789abcdef0123456789", META)
     query = parse_qs(urlparse(begun["url"]).query)
     assert query["code_challenge_method"] == ["S256"] and query["client_id"] == ["ducta"]
     return begun, query["state"][0], query["nonce"][0]
@@ -46,7 +46,7 @@ def _begin():
 
 def test_a_verified_id_token_signs_a_person_in():
     begun, state, nonce = _begin()
-    claims = oidc.finish(CONFIG, "server-secret", META, code="the-code", state=state, cookie=begun["cookie"],
+    claims = oidc.finish(CONFIG, "server-secret-0123456789abcdef0123456789", META, code="the-code", state=state, cookie=begun["cookie"],
                          http=_provider(nonce, groups=["data-admins"]), jwks_client=Keys())  # fmt: skip
     assert oidc.username_of(claims) == "ana.ruiz"
     assert oidc.roles_of(CONFIG, claims) == ["admin"]
@@ -64,9 +64,11 @@ def test_a_forged_or_replayed_sign_in_is_refused(bad):
     elif bad == "audience":
         http = _provider(nonce, aud="someone-else")
     else:
-        kwargs["cookie"] = jwt.encode({"state": state}, "not-the-server-key", algorithm="HS256")
+        kwargs["cookie"] = jwt.encode(
+            {"state": state}, "not-the-server-key-0123456789abcdef012345", algorithm="HS256"
+        )
     with pytest.raises(oidc.OIDCError):
-        oidc.finish(CONFIG, "server-secret", META, http=http, **kwargs)
+        oidc.finish(CONFIG, "server-secret-0123456789abcdef0123456789", META, http=http, **kwargs)
 
 
 @pytest.fixture

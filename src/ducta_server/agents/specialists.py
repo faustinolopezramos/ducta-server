@@ -282,7 +282,7 @@ class Architect:
         return Result(body=body, by_code=True, summary=f"1 pipeline designed by code, {said}")
 
     def _by_model(self, context: Context) -> Result:
-        from ducta_server.ai.agents.architect.design import NeedsAnswers, blueprint_of, design
+        from ducta_server.agents.architect.design import NeedsAnswers, blueprint_of, design
         from ducta_server.ai.drafts import save_draft
         from ducta_server.ai.errors import AIConfigError
 
@@ -839,7 +839,7 @@ class Runner:
     uses_model = False
 
     def run(self, context: Context) -> Result:
-        from ducta_server.ai.agents.runs import run_pipeline
+        from ducta_server.agents.pipeline_runs import run_pipeline
 
         plan = context.body("stage_plan")
         report: Dict[str, Any] = {}

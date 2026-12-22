@@ -30,7 +30,7 @@ import ipaddress
 from ducta import __version__ as engine_version
 from fastapi import (
     APIRouter,
-    Request,  # type: ignore
+    Request,
 )
 from pydantic import BaseModel
 

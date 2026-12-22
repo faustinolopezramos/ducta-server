@@ -46,6 +46,7 @@ from ducta_server.server.db.models import (
     SourceRow,
 )
 from ducta_server.server.db.stores.source_store import _factory, _utc
+from ducta_server.server.models.auth import is_admin
 
 LEVELS = {"browse": 1, "use": 2, "manage": 3}
 SCOPES = ("personal", "organization")
@@ -67,10 +68,6 @@ def _out(row: ConnectionRow) -> Dict[str, Any]:
     }  # fmt: skip
 
 
-def _is_admin(user: Any) -> bool:
-    return "*" in set(getattr(user, "permissions", []) or [])
-
-
 class ConnectionStore:
     async def _row(self, session: Any, connection_id: str) -> ConnectionRow:
         row: Optional[ConnectionRow] = await session.get(ConnectionRow, connection_id)
@@ -80,7 +77,7 @@ class ConnectionStore:
 
     async def level(self, session: Any, row: ConnectionRow, user: Any) -> int:
         """What *user* may do with the connection: 0 none, browse, use, manage."""
-        if _is_admin(user) or row.owner_id == getattr(user, "id", None):
+        if is_admin(user) or row.owner_id == getattr(user, "id", None):
             return LEVELS["manage"]
         if row.scope == "personal":
             return 0

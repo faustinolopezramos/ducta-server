@@ -37,6 +37,8 @@ from typing import Any, Dict
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
+from ducta_server.server.models.auth import is_admin
+
 WINDOW = timedelta(hours=24)
 LIMITS = {
     "goals": "DUCTA_QUOTA_GOALS_PER_DAY",
@@ -82,7 +84,7 @@ async def report(user: Any) -> Dict[str, Any]:
 
 async def check(user: Any, *names: str) -> None:
     """Refuse (429) when *user* is at a limit among *names*; admins are not limited."""
-    if "*" in user.permissions:
+    if is_admin(user):
         return
     active = [n for n in names if limit(n)]
     if not active:

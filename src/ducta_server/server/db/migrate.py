@@ -59,7 +59,7 @@ async def run_migrations(engine: AsyncEngine) -> None:
 
         try:
             # Import here so Alembic is optional unless DB is active
-            from alembic.config import Config  # type: ignore
+            from alembic.config import Config
 
             # Configured in code, not from an alembic.ini: none ships with the
             # package (or exists in the repo), so a missing file used to skip
@@ -87,9 +87,9 @@ def _apply_migrations(connection, alembic_cfg, url: str) -> None:
     """Synchronous helper executed inside ``run_sync``."""
     alembic_cfg.attributes["connection"] = connection
     alembic_cfg.set_main_option("sqlalchemy.url", url)
-    from alembic import command  # type: ignore
-    from alembic.runtime.migration import MigrationContext  # type: ignore
-    from alembic.script import ScriptDirectory  # type: ignore
+    from alembic import command
+    from alembic.runtime.migration import MigrationContext
+    from alembic.script import ScriptDirectory
 
     current = MigrationContext.configure(connection).get_current_revision()
     script = ScriptDirectory.from_config(alembic_cfg)

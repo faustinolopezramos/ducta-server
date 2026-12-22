@@ -13,6 +13,7 @@ import asyncio
 from pathlib import Path
 
 from ducta_server.server.execution.manager import ExecutionManager
+from ducta_server.server.execution.runner import RunSpec
 from ducta_server.server.models.execution import ExecutionResponse, ExecutionStatus
 
 _ASKED = dict(
@@ -38,7 +39,9 @@ def _run_and_retry(tmp_path: Path, monkeypatch, **asked):
 
     async def scenario():
         manager = ExecutionManager()
-        first = manager.execute(source_path=tmp_path, pipeline_name="etl", env="dev", **asked)
+        first = manager.execute(
+            RunSpec(source_path=tmp_path, pipeline_name="etl", env="dev", **asked)
+        )
         await asyncio.sleep(0)
         manager._store.get(first.id).status = ExecutionStatus.FAILED
         second = manager.retry(first.id, source_path=tmp_path)

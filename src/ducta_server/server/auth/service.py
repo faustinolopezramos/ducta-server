@@ -24,16 +24,21 @@ Redis, ``REVOCATION_REDIS_URL``), and hashing and checking passwords with bcrypt
 from __future__ import annotations
 
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from uuid import uuid4
 
-import bcrypt as _bcrypt  # type: ignore
+import bcrypt as _bcrypt
 import jwt  # PyJWT
 from jwt import ExpiredSignatureError
 from jwt import InvalidTokenError as _JWTInvalidTokenError
+from loguru import logger
 
 from ducta_server.server.exceptions import ExpiredTokenError, InvalidTokenError
+
+#: At most one log line a minute while Redis is unreachable (every request checks it).
+_READ_ERROR_LOG_INTERVAL_SECONDS = 60.0
 
 
 class AuthService:
@@ -53,6 +58,10 @@ class AuthService:
         self._access_ttl = timedelta(hours=access_token_expires_hours)
         self._revoked: dict[str, datetime] = {}
         self._revoked_lock = threading.Lock()
+        # Revocations Redis did not take (it was down): written again on its next answer,
+        # so a logout reaches the other workers once Redis is back.
+        self._pending_redis: dict[str, datetime] = {}
+        self._last_read_error = 0.0
         self._redis = self._connect_redis(redis_url)
 
     @staticmethod
@@ -66,8 +75,6 @@ class AuthService:
             client.ping()
             return client
         except Exception as exc:  # noqa: BLE001 - missing package, connection/auth errors
-            from loguru import logger
-
             logger.warning(
                 "Token revocation: could not use Redis at the configured URL ({exc}); "
                 "falling back to per-process revocation (logout will not propagate "
@@ -138,14 +145,32 @@ class AuthService:
         with self._revoked_lock:
             self._prune_expired_revocations_locked()
             self._revoked[jti] = expires_at
-        if self._redis is not None:
-            ttl = max(1, int((expires_at - datetime.now(tz=timezone.utc)).total_seconds()))
-            try:
-                self._redis.setex(self._revocation_key(jti), ttl, "1")
-            except Exception as exc:  # noqa: BLE001
-                from loguru import logger
+            if self._redis is not None:
+                self._pending_redis[jti] = expires_at
+        self._flush_pending_redis()
 
-                logger.warning("Token revocation: Redis write failed ({exc})", exc=exc)
+    def _flush_pending_redis(self) -> None:
+        """Write to Redis the revocations it has not taken yet; keep them on a failure."""
+        if self._redis is None:
+            return
+        with self._revoked_lock:
+            pending = list(self._pending_redis.items())
+        now = datetime.now(tz=timezone.utc)
+        for jti, expires_at in pending:
+            ttl = int((expires_at - now).total_seconds())
+            try:
+                if ttl > 0:
+                    self._redis.setex(self._revocation_key(jti), ttl, "1")
+            except Exception as exc:  # noqa: BLE001 - Redis down: retried on its next answer
+                logger.warning(
+                    "Token revocation: Redis write failed ({exc}); {n} logout(s) not yet "
+                    "visible to other workers, retried when Redis answers",
+                    exc=exc,
+                    n=len(pending),
+                )
+                return
+            with self._revoked_lock:
+                self._pending_redis.pop(jti, None)
 
     def is_revoked(self, jti: str) -> bool:
         if not jti:
@@ -155,9 +180,20 @@ class AuthService:
                 return True
         if self._redis is not None:
             try:
-                return bool(self._redis.exists(self._revocation_key(jti)))
-            except Exception:  # noqa: BLE001 - Redis down: local list is all we have
+                revoked = bool(self._redis.exists(self._revocation_key(jti)))
+            except Exception as exc:  # noqa: BLE001 - Redis down: local list is all we have
+                now = time.monotonic()
+                if now - self._last_read_error >= _READ_ERROR_LOG_INTERVAL_SECONDS:
+                    self._last_read_error = now
+                    logger.error(
+                        "Token revocation: Redis read failed ({exc}); only this worker's "
+                        "logouts are honoured until it answers",
+                        exc=exc,
+                    )
                 return False
+            if self._pending_redis:
+                self._flush_pending_redis()
+            return revoked
         return False
 
     def _prune_expired_revocations_locked(self) -> None:

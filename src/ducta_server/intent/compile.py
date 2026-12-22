@@ -121,7 +121,7 @@ _MAX_FEEDBACK = 8
 
 
 def _pipe_spec(intent: Intent) -> Any:
-    from ducta_server.ai.agents.architect.blueprint import NodeSpec, PipelineSpec
+    from ducta_server.agents.architect.blueprint import NodeSpec, PipelineSpec
 
     # A stream's transform is checked here (stream_problems); the review still runs.
     kind = "stream" if intent.is_stream else "transform"
@@ -246,7 +246,7 @@ def intent_assembler(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
 ) -> Callable[[ParsedAnswer], Assembled]:
-    from ducta_server.ai.agents.architect.build import module_problems
+    from ducta_server.agents.architect.build import module_problems
 
     pipe = _pipe_spec(intent)
 

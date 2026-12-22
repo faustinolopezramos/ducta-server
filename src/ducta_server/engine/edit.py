@@ -27,11 +27,12 @@ on first use, so importing this module loads none of them.
 
 from __future__ import annotations
 
-import importlib
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING
+
+from ducta_server._lazy import Lazy, lazy_exports
 
 #: Public name → (module, attribute; None for the module itself).
-_LAZY: Dict[str, Tuple[str, Optional[str]]] = {
+_LAZY: Lazy = {
     "project_files": ("ducta", "project_files"),
     "load_file": ("ducta", "load_project_file"),
     "load_yaml": ("ducta", "load_project_yaml"),
@@ -253,16 +254,4 @@ if TYPE_CHECKING:  # what a type checker sees; at run time, :func:`__getattr__`
     from ducta_server.projects.workspace import detect_workspace, normalize_workspace_path
 
 
-def __getattr__(name: str) -> Any:
-    try:
-        module, attr = _LAZY[name]
-    except KeyError:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from None
-    value = importlib.import_module(module)
-    # Not cached: each import reads the name where it lives, as importing it from there
-    # would (a name patched there, in a test, is the one returned).
-    return value if attr is None else getattr(value, attr)
-
-
-def __dir__() -> List[str]:
-    return sorted(set(globals()) | set(_LAZY))
+__getattr__, __dir__ = lazy_exports(__name__, _LAZY)

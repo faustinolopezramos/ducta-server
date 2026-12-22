@@ -32,9 +32,9 @@ from pathlib import Path
 from typing import Annotated, Any, ClassVar, List, Literal, Optional
 
 from ducta import state
-from loguru import logger  # type: ignore
-from pydantic import Field, field_validator, model_validator  # type: ignore
-from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict  # type: ignore
+from loguru import logger
+from pydantic import Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 #: A list read from one environment variable, written either as JSON
 #: (``["a", "b"]``) or comma-separated (``a,b``) — the way docker-compose files and
@@ -54,6 +54,12 @@ def _split_env_list(value: Any) -> Any:
 
 #: The only environment names `is_production()` / `is_development()` understand.
 _VALID_ENVIRONMENTS = frozenset({"development", "staging", "production"})
+
+#: The published JWT signing key: anyone who reads this source can sign a token with it.
+_DEFAULT_JWT_SECRET = "change-me-in-production"
+
+#: The shortest HMAC key RFC 7518 (section 3.2) accepts for HS256: 256 bits.
+MIN_JWT_SECRET_BYTES = 32
 
 
 class Settings(BaseSettings):
@@ -264,8 +270,11 @@ class Settings(BaseSettings):
     )
 
     jwt_secret_key: str = Field(
-        default="change-me-in-production",
-        description="Secret key for JWT signing. MUST be overridden in production.",
+        default=_DEFAULT_JWT_SECRET,
+        description=(
+            "Secret key for JWT signing. MUST be overridden in production, with at least "
+            f"{MIN_JWT_SECRET_BYTES} bytes (e.g. `openssl rand -hex 32`)."
+        ),
     )
 
     run_isolation: Literal["auto", "process", "thread"] = Field(
@@ -347,7 +356,7 @@ class Settings(BaseSettings):
     def _check_production_secrets(self) -> "Settings":
         """Validate production settings."""
         if self.environment == "production":
-            if self.jwt_secret_key == "change-me-in-production":
+            if self.jwt_secret_key == _DEFAULT_JWT_SECRET:
                 raise ValueError(
                     "jwt_secret_key must be overridden in production. "
                     "Set the JWT_SECRET_KEY environment variable."
@@ -363,6 +372,17 @@ class Settings(BaseSettings):
                     "full tracebacks (source, file paths, local variables) on any "
                     "unhandled exception. Unset DEBUG or set it to false."
                 )
+        if self.auth_enabled and _jwt_secret_too_short(self.jwt_secret_key):
+            message = (
+                f"jwt_secret_key is shorter than {MIN_JWT_SECRET_BYTES} bytes: a short HMAC key "
+                "can be guessed offline from any token it signed. Set JWT_SECRET_KEY to a "
+                "random value (e.g. `openssl rand -hex 32`)."
+            )
+            if self.requires_strong_credentials():
+                raise ValueError(message)
+            import warnings
+
+            warnings.warn(message, stacklevel=2)
         # Warn (but don't block) when SQLite is used with multiple workers
         if self.database_url.strip().startswith("sqlite") and self.workers > 1:
             import warnings
@@ -445,7 +465,11 @@ class Settings(BaseSettings):
 #: to every interface.
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
-_DEFAULT_JWT_SECRET = "change-me-in-production"
+
+def _jwt_secret_too_short(secret: str) -> bool:
+    """Whether *secret* is a custom key under the length HS256 needs (the default is
+    reported on its own)."""
+    return secret != _DEFAULT_JWT_SECRET and len(secret.encode("utf-8")) < MIN_JWT_SECRET_BYTES
 
 
 def default_credentials(settings: "Settings") -> list[str]:
@@ -461,6 +485,8 @@ def default_credentials(settings: "Settings") -> list[str]:
     found: list[str] = []
     if settings.jwt_secret_key == _DEFAULT_JWT_SECRET:
         found.append("JWT_SECRET_KEY is the default (anyone can sign a token as admin)")
+    elif _jwt_secret_too_short(settings.jwt_secret_key):
+        found.append(f"JWT_SECRET_KEY is shorter than {MIN_JWT_SECRET_BYTES} bytes")
     if os.environ.get("DUCTA_ADMIN_PASSWORD", "") in ("", "admin"):
         found.append("DUCTA_ADMIN_PASSWORD is unset or 'admin' (the admin account is admin/admin)")
     return found

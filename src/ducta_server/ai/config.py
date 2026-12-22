@@ -343,7 +343,7 @@ def load_config(
 
 
 def save_config(config: AIConfig, path: Optional[Path] = None) -> Path:
-    import tomli_w  # type: ignore
+    import tomli_w
 
     config.validate()
     path = path or config_path()

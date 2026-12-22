@@ -6,7 +6,7 @@ import ducta
 import pytest
 
 from ducta_server.intent.spec import parse_intent
-from ducta_server.intent.verify import verify_plan, verify_steps
+from ducta_server.intent.verify import verify_plan
 
 pytest.importorskip("duckdb")
 
@@ -41,22 +41,24 @@ def _intent():
     return intent
 
 
+def _one_node(steps):
+    """*steps* as the one node of a plan that writes the intent's dataset."""
+    node = {"inputs": {"sales": "sales", "returns": "returns"},
+            "outputs": ["gold.sales.daily"], "steps": steps}  # fmt: skip
+    return verify_plan(_intent(), {"daily": node})
+
+
 def test_good_steps_pass_the_example():
-    result = verify_steps(_intent(), GOOD)
+    result = _one_node(GOOD)
     assert result.ok, result
 
 
 def test_wrong_steps_fail_with_the_missing_row():
     wrong = GOOD[:2] + [{"derive": {"net": "gross"}}, {"select": ["store_id", "day", "net"]}]
-    result = verify_steps(_intent(), wrong)
+    result = _one_node(wrong)
     assert not result.ok and result.examples[0].missing == [
         {"store_id": "s1", "day": "2026-01-01", "net": 80.0}
     ]
-
-
-def test_a_broken_step_is_a_static_error():
-    result = verify_steps(_intent(), [{"filter": "ghost > 1"}])
-    assert not result.ok and "ghost" in result.static_errors[0]
 
 
 def test_column_rules_hold_on_the_output():
@@ -64,7 +66,7 @@ def test_column_rules_hold_on_the_output():
         {"derive": {"net": "coalesce(refund, 0) - gross"}},
         {"select": ["store_id", "day", "net"]},
     ]
-    result = verify_steps(_intent(), negative)
+    result = _one_node(negative)
     assert not result.ok and "below 0" in result.examples[0].problem
 
 

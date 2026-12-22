@@ -332,17 +332,6 @@ class WorkspaceManager:
             raise ValueError(f"'{rel_path}' is not a file in this workspace")
         target.unlink()
 
-    def get_git_status(self) -> Dict[str, List[str]]:
-        if not GIT_AVAILABLE or not is_git_repo(self.root):
-            return {"modified": [], "added": [], "deleted": []}
-        repo = get_repo(self.root)
-        diff_index = repo.index.diff(None)
-        return {
-            "modified": [str(item.a_path) for item in diff_index if not item.deleted_file],
-            "deleted": [str(item.a_path) for item in diff_index if item.deleted_file],
-            "added": list(repo.untracked_files),
-        }
-
     def get_git_log(self, path: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
         if not GIT_AVAILABLE or not is_git_repo(self.root):
             return []

@@ -544,7 +544,7 @@ def test_an_explain_job_explains_a_failed_run_and_keeps_it(home, project, monkey
             }
 
     monkeypatch.setattr(
-        "ducta_server.server.routes.ai.get_execution_manager", lambda request: Executions()
+        "ducta_server.server.routes.ai.jobs.get_execution_manager", lambda request: Executions()
     )
     monkeypatch.setattr(
         "ducta_server.server.routes.execution.build_diagnosis",

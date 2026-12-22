@@ -32,13 +32,13 @@ import os
 import re
 import shutil
 import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from ducta_server.connect.columns import describe
 from ducta_server.connect.errors import CONNECT_ERRORS, ConnectError
 from ducta_server.engine.edit import V2ProjectStore
+from ducta_server.timeutil import utc_iso_z
 
 UPLOADS_DIR = ".ducta/uploads"
 IGNORED = ("data/sources/", ".ducta/uploads/")
@@ -136,8 +136,7 @@ def declare(
     return bool(store.add_datasets({dataset: entry}, message=f"connect: declare {dataset}"))
 
 
-def now() -> str:
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+now = utc_iso_z
 
 
 def import_file(

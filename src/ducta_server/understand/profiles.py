@@ -29,10 +29,10 @@ from a profile can reveal them.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
 
+from ducta_server.timeutil import utc_iso_z
 from ducta_server.understand.reader import DEFAULT_SAMPLE_ROWS, DatasetFiles, Reader, locate
 
 #: The figures of a column that are its values, hidden for personal data.
@@ -64,7 +64,7 @@ def measure(
         format=files.format,
         fingerprint=files.fingerprint(),
         env=env,
-        profiled_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        profiled_at=utc_iso_z(),
     )
     hide(profile, pii)
     return profile

@@ -44,7 +44,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple, Type, TypeVar
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 from ducta import redact_config
 
 from ducta_server.ai.builder import find_pipeline_file

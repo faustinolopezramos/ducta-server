@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 from ducta import (
     CATALOG_DIR,
     PIPELINES_DIR,

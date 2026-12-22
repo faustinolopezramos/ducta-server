@@ -45,7 +45,7 @@ import ast
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 from ducta_server.ai.builder import (
     BASE_PROMPT,

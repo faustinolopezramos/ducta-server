@@ -38,6 +38,7 @@ from typing import Any, Dict, List, Optional
 from ducta import atomic_write_text as _atomic_write_text
 
 from ducta_server.ai.paths import ai_dir
+from ducta_server.timeutil import utc_iso
 
 _ID = re.compile(r"^[0-9A-Za-z-]{1,64}\Z")
 
@@ -48,7 +49,7 @@ def agent_dir(root: Path, agent: str) -> Path:
 
 def now() -> str:
     """The current UTC time, to the second: ``2026-10-15T14:30:00+00:00``."""
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return utc_iso("seconds")
 
 
 def parse_time(value: Optional[str]) -> Optional[datetime]:

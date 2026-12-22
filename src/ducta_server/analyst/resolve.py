@@ -81,11 +81,6 @@ class Resolved:
     previous: Optional[periods.Window]
     warnings: List[str] = field(default_factory=list)
 
-    def alias_of(self, dataset: str) -> str:
-        if dataset == self.dataset:
-            return BASE_ALIAS
-        return next(j.alias for j in self.joins if j.dataset == dataset)
-
 
 def _columns(text: str) -> List[str]:
     return [c.strip() for c in text.split(",") if c.strip()]

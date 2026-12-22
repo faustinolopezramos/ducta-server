@@ -30,8 +30,8 @@ import posixpath
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Optional, cast
 
-from fastapi import Depends, HTTPException, Query, Request, WebSocket  # type: ignore
-from fastapi.security import OAuth2PasswordBearer  # type: ignore
+from fastapi import Depends, HTTPException, Query, Request, WebSocket
+from fastapi.security import OAuth2PasswordBearer
 
 from ducta_server.server.config import Settings, get_settings
 from ducta_server.server.core.git_sync import GitSyncManager
@@ -43,7 +43,7 @@ from ducta_server.server.exceptions import (
     http_error_on,
 )
 from ducta_server.server.execution.manager import ExecutionManager
-from ducta_server.server.models.auth import User
+from ducta_server.server.models.auth import User, is_admin
 from ducta_server.server.services.config_service import ConfigService
 from ducta_server.server.services.node_service import NodeService
 from ducta_server.server.source.models import ResolvedSource
@@ -269,7 +269,7 @@ async def get_current_user(
 async def _with_project_roles(user: User) -> User:
     """*user* with the roles they hold in single projects (none when the server runs
     without a database, or nobody has a project role)."""
-    if "*" in user.permissions:
+    if is_admin(user):
         return user
     try:
         from ducta_server.server.db.stores.member_store import MemberStore

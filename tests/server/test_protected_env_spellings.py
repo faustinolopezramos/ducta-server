@@ -61,7 +61,7 @@ def test_a_developer_cannot_reach_prod_by_spelling_it_otherwise(project, env):
 
 
 def test_sentinel_never_acts_in_prod_spelt_otherwise(tmp_path):
-    from ducta_server.ai.agents.sentinel.policy import may_act
+    from ducta_server.agents.sentinel.policy import may_act
 
     settings = SimpleNamespace(
         policy=SimpleNamespace(enabled=True, environments=["dev", "PROD"], pipelines=["*"]),

@@ -29,6 +29,22 @@ class _FakeRedis:
         return int(key in self.data)
 
 
+class _FlakyRedis(_FakeRedis):
+    def __init__(self) -> None:
+        super().__init__()
+        self.down = False
+
+    def setex(self, key: str, ttl: int, value: str) -> None:
+        if self.down:
+            raise ConnectionError("Redis is down")
+        super().setex(key, ttl, value)
+
+    def exists(self, key: str) -> int:
+        if self.down:
+            raise ConnectionError("Redis is down")
+        return super().exists(key)
+
+
 class TestSharedRevocation:
     def test_revocation_is_visible_to_another_worker(self, monkeypatch):
         shared = _FakeRedis()
@@ -41,6 +57,21 @@ class TestSharedRevocation:
         worker_a.revoke_token(payload["jti"], datetime.now(tz=timezone.utc) + timedelta(hours=1))
 
         assert worker_b.is_revoked(payload["jti"])
+
+    def test_a_logout_redis_missed_reaches_other_workers_once_it_answers(self, monkeypatch):
+        shared = _FlakyRedis()
+        monkeypatch.setattr(AuthService, "_connect_redis", staticmethod(lambda url: shared))
+        worker_a = AuthService("k" * 32, redis_url="redis://x")
+        worker_b = AuthService("k" * 32, redis_url="redis://x")
+
+        shared.down = True
+        worker_a.revoke_token("j", datetime.now(tz=timezone.utc) + timedelta(hours=1))
+        assert worker_a.is_revoked("j")  # its own list
+        assert not worker_b.is_revoked("j")  # Redis down: not visible yet, and no error
+
+        shared.down = False
+        worker_a.is_revoked("other")  # Redis answers: the missed write goes through
+        assert worker_b.is_revoked("j")
 
     def test_unreachable_redis_falls_back_to_local_list(self):
         svc = AuthService("k" * 32, redis_url="redis://127.0.0.1:1/0")

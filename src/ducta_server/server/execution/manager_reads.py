@@ -27,11 +27,12 @@ from __future__ import annotations
 
 import os
 import socket
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Collection, Dict, List, Optional, Set
 
-from loguru import logger  # type: ignore
+from loguru import logger
 
 from ducta_server.server.exceptions import ExecutionNotFoundError
 from ducta_server.server.execution.error_recovery import load_error_log_summary
@@ -148,6 +149,61 @@ def _parse_iso(value: Optional[str]) -> Optional[datetime]:
     return dt
 
 
+@dataclass
+class ExecutionFilter:
+    """Which runs a list shows: each field set narrows it; none set, every run.
+
+    A route takes it as its query parameters (``Depends()``), so the list's filters are
+    written once, here.
+    """
+
+    #: One pipeline or several, comma-separated (the run list filters by type).
+    pipeline_name: Optional[str] = None
+    node_name: Optional[str] = None
+    #: One status or several, comma-separated (``failed,cancelled``).
+    status: Optional[str] = None
+    env: Optional[str] = None
+    since: Optional[str] = None
+    until: Optional[str] = None
+    sweep_id: Optional[str] = None
+    project_id: Optional[str] = None
+    #: Text found in a run's id, pipeline, node, error or certificate.
+    q: Optional[str] = None
+
+    def apply(self, runs: List[ExecutionResponse]) -> List[ExecutionResponse]:
+        since, until = _parse_iso(self.since), _parse_iso(self.until)
+        needle = (self.q or "").strip().lower()
+        return [e for e in runs if self._keeps(e, since, until, needle)]
+
+    def _keeps(
+        self,
+        e: ExecutionResponse,
+        since: Optional[datetime],
+        until: Optional[datetime],
+        needle: str,
+    ) -> bool:
+        return (
+            (not self.pipeline_name or e.pipeline_name in _names(self.pipeline_name))
+            and (not self.node_name or e.node_name == self.node_name)
+            and (not self.status or e.status.value in _names(self.status))
+            and (not self.env or e.env == self.env)
+            and (not self.sweep_id or e.sweep_id == self.sweep_id)
+            and (not self.project_id or e.project_id == self.project_id)
+            and (not needle or needle in _searchable(e))
+            and (since is None or bool(e.started_at and e.started_at >= since))
+            and (until is None or bool(e.started_at and e.started_at <= until))
+        )
+
+
+def _names(listed: str) -> Set[str]:
+    return {n.strip() for n in listed.split(",") if n.strip()}
+
+
+def _searchable(e: ExecutionResponse) -> str:
+    fields = [e.id, e.pipeline_name, e.node_name, e.error_message, e.certificate_run_id]
+    return " ".join(f for f in fields if f).lower()
+
+
 class _ReadsMixin(_Base):
     """Read paths: in-memory lookups, filtering/pagination, and durable DB/file fallback reads."""
 
@@ -195,18 +251,10 @@ class _ReadsMixin(_Base):
 
     def list_executions_paginated(
         self,
+        filters: Optional[ExecutionFilter] = None,
         skip: int = 0,
         limit: int = 50,
         user_id: Optional[str] = None,
-        pipeline_name: Optional[str] = None,
-        node_name: Optional[str] = None,
-        status: Optional[str] = None,
-        env: Optional[str] = None,
-        since: Optional[str] = None,
-        until: Optional[str] = None,
-        sweep_id: Optional[str] = None,
-        project_id: Optional[str] = None,
-        q: Optional[str] = None,
         workspace: Optional[Path] = None,
     ) -> tuple[List[ExecutionResponse], int]:
         all_executions = self.list_executions(user_id=user_id)
@@ -220,53 +268,8 @@ class _ReadsMixin(_Base):
             known.update(e.id for e in all_executions)
             unrecorded = workspace_cli_runs(Path(workspace), known)
             all_executions.extend(link_chain_runs(unrecorded, all_executions, Path(workspace)))
-        if pipeline_name:
-            # One pipeline or several, comma-separated (the run list filters by type).
-            names = {n.strip() for n in pipeline_name.split(",") if n.strip()}
-            all_executions = [e for e in all_executions if e.pipeline_name in names]
-        if node_name:
-            all_executions = [e for e in all_executions if e.node_name == node_name]
-        if status:
-            # One status or several, comma-separated ("failed,cancelled"): the
-            # run list filters on any of them.
-            wanted = {s.strip() for s in status.split(",") if s.strip()}
-            all_executions = [e for e in all_executions if e.status.value in wanted]
-        if env:
-            all_executions = [e for e in all_executions if e.env == env]
-        if sweep_id:
-            all_executions = [e for e in all_executions if e.sweep_id == sweep_id]
-        if project_id:
-            all_executions = [e for e in all_executions if e.project_id == project_id]
-        if q:
-            needle = q.strip().lower()
-            all_executions = [
-                e
-                for e in all_executions
-                if needle
-                in " ".join(
-                    filter(
-                        None,
-                        [
-                            e.id,
-                            e.pipeline_name,
-                            e.node_name,
-                            e.error_message,
-                            e.certificate_run_id,
-                        ],
-                    )
-                ).lower()
-            ]
-
-        since_dt = _parse_iso(since)
-        until_dt = _parse_iso(until)
-        if since_dt is not None:
-            all_executions = [
-                e for e in all_executions if e.started_at and e.started_at >= since_dt
-            ]
-        if until_dt is not None:
-            all_executions = [
-                e for e in all_executions if e.started_at and e.started_at <= until_dt
-            ]
+        if filters is not None:
+            all_executions = filters.apply(all_executions)
 
         # A record with neither timestamp sorts last. Comparing it to "" raised
         # TypeError against the datetimes, which persisted runs made reachable.

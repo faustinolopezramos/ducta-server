@@ -44,6 +44,7 @@ from ducta_server.server.dependencies import (
     require_permission,
 )
 from ducta_server.server.exceptions import http_error_on
+from ducta_server.server.execution.manager_reads import ExecutionFilter
 from ducta_server.server.models.execution import ExecutionListResponse
 
 _NODE_NAME_RE = re.compile(r"^[A-Za-z0-9_\-\.]+\Z")
@@ -342,10 +343,7 @@ async def get_node_executions(
     """Return the last N executions for a specific node, ordered by start time desc."""
     _validate_node_name(name)
     executions, total = exec_manager.list_executions_paginated(
-        skip=skip,
-        limit=limit,
-        node_name=name,
-        workspace=source_path,
+        ExecutionFilter(node_name=name), skip=skip, limit=limit, workspace=source_path
     )
     return ExecutionListResponse(
         executions=executions, count=len(executions), total=total, skip=skip, limit=limit

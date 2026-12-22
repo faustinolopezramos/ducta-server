@@ -74,7 +74,7 @@ def api(project) -> TestClient:
     from ducta_server.server.main import create_app
 
     class _NoRuns:
-        def list_executions_paginated(self, **kwargs):
+        def list_executions_paginated(self, *args, **kwargs):
             return [], 0
 
     app = create_app()

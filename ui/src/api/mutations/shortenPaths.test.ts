@@ -24,4 +24,11 @@ describe("apiErrorMessage", () => {
     };
     expect(apiErrorMessage(error)).toBe("Pipeline 'x' cannot be saved: ['active'] are not pipeline settings");
   });
+
+  it("reads the problems of a route's HTTPException (the server's HTTP_ERROR shape)", () => {
+    const error = {
+      response: { status: 422, data: { error: "HTTP_ERROR", message: "The request has problems", detail: { problems: ["a is missing", "b is late"] } } },
+    };
+    expect(apiErrorMessage(error)).toBe("The request has problems: a is missing; b is late");
+  });
 });

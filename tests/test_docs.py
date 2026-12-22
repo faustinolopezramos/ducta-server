@@ -194,6 +194,15 @@ def test_the_docs_name_the_sections_the_web_app_has(path):
 
 
 def test_the_docs_do_not_cite_decisions_nobody_can_read():
-    """Decision records are not published, so no page names them."""
-    cited = [_id(p) for p in USER_DOCS if re.search(r"\bADR \d", p.read_text(encoding="utf-8"))]
+    """The project keeps no decision records, so no page, comment or file names one."""
+    sources = [
+        *USER_DOCS,
+        REPO / "CHANGELOG.md",
+        REPO / "pyproject.toml",
+        *sorted((REPO / "src").rglob("*.py")),
+        *sorted((REPO / "src").rglob("*.md")),
+        *sorted(p for p in (REPO / "tests").rglob("*.py") if p != Path(__file__).resolve()),
+    ]
+    adr = re.compile(r"\bADR[ -]?\d")
+    cited = [_id(p) for p in sources if adr.search(p.read_text(encoding="utf-8"))]
     assert not cited

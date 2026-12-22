@@ -29,6 +29,7 @@ from typing import Any, Dict, List, Optional
 from ducta import state
 from fastapi import Request, Response
 from fastapi.concurrency import run_in_threadpool
+from loguru import logger
 
 from ducta_server.server.config import Settings
 
@@ -75,8 +76,8 @@ async def maybe_write_audit(
             body = await request.json()
             if isinstance(body, dict):
                 username_attempted = body.get("username")
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001 — the entry is written without the name
+            logger.debug("Audit: could not read the attempted username ({})", exc)
 
     try:
         from ducta_server.server.utils.audit import write_audit_entry
@@ -99,5 +100,12 @@ async def maybe_write_audit(
             username_attempted=username_attempted,
             data_reads=data_reads or None,
         )
-    except Exception:  # noqa: BLE001
-        pass  # Audit failure must never break the response
+    except Exception as exc:  # noqa: BLE001 — an audit failure must never break the response
+        logger.warning(
+            "Audit: could not record {} {} (status {}, request {}): {}",
+            request.method,
+            request.url.path,
+            response.status_code,
+            request_id,
+            exc,
+        )

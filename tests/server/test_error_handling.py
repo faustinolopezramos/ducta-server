@@ -61,6 +61,20 @@ def client() -> TestClient:
         with http_error_on(code):
             raise ValueError("bad input")
 
+    @app.get("/problems")
+    async def problems() -> dict:
+        raise HTTPException(status_code=422, detail={"problems": ["a is missing", "b is late"]})
+
+    @app.get("/problems-with-message")
+    async def problems_with_message() -> dict:
+        raise HTTPException(
+            status_code=422, detail={"message": "The intent has problems", "problems": ["x"]}
+        )
+
+    @app.get("/text")
+    async def text() -> dict:
+        raise HTTPException(status_code=409, detail="Already exists")
+
     return TestClient(app, raise_server_exceptions=False)
 
 
@@ -71,6 +85,27 @@ def test_custom_validator_error_is_422_with_request_id(client):
     assert body["error"] == "VALIDATION_ERROR"
     assert body["request_id"]
     assert "never valid" in str(body["detail"])
+
+
+def test_a_list_of_problems_reaches_the_client_as_a_list(client):
+    # It used to be sent as str() of the dict: "{'problems': [...]}" in a toast, and the
+    # UI's reading of `detail.problems` found nothing.
+    body = client.get("/problems").json()
+    assert body["message"] == "The request has problems"
+    assert body["detail"] == {"problems": ["a is missing", "b is late"]}
+
+
+def test_a_structured_detail_keeps_its_own_message(client):
+    body = client.get("/problems-with-message").json()
+    assert body["message"] == "The intent has problems"
+    assert body["detail"]["problems"] == ["x"]
+
+
+def test_a_text_detail_is_the_message_as_before(client):
+    resp = client.get("/text")
+    assert resp.status_code == 409
+    assert resp.json()["message"] == "Already exists"
+    assert "detail" not in resp.json()
 
 
 def test_mlops_not_found_maps_to_404(client):

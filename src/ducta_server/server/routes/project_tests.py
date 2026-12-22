@@ -18,7 +18,7 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 
 Node snapshot tests: generate, list and run them.
-Served under ``/projects`` by ``ducta_server.server.routes.projects``, which includes this router.
+Served under ``/projects`` by ``ducta_server.server.routes.projects`` (its ``__init__``), which includes this router.
 """
 
 from __future__ import annotations

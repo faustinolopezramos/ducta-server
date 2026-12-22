@@ -15,8 +15,8 @@ from pathlib import Path
 import ducta
 import pytest
 
-from ducta_server.ai.agents.architect.blueprint import PipelineSpec
-from ducta_server.ai.agents.architect.build import module_problems
+from ducta_server.agents.architect.blueprint import PipelineSpec
+from ducta_server.agents.architect.build import module_problems
 from ducta_server.ai.config import AIConfig
 from ducta_server.ai.errors import AIConfigError
 from ducta_server.ai.explain import _code_around
@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 
 def test_architect_refuses_a_required_keyword_only_parameter():
-    from ducta_server.ai.agents.architect.blueprint import NodeSpec
+    from ducta_server.agents.architect.blueprint import NodeSpec
 
     pipe = PipelineSpec(
         name="silver.x",

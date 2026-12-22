@@ -27,10 +27,10 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, cast
+from typing import Annotated, Any, Dict, List, Optional, cast
 
-import msgpack  # type: ignore
-from fastapi import (  # type: ignore
+import msgpack
+from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
@@ -39,7 +39,7 @@ from fastapi import (  # type: ignore
     WebSocketDisconnect,
 )
 from fastapi.concurrency import run_in_threadpool
-from loguru import logger  # type: ignore
+from loguru import logger
 
 from ducta_server.server.config import Settings, get_settings
 from ducta_server.server.dependencies import (
@@ -57,6 +57,7 @@ from ducta_server.server.dependencies import (
 )
 from ducta_server.server.exceptions import ExecutionNotFoundError, http_error_on
 from ducta_server.server.execution.manager import ExecutionManager
+from ducta_server.server.execution.manager_reads import ExecutionFilter
 from ducta_server.server.models.execution import (
     BulkCancelRequest,
     BulkCancelResponse,
@@ -108,36 +109,16 @@ async def get_queue_status(exec_manager: ExecutionManagerDep) -> QueueStatusResp
 async def list_executions(
     exec_manager: ExecutionManagerDep,
     current_user: CurrentUserDep,
+    filters: Annotated[ExecutionFilter, Depends()],
     skip: int = 0,
     limit: int = 50,
-    pipeline_name: Optional[str] = None,
-    node_name: Optional[str] = None,
-    status: Optional[str] = None,
-    env: Optional[str] = None,
-    since: Optional[str] = None,
-    until: Optional[str] = None,
-    sweep_id: Optional[str] = None,
-    project_id: Optional[str] = None,
-    q: Optional[str] = None,
     workspace: OptionalSourcePathDep = None,
 ) -> ExecutionListResponse:
     user_id = current_user.id if current_user else None
     # Only this workspace's runs: the run store is shared, and project ids repeat
     # across workspaces (a copy of a project lists as the same project).
     executions, total = exec_manager.list_executions_paginated(
-        skip=skip,
-        limit=limit,
-        user_id=user_id,
-        pipeline_name=pipeline_name,
-        node_name=node_name,
-        status=status,
-        env=env,
-        since=since,
-        until=until,
-        sweep_id=sweep_id,
-        project_id=project_id,
-        q=q,
-        workspace=workspace,
+        filters, skip=skip, limit=limit, user_id=user_id, workspace=workspace
     )
     return ExecutionListResponse(
         executions=executions, count=len(executions), total=total, skip=skip, limit=limit
@@ -618,6 +599,87 @@ _TERMINAL_STATUSES = frozenset({"success", "failed", "cancelled", "interrupted"}
 ws_router = APIRouter(prefix="/ws", tags=["WebSocket"])
 
 
+class _LogSocket:
+    """A run's log socket once accepted: its heartbeat, which also re-checks the
+    token now and then, and the batches it sends."""
+
+    def __init__(
+        self, websocket: WebSocket, settings: Settings, token: Any, project_id: Optional[str]
+    ) -> None:
+        self.websocket = websocket
+        self.settings = settings
+        self.token = token
+        self.project_id = project_id
+        self.token_validated_at = datetime.now(tz=timezone.utc)
+        self.last_activity = datetime.now(tz=timezone.utc)
+
+    async def heartbeat(self) -> None:
+        """Every interval: close an idle socket, ping, and re-check the token."""
+        try:
+            while True:
+                await asyncio.sleep(_WS_HEARTBEAT_INTERVAL)
+                now = datetime.now(tz=timezone.utc)
+                if (now - self.last_activity).total_seconds() > _WS_INACTIVITY_TIMEOUT:
+                    await self.websocket.close(code=1000, reason="Inactivity timeout")
+                    return
+                try:
+                    await self.websocket.send_json(
+                        {"type": "heartbeat", "timestamp": now.isoformat()}
+                    )
+                    self.last_activity = now
+                except Exception as exc:  # noqa: BLE001 — logged: the socket is gone
+                    logger.debug(
+                        "WebSocket heartbeat send failed (socket likely closed): {exc}", exc=exc
+                    )
+                    return
+                elapsed = (now - self.token_validated_at).total_seconds()
+                if elapsed > _WS_TOKEN_REVALIDATION_INTERVAL and not await self._still_allowed(now):
+                    return
+        except asyncio.CancelledError:
+            return
+        except Exception as exc:  # noqa: BLE001 — logged: answered as an error, the server keeps serving
+            logger.debug("WebSocket heartbeat loop exiting unexpectedly: {exc}", exc=exc)
+
+    async def _still_allowed(self, now: datetime) -> bool:
+        """Whether the token still reads the run; closes the socket when not."""
+        try:
+            user = await _with_project_roles(
+                await resolve_websocket_user(self.settings, self.token)
+            )
+        except WebSocketAuthError as e:
+            await self.websocket.close(code=e.code, reason=e.reason)
+            return False
+        if self.settings.auth_enabled and not user.has_permission(
+            "execution.read", self.project_id
+        ):
+            await self.websocket.close(code=1008, reason="Token invalid or permissions revoked")
+            return False
+        self.token_validated_at = now
+        return True
+
+    async def pump(self, batches: Any) -> None:
+        """Send each batch of log entries (msgpack when asked) until the run ends."""
+        use_msgpack = self.websocket.query_params.get("format") == "msgpack"
+        async for batch in batches:
+            try:
+                self.last_activity = datetime.now(tz=timezone.utc)
+                data = [entry.as_serialized_dict() for entry in batch]
+                if use_msgpack:
+                    await self.websocket.send_bytes(msgpack.packb(data, use_bin_type=True))
+                else:
+                    await self.websocket.send_json(data)
+            except Exception:  # noqa: BLE001 — the client went away: stop sending
+                break
+        await self.websocket.close(code=1000, reason="Stream completed")
+
+
+async def _close_quietly(websocket: WebSocket, code: int, reason: str) -> None:
+    try:
+        await websocket.close(code=code, reason=reason)
+    except Exception:  # noqa: BLE001 — ignored: the socket may already be closed
+        pass
+
+
 @ws_router.websocket("/logs/{execution_id}")
 async def stream_logs_ws(
     websocket: WebSocket,
@@ -636,86 +698,19 @@ async def stream_logs_ws(
     if user is None:
         return
 
-    token = extract_ws_token(websocket)
-
     await websocket.accept()
     logger.info("WebSocket connected for execution {id}", id=execution_id)
-
-    token_validated_at = datetime.now(tz=timezone.utc)
-    last_activity = datetime.now(tz=timezone.utc)
-
-    async def heartbeat_and_validate():
-        nonlocal token_validated_at, last_activity
-        while True:
-            try:
-                await asyncio.sleep(_WS_HEARTBEAT_INTERVAL)
-                now = datetime.now(tz=timezone.utc)
-                if (now - last_activity).total_seconds() > _WS_INACTIVITY_TIMEOUT:
-                    await websocket.close(code=1000, reason="Inactivity timeout")
-                    return
-                try:
-                    await websocket.send_json({"type": "heartbeat", "timestamp": now.isoformat()})
-
-                    last_activity = now
-                except Exception as exc:  # noqa: BLE001 — logged: answered as an error, the server keeps serving
-                    logger.debug(
-                        "WebSocket heartbeat send failed (socket likely closed): {exc}", exc=exc
-                    )
-                    return
-
-                if (now - token_validated_at).total_seconds() > _WS_TOKEN_REVALIDATION_INTERVAL:
-                    try:
-                        revalidated_user = await _with_project_roles(
-                            await resolve_websocket_user(settings, token)
-                        )
-                        if settings.auth_enabled and not revalidated_user.has_permission(
-                            "execution.read", project_id
-                        ):
-                            await websocket.close(
-                                code=1008, reason="Token invalid or permissions revoked"
-                            )
-                            return
-                        token_validated_at = now
-                    except WebSocketAuthError as e:
-                        await websocket.close(code=e.code, reason=e.reason)
-                        return
-            except asyncio.CancelledError:
-                return
-            except Exception as exc:  # noqa: BLE001 — logged: answered as an error, the server keeps serving
-                logger.debug("WebSocket heartbeat loop exiting unexpectedly: {exc}", exc=exc)
-                return
-
-    hb_task = asyncio.create_task(heartbeat_and_validate())
-
-    use_msgpack = websocket.query_params.get("format") == "msgpack"
-
+    socket = _LogSocket(websocket, settings, extract_ws_token(websocket), project_id)
+    hb_task = asyncio.create_task(socket.heartbeat())
     try:
-        async for batch in exec_manager.stream_logs(execution_id, user_id=user.id):
-            try:
-                last_activity = datetime.now(tz=timezone.utc)
-                data = [entry.as_serialized_dict() for entry in batch]
-                if use_msgpack:
-                    await websocket.send_bytes(msgpack.packb(data, use_bin_type=True))
-                else:
-                    await websocket.send_json(data)
-            except Exception:  # noqa: BLE001 — answered as an error, the server keeps serving
-                break
-
-        await websocket.close(code=1000, reason="Stream completed")
-
+        await socket.pump(exec_manager.stream_logs(execution_id, user_id=user.id))
     except ExecutionNotFoundError as exc:
-        try:
-            await websocket.close(code=1008, reason=f"Execution not found: {exc.message}")
-        except Exception:  # noqa: BLE001 — ignored: answered as an error, the server keeps serving
-            pass
+        await _close_quietly(websocket, 1008, f"Execution not found: {exc.message}")
     except WebSocketDisconnect:
         pass
     except Exception as exc:  # noqa: BLE001 — logged: answered as an error, the server keeps serving
         logger.exception("WebSocket error for execution {id}: {exc}", id=execution_id, exc=exc)
-        try:
-            await websocket.close(code=1011, reason="Internal server error")
-        except Exception:  # noqa: BLE001 — ignored: answered as an error, the server keeps serving
-            pass
+        await _close_quietly(websocket, 1011, "Internal server error")
     finally:
         hb_task.cancel()
         try:

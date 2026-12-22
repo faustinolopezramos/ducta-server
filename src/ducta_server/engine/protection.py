@@ -33,7 +33,7 @@ import os
 from pathlib import Path
 from typing import Iterable, List, Optional
 
-from loguru import logger  # type: ignore
+from loguru import logger
 
 DEFAULT_PROTECTED = ("prod", "production")
 

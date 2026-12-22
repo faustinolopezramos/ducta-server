@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import copy
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 _ALIAS = re.compile(r"[^A-Za-z0-9_]")
 SETTABLE = {
@@ -248,167 +248,196 @@ def _node(doc: Any, name: str) -> Any:
 
 def apply_op(doc: Any, op: Dict[str, Any]) -> Dict[str, Any]:
     """Apply one operation to a pipeline document in place; returns its inverse."""
-    from ruamel.yaml.comments import CommentedMap, CommentedSeq
-
     kind = op.get("op")
     name = op.get("node")
     if not isinstance(name, str) or not name:
         raise OpError("every operation names a 'node'")
-
     if kind == "add_node":
-        nodes = doc.setdefault("nodes", CommentedMap())
-        if name in nodes:
-            raise OpError(f"node '{name}' already exists")
-        body = CommentedMap()
-        if op.get("use"):  # an instance of a node template
-            body["use"] = op["use"]
-            if op.get("with"):
-                body["with"] = CommentedMap(op["with"])
-        for key in ("description", "run", "kind"):
-            if op.get(key):
-                body[key] = op[key]
-        inputs = op.get("inputs")
-        if isinstance(inputs, dict) and inputs:
-            body["inputs"] = CommentedMap(inputs)
-        elif isinstance(inputs, list) and inputs:
-            body["inputs"] = CommentedSeq(inputs)
-        outputs = op.get("outputs")
-        if outputs:
-            body["outputs"] = CommentedSeq(outputs)
-        for key, value in (op.get("body") or {}).items():
-            body[key] = copy.deepcopy(value)
-        before = op.get("before")
-        if isinstance(before, str) and before in nodes:
-            # Back where it was (an undo of remove_node): of the comments above
-            # `before`, its own last `before_comments` lines stay with it; the rest
-            # were written above this node.
-            lines = _take_above(doc, before, _node_column(nodes))
-            own = op.get("before_comments")
-            own = min(own, len(lines)) if isinstance(own, int) and own > 0 else 0
-            nodes.insert(list(nodes.keys()).index(before), name, body)
-            _put_above(nodes, name, lines[: len(lines) - own])
-            _put_above(nodes, before, lines[len(lines) - own :])
-            return {"op": "remove_node", "node": name}
-        # The last node's trailing comments stay above the new one, still the last node's.
-        tail = _take_node_tail(doc) if len(nodes) else []
-        nodes[name] = body
-        if tail:
-            nodes.ca.items[name] = [None, tail, None, None]
-        return {"op": "remove_node", "node": name}
-
+        return _add_node(doc, name, op)
     node = _node(doc, name)
+    edit = _NODE_OPS.get(kind) if isinstance(kind, str) else None
+    if edit is None:
+        raise OpError(f"unknown operation '{kind}'")
+    return edit(doc, node, name, op)
 
-    if kind == "remove_node":
-        body = _plain(node)
-        nodes = doc["nodes"]
-        names = list(nodes.keys())
-        following = names[names.index(name) + 1] if names.index(name) + 1 < len(names) else None
-        if following is not None:
-            # No comment leaves with the node: the ones above it and the ones above
-            # the next node (ruamel keeps those in this node's tail) stay, above the
-            # next node. The undo puts the node back between them.
-            column = _node_column(nodes)
-            above_this = _take_above(doc, name, column)
-            above_next = _take_above(doc, following, column)
-            del nodes[name]
-            nodes.ca.items.pop(name, None)
-            _put_above(nodes, following, above_this + above_next)
-            return {
-                "op": "add_node",
-                "node": name,
-                "body": body,
-                "before": following,
-                "before_comments": len(above_next),
-            }
-        # The comments written above the last node belong to the one before it: they
-        # stay after the last one.
-        before = nodes.ca.items.get(name)
-        kept = [t for t in (before[1] or [])] if before and len(before) > 1 else []
+
+def _add_node(doc: Any, name: str, op: Dict[str, Any]) -> Dict[str, Any]:
+    from ruamel.yaml.comments import CommentedMap, CommentedSeq
+
+    nodes = doc.setdefault("nodes", CommentedMap())
+    if name in nodes:
+        raise OpError(f"node '{name}' already exists")
+    body = CommentedMap()
+    if op.get("use"):  # an instance of a node template
+        body["use"] = op["use"]
+        if op.get("with"):
+            body["with"] = CommentedMap(op["with"])
+    for key in ("description", "run", "kind"):
+        if op.get(key):
+            body[key] = op[key]
+    inputs = op.get("inputs")
+    if isinstance(inputs, dict) and inputs:
+        body["inputs"] = CommentedMap(inputs)
+    elif isinstance(inputs, list) and inputs:
+        body["inputs"] = CommentedSeq(inputs)
+    outputs = op.get("outputs")
+    if outputs:
+        body["outputs"] = CommentedSeq(outputs)
+    for key, value in (op.get("body") or {}).items():
+        body[key] = copy.deepcopy(value)
+    before = op.get("before")
+    if isinstance(before, str) and before in nodes:
+        # Back where it was (an undo of remove_node): of the comments above
+        # `before`, its own last `before_comments` lines stay with it; the rest
+        # were written above this node.
+        lines = _take_above(doc, before, _node_column(nodes))
+        own = op.get("before_comments")
+        own = min(own, len(lines)) if isinstance(own, int) and own > 0 else 0
+        nodes.insert(list(nodes.keys()).index(before), name, body)
+        _put_above(nodes, name, lines[: len(lines) - own])
+        _put_above(nodes, before, lines[len(lines) - own :])
+        return {"op": "remove_node", "node": name}
+    # The last node's trailing comments stay above the new one, still the last node's.
+    tail = _take_node_tail(doc) if len(nodes) else []
+    nodes[name] = body
+    if tail:
+        nodes.ca.items[name] = [None, tail, None, None]
+    return {"op": "remove_node", "node": name}
+
+
+def _remove_node(doc: Any, node: Any, name: str, op: Dict[str, Any]) -> Dict[str, Any]:
+    body = _plain(node)
+    nodes = doc["nodes"]
+    names = list(nodes.keys())
+    following = names[names.index(name) + 1] if names.index(name) + 1 < len(names) else None
+    if following is not None:
+        # No comment leaves with the node: the ones above it and the ones above
+        # the next node (ruamel keeps those in this node's tail) stay, above the
+        # next node. The undo puts the node back between them.
+        column = _node_column(nodes)
+        above_this = _take_above(doc, name, column)
+        above_next = _take_above(doc, following, column)
         del nodes[name]
         nodes.ca.items.pop(name, None)
-        if kept:
-            _give_node_tail(doc, kept)
-        return {"op": "add_node", "node": name, "body": body}
+        _put_above(nodes, following, above_this + above_next)
+        return {
+            "op": "add_node",
+            "node": name,
+            "body": body,
+            "before": following,
+            "before_comments": len(above_next),
+        }
+    # The comments written above the last node belong to the one before it: they
+    # stay after the last one.
+    before = nodes.ca.items.get(name)
+    kept = [t for t in (before[1] or [])] if before and len(before) > 1 else []
+    del nodes[name]
+    nodes.ca.items.pop(name, None)
+    if kept:
+        _give_node_tail(doc, kept)
+    return {"op": "add_node", "node": name, "body": body}
 
-    if kind == "connect":
-        dataset = op.get("dataset")
-        if not isinstance(dataset, str) or not dataset:
-            raise OpError("connect needs a 'dataset'")
-        inputs = node.get("inputs")
-        if inputs is None:
-            alias = op.get("alias") or default_alias(dataset, [])
-            node["inputs"] = CommentedMap({alias: dataset})
-        elif isinstance(inputs, dict):
-            if dataset in inputs.values():
-                raise OpError(f"node '{name}' already reads '{dataset}'")
-            alias = op.get("alias") or default_alias(dataset, list(inputs.keys()))
-            if alias in inputs:
-                raise OpError(f"node '{name}' already has an input named '{alias}'")
-            inputs[alias] = dataset
-        elif isinstance(inputs, list):
-            if dataset in inputs:
-                raise OpError(f"node '{name}' already reads '{dataset}'")
-            alias = None
-            inputs.append(dataset)
-        else:
-            raise OpError(f"node '{name}' has inputs this cannot edit")
-        return {"op": "disconnect", "node": name, "dataset": dataset, "alias": alias}
 
-    if kind == "disconnect":
-        dataset = op.get("dataset")
-        inputs = node.get("inputs")
-        alias = None
-        if isinstance(inputs, dict):
-            keys = [k for k, v in inputs.items() if v == dataset]
-            if not keys:
-                raise OpError(f"node '{name}' does not read '{dataset}'")
-            alias = str(keys[0])
-            del inputs[keys[0]]
-        elif isinstance(inputs, list) and dataset in inputs:
-            inputs.remove(dataset)
-        else:
+def _dataset(op: Dict[str, Any]) -> str:
+    dataset = op.get("dataset")
+    if not isinstance(dataset, str) or not dataset:
+        raise OpError(f"{op.get('op')} needs a 'dataset'")
+    return dataset
+
+
+def _connect(doc: Any, node: Any, name: str, op: Dict[str, Any]) -> Dict[str, Any]:
+    from ruamel.yaml.comments import CommentedMap
+
+    dataset = _dataset(op)
+    inputs = node.get("inputs")
+    alias: Optional[str] = None
+    if inputs is None:
+        alias = op.get("alias") or default_alias(dataset, [])
+        node["inputs"] = CommentedMap({alias: dataset})
+    elif isinstance(inputs, dict):
+        if dataset in inputs.values():
+            raise OpError(f"node '{name}' already reads '{dataset}'")
+        alias = op.get("alias") or default_alias(dataset, list(inputs.keys()))
+        if alias in inputs:
+            raise OpError(f"node '{name}' already has an input named '{alias}'")
+        inputs[alias] = dataset
+    elif isinstance(inputs, list):
+        if dataset in inputs:
+            raise OpError(f"node '{name}' already reads '{dataset}'")
+        inputs.append(dataset)
+    else:
+        raise OpError(f"node '{name}' has inputs this cannot edit")
+    return {"op": "disconnect", "node": name, "dataset": dataset, "alias": alias}
+
+
+def _disconnect(doc: Any, node: Any, name: str, op: Dict[str, Any]) -> Dict[str, Any]:
+    dataset = op.get("dataset")
+    inputs = node.get("inputs")
+    alias = None
+    if isinstance(inputs, dict):
+        keys = [k for k, v in inputs.items() if v == dataset]
+        if not keys:
             raise OpError(f"node '{name}' does not read '{dataset}'")
-        if not inputs:
-            del node["inputs"]
-        return {"op": "connect", "node": name, "dataset": dataset, "alias": alias}
+        alias = str(keys[0])
+        del inputs[keys[0]]
+    elif isinstance(inputs, list) and dataset in inputs:
+        inputs.remove(dataset)
+    else:
+        raise OpError(f"node '{name}' does not read '{dataset}'")
+    if not inputs:
+        del node["inputs"]
+    return {"op": "connect", "node": name, "dataset": dataset, "alias": alias}
 
-    if kind in ("add_output", "remove_output"):
-        dataset = op.get("dataset")
-        if not isinstance(dataset, str) or not dataset:
-            raise OpError(f"{kind} needs a 'dataset'")
-        outputs = node.get("outputs")
-        if kind == "add_output":
-            if outputs is None:
-                node["outputs"] = CommentedSeq([dataset])
-            elif dataset in outputs:
-                raise OpError(f"node '{name}' already writes '{dataset}'")
-            else:
-                outputs.append(dataset)
-            return {"op": "remove_output", "node": name, "dataset": dataset}
-        if not outputs or dataset not in outputs:
-            raise OpError(f"node '{name}' does not write '{dataset}'")
-        outputs.remove(dataset)
-        if not outputs:
-            del node["outputs"]
-        return {"op": "add_output", "node": name, "dataset": dataset}
 
-    if kind == "set":
-        field = op.get("key")
-        if field not in SETTABLE:
-            raise OpError(
-                f"'{field}' cannot be set this way (one of: {', '.join(sorted(SETTABLE))})"
-            )
-        old = _plain(node.get(field)) if field in node else None
-        value = op.get("value")
-        if value is None:
-            node.pop(field, None)
-        elif field in node:
-            node[field] = copy.deepcopy(value)
-        else:
-            node.insert(_quiet_position(node), field, copy.deepcopy(value))
-        return {"op": "set", "node": name, "key": field, "value": old}
+def _add_output(doc: Any, node: Any, name: str, op: Dict[str, Any]) -> Dict[str, Any]:
+    from ruamel.yaml.comments import CommentedSeq
 
-    raise OpError(f"unknown operation '{kind}'")
+    dataset = _dataset(op)
+    outputs = node.get("outputs")
+    if outputs is None:
+        node["outputs"] = CommentedSeq([dataset])
+    elif dataset in outputs:
+        raise OpError(f"node '{name}' already writes '{dataset}'")
+    else:
+        outputs.append(dataset)
+    return {"op": "remove_output", "node": name, "dataset": dataset}
+
+
+def _remove_output(doc: Any, node: Any, name: str, op: Dict[str, Any]) -> Dict[str, Any]:
+    dataset = _dataset(op)
+    outputs = node.get("outputs")
+    if not outputs or dataset not in outputs:
+        raise OpError(f"node '{name}' does not write '{dataset}'")
+    outputs.remove(dataset)
+    if not outputs:
+        del node["outputs"]
+    return {"op": "add_output", "node": name, "dataset": dataset}
+
+
+def _set(doc: Any, node: Any, name: str, op: Dict[str, Any]) -> Dict[str, Any]:
+    field = op.get("key")
+    if field not in SETTABLE:
+        raise OpError(f"'{field}' cannot be set this way (one of: {', '.join(sorted(SETTABLE))})")
+    old = _plain(node.get(field)) if field in node else None
+    value = op.get("value")
+    if value is None:
+        node.pop(field, None)
+    elif field in node:
+        node[field] = copy.deepcopy(value)
+    else:
+        node.insert(_quiet_position(node), field, copy.deepcopy(value))
+    return {"op": "set", "node": name, "key": field, "value": old}
+
+
+#: The operations on a node that exists: ``(doc, node, name, op) -> inverse``.
+_NODE_OPS: Dict[str, Callable[[Any, Any, str, Dict[str, Any]], Dict[str, Any]]] = {
+    "remove_node": _remove_node,
+    "connect": _connect,
+    "disconnect": _disconnect,
+    "add_output": _add_output,
+    "remove_output": _remove_output,
+    "set": _set,
+}
 
 
 def apply_ops(doc: Any, ops: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

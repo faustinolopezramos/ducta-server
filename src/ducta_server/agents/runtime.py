@@ -35,7 +35,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from ducta_server.agents import audits, journey
+from ducta_server.agents import action_log, audits, journey
 from ducta_server.agents.base import Context, MeteredProvider
 from ducta_server.agents.director import Director
 from ducta_server.agents.ledger import (
@@ -51,6 +51,9 @@ from ducta_server.agents.ledger import (
     now,
 )
 from ducta_server.agents.specialists import SPECIALISTS
+
+#: The name the Director's actions are logged under (:mod:`ducta_server.agents.action_log`).
+AGENT = "director"
 
 
 class AgentError(Exception):
@@ -402,6 +405,18 @@ class Runtime:
             )
         self.ledger.add_decision(
             GateDecision(new_id(), goal_id, gate.name, decision, _person(person), note.strip())
+        )
+        # The same history every agent writes (Sentinel's and Architect's actions):
+        # what a person let an agent do, or sent back, in one place per project.
+        action_log.record(
+            Path(project_root),
+            AGENT,
+            f"gate.{gate.name}",
+            target={"goal": goal_id, "request": goal.request},
+            result=decision,
+            reason=note.strip(),
+            actor=str(person.get("username") or person.get("id") or "") or None,
+            action_result=outcome or None,
         )
         goal = self.ledger.get_goal(goal_id)
         goal.state = gate.leads_to if decision == "approved" else gate.rejected_to

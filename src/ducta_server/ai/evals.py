@@ -881,7 +881,7 @@ def run_case(
                     add=True,
                 )
         elif case.kind == "architect":
-            from ducta_server.ai.agents.architect.design import NeedsAnswers, design
+            from ducta_server.agents.architect.design import NeedsAnswers, design
 
             try:
                 blueprint = design(root, case.prompt, provider, should_stop=should_stop)

@@ -29,6 +29,7 @@ Save this as ``api_demo.py``, next to ``my_project/``:
    from ducta import PipelineExecutor
 
    from ducta_server.server.execution.manager import ExecutionManager
+   from ducta_server.server.execution.runner import RunSpec
    from ducta_server.server.models.execution import ExecuteRequest
    from ducta_server.server.workspace.manager import WorkspaceManager
 
@@ -49,11 +50,13 @@ Save this as ``api_demo.py``, next to ``my_project/``:
 
        # Runs in the background on the server's event loop.
        execution = EXEC_MANAGER.execute(
-           source_path=PROJECT_ROOT,
-           pipeline_name=pipeline_name,
-           env=body.env,
-           start_date=body.start_date,
-           end_date=body.end_date,
+           RunSpec(
+               source_path=PROJECT_ROOT,
+               pipeline_name=pipeline_name,
+               env=body.env,
+               start_date=body.start_date,
+               end_date=body.end_date,
+           )
        )
        return {"execution_id": execution.id, "status": execution.status}
 

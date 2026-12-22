@@ -50,7 +50,7 @@ from __future__ import annotations
 from typing import Any, List, Optional
 from urllib.parse import urlsplit
 
-from loguru import logger  # type: ignore
+from loguru import logger
 
 __all__ = [
     "RequestGuardMiddleware",
@@ -237,7 +237,7 @@ class RequestGuardMiddleware:
             # Close before accept: the handshake fails and no handler runs.
             await send({"type": "websocket.close", "code": 1008, "reason": reason})
             return
-        from starlette.responses import JSONResponse  # type: ignore
+        from starlette.responses import JSONResponse
 
         await JSONResponse({"detail": reason}, status_code=status)(scope, receive, send)
 

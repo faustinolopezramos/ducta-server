@@ -28,7 +28,6 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from pydantic import BaseModel, Field
 
 from ducta_server.server.models.spec import pipeline_node_names
-from ducta_server.server.services.dataset_service import io_names, node_io
 
 
 class DependencyEdge(BaseModel):
@@ -43,62 +42,65 @@ class DependencyEdge(BaseModel):
 
 
 def build_dependency_graph(
-    pipelines: Dict[str, Any],
-    node_specs: Dict[str, Any],
-    aliases: Optional[Dict[str, str]] = None,
+    project: Any, pipelines: Dict[str, Any]
 ) -> Tuple[Dict[str, List[str]], List[DependencyEdge]]:
-    """Node-level edges across a project's pipelines.
+    """Node-level edges across a project's pipelines, as the engine sees them.
 
-    Returns ``(pipeline → node names, edges)``. An edge is either a node's
-    declared dependency (``explicit``) or an output→input dataset hand-off
-    (``dataset``); a dataset edge that shadows an explicit one is dropped.
+    Returns ``(pipeline → node names, edges)``. The edges are Ducta's own graph
+    (``ducta.project_graph``): a node's declared ``after`` (``explicit``, which hides
+    a dataset edge between the same nodes) or a catalog dataset one node writes and
+    another reads (``dataset``), within a pipeline or across two. *project* is the
+    validated project (``validate_project``); *pipelines* the compiled pipeline specs.
     """
+    from ducta import node_reads, node_writes, project_graph
+
     pipeline_nodes: Dict[str, List[str]] = {
         name: pipeline_node_names(spec)
         for name, spec in pipelines.items()
         if isinstance(spec, dict)
     }
-    # node name → pipeline (first pipeline that declares it wins)
-    node_pipeline: Dict[str, str] = {}
-    for pipe, names in pipeline_nodes.items():
-        for n in names:
-            node_pipeline.setdefault(n, pipe)
-
     edges: List[DependencyEdge] = []
     seen: Set[Tuple[str, str, Optional[str]]] = set()
 
-    def add_edge(src: str, dst: str, dataset: Optional[str], kind: str) -> None:
-        key = (src, dst, dataset if kind == "dataset" else None)
+    def add_edge(
+        src_pipe: str, src: str, dst_pipe: str, dst: str, dataset: Optional[str], kind: str
+    ) -> None:
+        key = (src, dst, dataset)
         if src == dst or key in seen:
             return
         seen.add(key)
         edges.append(
             DependencyEdge(
-                from_pipeline=node_pipeline[src],
+                from_pipeline=src_pipe,
                 from_node=src,
-                to_pipeline=node_pipeline[dst],
+                to_pipeline=dst_pipe,
                 to_node=dst,
                 dataset=dataset,
                 kind=kind,
             )
         )
 
-    # dataset name → producing node (only nodes that belong to this project)
-    producers: Dict[str, str] = {}
-    for node_name in node_pipeline:
-        for out in node_io(node_specs.get(node_name) or {}, "output", aliases):
-            if out:
-                producers.setdefault(out, node_name)
-
-    for node_name in node_pipeline:
-        spec = node_specs.get(node_name) or {}
-        for dep in io_names(spec.get("dependencies")):
-            if dep in node_pipeline:
-                add_edge(dep, node_name, None, "explicit")
-        for inp in node_io(spec, "input", aliases):
-            producer = producers.get(inp)
-            if producer and (producer, node_name, None) not in seen:
-                add_edge(producer, node_name, inp, "dataset")
+    graph = project_graph(project)["pipelines"]
+    for pipe, entry in graph.items():
+        for target, waits in entry["nodes"].items():
+            for edge in waits:
+                if edge["declared"]:
+                    add_edge(pipe, edge["source"], pipe, target, None, "explicit")
+                    continue
+                for dataset in edge["datasets"]:
+                    add_edge(pipe, edge["source"], pipe, target, dataset, "dataset")
+        readers = project.pipelines[pipe].nodes
+        for edge in entry["depends_on"]:
+            writers = project.pipelines[edge["source"]].nodes
+            for dataset in edge["datasets"]:
+                writer = next(
+                    (n for n, node in writers.items() if dataset in node_writes(node)), None
+                )
+                if writer is None:
+                    continue
+                for reader, node in readers.items():
+                    if dataset in node_reads(node):
+                        add_edge(edge["source"], writer, pipe, reader, dataset, "dataset")
 
     return pipeline_nodes, edges
 

@@ -78,7 +78,7 @@ def test_the_ai_block_is_part_of_the_project_schema(tmp_path):
 
 
 def test_sentinel_notes_a_project_that_turns_ai_off(tmp_path):
-    from ducta_server.ai.agents.sentinel.propose import propose
+    from ducta_server.agents.sentinel.propose import propose
 
     root = _with_ai(_project(tmp_path), "server:\n  ai: {enabled: false}\n")
     notes: List[str] = []

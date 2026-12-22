@@ -29,9 +29,9 @@ import time
 import uuid
 from typing import cast
 
-from fastapi import FastAPI, Request, Response  # type: ignore
-from fastapi.middleware.cors import CORSMiddleware  # type: ignore
-from loguru import logger  # type: ignore
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from loguru import logger
 
 from ducta_server.server.config import get_settings
 from ducta_server.server.middleware.audit import maybe_write_audit

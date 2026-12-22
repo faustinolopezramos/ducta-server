@@ -34,7 +34,7 @@ import re
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, Optional, Set, Tuple
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 from ducta import CATALOG_DIR, PIPELINES_DIR, catalog_location, read_project, redact
 
 from ducta_server.ai.apply import apply_draft

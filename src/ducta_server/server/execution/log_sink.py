@@ -63,7 +63,7 @@ def log_entry(timestamp: Any, level: str, message: str, node_id: Optional[str]) 
 def make_log_filter(get_active_id: Any, log_manager: Any):  # noqa: ANN001
     """Return a loguru filter function bound to *log_manager*."""
 
-    def _log_filter(record: dict) -> bool:  # type: ignore[type-arg]
+    def _log_filter(record: dict) -> bool:
         # The API's request log ("-> GET /api/...") is the server's, not the run's:
         # while a run is active every request made meanwhile was attributed to it.
         if (record.get("name") or "").startswith(_SERVER_LOGGERS):

@@ -43,28 +43,6 @@ class ConnectionListResponse(BaseModel):
     connections: List[ConnectionInfo]
 
 
-class ConnectionCreateRequest(BaseModel):
-    """Create (or overwrite) a database connection.
-
-    The password is written to the workspace ``.env`` (which is force-added to
-    ``.gitignore``) and never returned by any read endpoint.
-    """
-
-    name: str = Field(description="Connection identifier (letters, digits, underscore)")
-    type: str = Field(
-        description="Database type: sqlserver, postgresql, mysql, mariadb, oracle, snowflake"
-    )
-    host: str = Field(description="Database host")
-    port: int = Field(description="Database port")
-    database: str = Field(description="Database name")
-    username: str = Field(description="Database username")
-    password: str = Field(description="Database password (stored in .env, never returned)")
-    description: Optional[str] = Field(default=None, description="Optional description")
-    overwrite: bool = Field(
-        default=False, description="Replace an existing connection of the same name"
-    )
-
-
 class ConnectionTestRequest(BaseModel):
     """Test a connection without persisting it."""
 

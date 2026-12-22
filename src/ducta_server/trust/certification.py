@@ -31,9 +31,10 @@ again is refused.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from ducta_server.timeutil import utc_iso_z
 
 FILE = "certification.json"
 
@@ -96,7 +97,7 @@ def certify_run(
         "run_id": certificate.get("run_id", run_id),
         "certificate_hash": certificate.get("certificate_hash"),
         "certified_by": {k: certified_by.get(k) for k in ("id", "username") if certified_by.get(k)},
-        "certified_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "certified_at": utc_iso_z(),
         "checks": list(checks or []),
         "note": note,
     }

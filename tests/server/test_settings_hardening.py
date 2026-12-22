@@ -58,3 +58,30 @@ class TestJwtAlgorithmIsConstrained:
     def test_everything_else_fails_at_startup_not_at_first_login(self, alg):
         with pytest.raises(ValidationError):
             _settings(jwt_algorithm=alg)
+
+
+class TestJwtSecretLength:
+    """HS256 wants a key of at least 32 bytes: a shorter one can be guessed offline from
+    any token it signed, and then anyone signs tokens as admin."""
+
+    def test_a_short_key_is_refused_in_production(self):
+        with pytest.raises(ValidationError, match="shorter than 32 bytes"):
+            _settings(environment="production", jwt_secret_key="x" * 31, auth_enabled=True)
+
+    def test_a_short_key_is_refused_with_accounts_on_an_exposed_address(self):
+        with pytest.raises(ValidationError, match="shorter than 32 bytes"):
+            _settings(auth_enabled=True, host="0.0.0.0", jwt_secret_key="short-key")
+
+    def test_a_short_key_only_warns_with_accounts_on_loopback(self):
+        with pytest.warns(UserWarning, match="shorter than 32 bytes"):
+            Settings(_env_file=None, auth_enabled=True, jwt_secret_key="short-key")
+
+    def test_a_key_of_32_bytes_is_accepted(self):
+        s = _settings(environment="production", jwt_secret_key="x" * 32, auth_enabled=True)
+        assert s.jwt_secret_key == "x" * 32
+
+    def test_default_credentials_name_a_short_key(self):
+        from ducta_server.server.config import default_credentials
+
+        s = _settings(auth_enabled=True, jwt_secret_key="short-key")
+        assert any("shorter than 32 bytes" in f for f in default_credentials(s))

@@ -34,12 +34,11 @@ import hashlib
 import json
 import uuid
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Protocol
 
+from ducta_server.timeutil import utc_iso_z
 
-def now() -> str:
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+now = utc_iso_z
 
 
 def new_id() -> str:

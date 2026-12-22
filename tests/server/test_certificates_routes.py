@@ -215,7 +215,8 @@ class TestReproduce:
         calls: list = []
 
         class _Manager:
-            def execute(self, **kwargs):
+            def execute(self, spec):
+                kwargs = vars(spec)
                 calls.append(kwargs)
                 return {
                     "id": "e1",

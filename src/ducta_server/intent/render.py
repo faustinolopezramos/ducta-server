@@ -29,7 +29,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 from ducta_server.intent.spec import INTENT_SUFFIX, INTENTS_DIR, Intent
 

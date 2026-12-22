@@ -94,6 +94,18 @@ class CertificateVerifyResponse(BaseModel):
         ),
     )
 
+    @classmethod
+    def of(cls, result: Any) -> "CertificateVerifyResponse":
+        """The response for Ducta's ``verify_certificate_data`` result."""
+        return cls(
+            ok=result.ok,
+            run_id=result.run_id,
+            reason=result.reason,
+            signature=result.signature,
+            level=result.level,
+            policy_satisfied=result.policy_satisfied,
+        )
+
 
 class CertificateDiffOutputRow(BaseModel):
     key: str
@@ -252,14 +264,7 @@ async def verify_certificate_endpoint(
     data = _certificate(manager.root, project_id, run_id, env=env)
     signing_root = _project_dir(manager.root, project_id)
     result = verify_certificate_data(data, signing_key=resolve_signing_key_from_dir(signing_root))
-    return CertificateVerifyResponse(
-        ok=result.ok,
-        run_id=result.run_id,
-        reason=result.reason,
-        signature=result.signature,
-        level=result.level,
-        policy_satisfied=result.policy_satisfied,
-    )
+    return CertificateVerifyResponse.of(result)
 
 
 @router.get(
@@ -328,13 +333,17 @@ async def reproduce_certificate(
     from ducta_server.engine.run import reproduction_window
 
     start_date, end_date = reproduction_window(cert, body.start_date, body.end_date)
+    from ducta_server.server.execution.runner import RunSpec
+
     return exec_manager.execute(
-        source_path=exec_source,
-        pipeline_name=str(pipeline),
-        env=str(cert.get("environment_name") or "base"),
-        start_date=start_date,
-        end_date=end_date,
-        project_id=project_id,
-        user_id=current_user.id,
-        reproduce_of=str(cert.get("run_id") or run_id),
+        RunSpec(
+            source_path=exec_source,
+            pipeline_name=str(pipeline),
+            env=str(cert.get("environment_name") or "base"),
+            start_date=start_date,
+            end_date=end_date,
+            project_id=project_id,
+            started_by=current_user.id,
+            reproduce_of=str(cert.get("run_id") or run_id),
+        )
     )

@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import delete, select
 
 from ducta_server.server.db.models import ProjectMemberRow, UserRow
-from ducta_server.server.db.session import get_session_factory
+from ducta_server.server.db.session import require_session_factory
 from ducta_server.server.models.auth import ROLE_PERMISSIONS
 
 
@@ -44,10 +44,9 @@ PROJECT_ROLES = tuple(r for r in ROLE_PERMISSIONS if r not in ("admin", "member"
 
 
 def _factory() -> Any:
-    factory = get_session_factory()
-    if factory is None:
-        raise MemberError("Project roles need the server's database.", status=503)
-    return factory
+    return require_session_factory(
+        MemberError("Project roles need the server's database.", status=503)
+    )
 
 
 class MemberStore:

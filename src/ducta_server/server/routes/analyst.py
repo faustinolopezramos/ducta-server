@@ -49,7 +49,8 @@ from ducta_server.analyst.plan import InvalidPlan, parse_plan
 from ducta_server.server.db.stores.analyst_store import AnalystStore
 from ducta_server.server.db.stores.understand_store import UnderstandStore
 from ducta_server.server.dependencies import CurrentUserDep, WorkspaceManagerDep, require_permission
-from ducta_server.server.routes.understand import _can_read_rows, _catalog, _env, _http, _pii, _root
+from ducta_server.server.models.auth import is_admin
+from ducta_server.server.routes.understand import _can_read_rows, _catalog, _env, _pii, _root
 from ducta_server.understand.errors import TooSlow, UnderstandError
 
 router = APIRouter(prefix="/projects", tags=["Analyst"])
@@ -83,21 +84,16 @@ class PlanIn(BaseModel):
     env: str = "dev"
 
 
-def _is_admin(user: Any) -> bool:
-    return "*" in user.permissions
-
-
 def _owner(user: Any) -> Optional[str]:
     """Whose conversations a person may open: their own; an admin, everyone's."""
-    return None if _is_admin(user) else user.id
+    return None if is_admin(user) else user.id
 
 
 async def _scope(project_id: str, root: Path, env: str, user: Any) -> answering.Scope:
     catalog = _catalog(root)
-    with _http():
-        stored = await _understand.latest_profiles(project_id, env)
-        objects = await _understand.objects(project_id)
-        links = await _understand.relationships(project_id, status="confirmed")
+    stored = await _understand.latest_profiles(project_id, env)
+    objects = await _understand.objects(project_id)
+    links = await _understand.relationships(project_id, status="confirmed")
     pii = {name: _pii(entry) for name, entry in catalog.items()}
     return answering.Scope(
         project_root=root,
@@ -263,10 +259,9 @@ async def list_conversations(
     everyone: bool = Query(default=False, description="Everyone's (admin only)"),
 ) -> List[Dict[str, Any]]:  # fmt: skip
     _root(manager, project_id)
-    if everyone and not _is_admin(current_user):
+    if everyone and not is_admin(current_user):
         raise HTTPException(status_code=403, detail="Only an admin sees everyone's conversations.")
-    with _http():
-        return await _store.conversations(project_id, None if everyone else current_user.id)
+    return await _store.conversations(project_id, None if everyone else current_user.id)
 
 
 @router.post(
@@ -280,10 +275,7 @@ async def create_conversation(
     body: Optional[ConversationIn] = None,
 ) -> Dict[str, Any]:  # fmt: skip
     _root(manager, project_id)
-    with _http():
-        return await _store.create_conversation(
-            project_id, current_user, body.title if body else ""
-        )
+    return await _store.create_conversation(project_id, current_user, body.title if body else "")
 
 
 @router.get(
@@ -296,8 +288,7 @@ async def get_conversation(
     current_user: CurrentUserDep,
 ) -> Dict[str, Any]:  # fmt: skip
     _root(manager, project_id)
-    with _http():
-        return await _store.conversation(project_id, conversation_id, _owner(current_user))
+    return await _store.conversation(project_id, conversation_id, _owner(current_user))
 
 
 @router.delete(
@@ -311,8 +302,7 @@ async def delete_conversation(
     current_user: CurrentUserDep,
 ) -> None:  # fmt: skip
     _root(manager, project_id)
-    with _http():
-        await _store.delete_conversation(project_id, conversation_id, _owner(current_user))
+    await _store.delete_conversation(project_id, conversation_id, _owner(current_user))
 
 
 @router.post(
@@ -332,9 +322,8 @@ async def ask(
     root = _root(manager, project_id)
     env = _env(body.env)
     _can_read_rows(current_user, env, root)
-    with _http():
-        # Only the owner asks in a conversation, an admin included: it is their history.
-        conversation = await _store.conversation(project_id, conversation_id, current_user.id)
+    # Only the owner asks in a conversation, an admin included: it is their history.
+    conversation = await _store.conversation(project_id, conversation_id, current_user.id)
     history = [
         {"question": m["question"], "plan": m["answer"].get("plan")}
         for m in conversation["messages"]
@@ -376,11 +365,10 @@ async def ask(
         conversation_id=conversation_id, error=error, answer=answer,
     )  # fmt: skip
     answer["audit_id"] = audit_id
-    with _http():
-        message = await _store.add_message(
-            project_id, conversation_id, current_user.id, question=question, status=status_,
-            answer=answer, audit_id=audit_id,
-        )  # fmt: skip
+    message = await _store.add_message(
+        project_id, conversation_id, current_user.id, question=question, status=status_,
+        answer=answer, audit_id=audit_id,
+    )  # fmt: skip
     logger.info(
         "Analyst question in project {} by {}: {}", project_id, current_user.username, status_
     )
@@ -399,5 +387,4 @@ async def get_audit(
     project_id: str, manager: WorkspaceManagerDep, limit: int = Query(default=200, ge=1, le=1000)
 ) -> List[Dict[str, Any]]:
     _root(manager, project_id)
-    with _http():
-        return await _store.audit(project_id, limit)
+    return await _store.audit(project_id, limit)

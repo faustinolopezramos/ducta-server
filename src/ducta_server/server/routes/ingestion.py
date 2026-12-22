@@ -35,6 +35,7 @@ from ducta_server.server.dependencies import (
     WorkspaceManagerDep,
     require_permission,
 )
+from ducta_server.server.execution.manager_reads import ExecutionFilter
 from ducta_server.server.models.ingestion import (
     ConnectionInfo,
     ConnectionListResponse,
@@ -191,7 +192,7 @@ async def get_connection_usage(
     executions: List[ConnectionUsageItem] = []
     for pipeline_name in pipelines:
         recent, _total = exec_manager.list_executions_paginated(
-            pipeline_name=pipeline_name, limit=5
+            ExecutionFilter(pipeline_name=pipeline_name), limit=5
         )
         executions.extend(
             ConnectionUsageItem(

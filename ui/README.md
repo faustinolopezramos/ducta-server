@@ -8,7 +8,7 @@
 |---|---|
 | **Purpose** | Visual workspace: build pipelines, edit config/code, run and observe executions |
 | **Layer** | Interface (web front-end) |
-| **Stack** | React 18 · TypeScript 5 · Vite 6 · React Router 7 · TanStack Query · Zustand · Zod |
+| **Stack** | React 19 · TypeScript 5 · Vite 7 · React Router 7 · TanStack Query · Zustand · Zod |
 | **Depends on** | [`ducta_server.server`](../docs/server.rst) over REST + WebSocket |
 | **Used by** | End users (browser); built to `../src/ducta_server/server/ui_dist/` and served by the API (shipped in the `ducta-server` wheel) |
 | **Key entry points** | `main.tsx` / `App.tsx`, `npm run dev`, `npm run build`, `ducta-server ui` |
@@ -51,7 +51,7 @@ The web app is the presentation layer, implementing:
 *   **Quality tooling**: Storybook, Vitest + Testing Library, ESLint, and `ts-prune`.
 
 ### Tech stack
-React 18 · TypeScript 5 · Vite 6 · React Router 7 · TanStack Query 5 · Zustand 5 · Zod 4 · Axios · React Flow · Monaco (+ monaco-yaml) · Ruff WASM · Vitest · Storybook.
+React 19 · TypeScript 5 · Vite 7 · React Router 7 · TanStack Query 5 · Zustand 5 · Zod 4 · Axios · React Flow · Monaco (+ monaco-yaml) · Ruff WASM · Vitest · Storybook.
 
 ---
 

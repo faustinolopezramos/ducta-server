@@ -37,7 +37,7 @@ from ducta_server.analyst import dashboards, products
 from ducta_server.server.db.stores.analysis_store import AnalysisStore
 from ducta_server.server.dependencies import CurrentUserDep, WorkspaceManagerDep, require_permission
 from ducta_server.server.routes import analyst as analyst_routes
-from ducta_server.server.routes.understand import _can_read_rows, _env, _http, _root
+from ducta_server.server.routes.understand import _can_read_rows, _env, _root
 
 router = APIRouter(prefix="/projects", tags=["Data products"])
 READ = [Depends(require_permission("pipeline.read"))]
@@ -77,10 +77,9 @@ class CertifyIn(BaseModel):
 
 @contextmanager
 def errors() -> Iterator[None]:
-    """The analysis errors as HTTP: not certified is 409; the rest as UNDERSTAND's."""
+    """Not certified is 409 (UNDERSTAND's own errors have a handler of their own)."""
     try:
-        with _http():
-            yield
+        yield
     except products.NotCertified as e:
         raise HTTPException(status_code=409, detail=e.message) from e
 

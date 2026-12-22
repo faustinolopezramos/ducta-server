@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from loguru import logger  # type: ignore
+from loguru import logger
 
 from ducta_server.ai.errors import AIConfigError, AIError
 from ducta_server.engine.run import ExitCode
@@ -805,7 +805,7 @@ class AICommands:
 
         if draft.kind == "blueprint":
             # The design itself; its rendered files are stubs until it is built.
-            from ducta_server.ai.agents.architect.design import blueprint_of
+            from ducta_server.agents.architect.design import blueprint_of
 
             try:
                 console.print(

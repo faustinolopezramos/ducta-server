@@ -47,7 +47,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 # Re-exported: the folder's name has one home, next to the other project folders.
 from ducta import INTENTS_DIR

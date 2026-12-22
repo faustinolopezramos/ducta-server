@@ -293,8 +293,8 @@ def main(argv: list) -> int:
         if engine is not None:
             try:
                 engine.shutdown()
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001 — the result is written; the process ends
+                print(f"Ducta: the engine did not shut down cleanly: {exc}", file=sys.stderr)
     return 0 if error is None else 1
 
 
@@ -307,7 +307,7 @@ if __name__ == "__main__":
         for stream in (sys.stdout, sys.stderr):
             try:
                 stream.flush()
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001 — leaving now: a stream that will not flush has nowhere to report to
                 pass
         os._exit(code)
     sys.exit(code)

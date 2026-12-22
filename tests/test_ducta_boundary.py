@@ -136,3 +136,39 @@ def test_no_private_name_of_ducta_is_imported():
         if name.startswith("_") and not name.startswith("__")
     )
     assert not private, "\n".join(private)
+
+
+_CODE_IN_A_STRING = re.compile(r"\b(?:from|import)\s+(ducta\.\w+(?:\.\w+)*)")
+_ENTRY_IN_A_STRING = re.compile(r"\bducta\.\w+(?:\.\w+)*:\w+")
+
+#: What a project's own pipeline code imports from Ducta, taught to the model in prompts
+#: (``from ducta.stream import read_lookup``): the API for pipeline code, not this server's.
+_PIPELINE_CODE_API = {"from ducta.stream", "from ducta.mlrun"}
+
+
+def test_no_string_runs_an_internal_module_of_ducta():
+    """Code handed to another interpreter (``python -c "from ducta.x import y"``) or an
+    entry point (``ducta.x:main``) reaches Ducta as much as an import does; the AST scan
+    above does not see inside strings. ``python -m ducta`` is the public way to run it."""
+    found = []
+    for path in sorted(SRC.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        docstrings = {
+            id(node.body[0].value)
+            for node in ast.walk(tree)
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.body
+            and isinstance(node.body[0], ast.Expr)
+            and isinstance(node.body[0].value, ast.Constant)
+        }
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and id(node) not in docstrings
+            ):
+                for match in (*_CODE_IN_A_STRING.finditer(node.value),
+                              *_ENTRY_IN_A_STRING.finditer(node.value)):  # fmt: skip
+                    if match.group(0) not in _PIPELINE_CODE_API:
+                        found.append(f"{path.relative_to(ROOT)}:{node.lineno}: {match.group(0)}")
+    assert not found, "\n".join(found)

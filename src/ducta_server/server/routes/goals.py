@@ -233,8 +233,8 @@ async def _advance(project_id: str, goal_id: str, root: Path) -> None:
             goal = await _store.get_goal(goal_id)
             goal.note = f"The agents stopped unexpectedly: {type(e).__name__}: {e}"[:500]
             await _store.save_goal(goal)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as note_error:  # noqa: BLE001 — the failure itself is logged above
+            logger.warning("Goal {}: could not record why it stopped ({})", goal_id, note_error)
     finally:
         _running.discard(goal_id)
 

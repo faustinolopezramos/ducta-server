@@ -33,7 +33,7 @@ import shutil
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 from ducta import CATALOG_FILE, PIPELINES_DIR, PROJECT_FILE, find_project_root
 from loguru import logger
 

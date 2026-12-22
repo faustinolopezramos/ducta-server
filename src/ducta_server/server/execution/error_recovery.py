@@ -33,7 +33,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, cast
 
-from loguru import logger  # type: ignore
+from loguru import logger
 
 from ducta_server.server.execution._registry import KeyedRegistry
 from ducta_server.server.utils.fsio import atomic_write_json

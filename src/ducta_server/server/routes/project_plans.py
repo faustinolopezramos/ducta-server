@@ -18,7 +18,7 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 
 Plans before a run: deep preflight, the stream plan and the ML plan.
-Served under ``/projects`` by ``ducta_server.server.routes.projects``, which includes this router.
+Served under ``/projects`` by ``ducta_server.server.routes.projects`` (its ``__init__``), which includes this router.
 """
 
 from __future__ import annotations

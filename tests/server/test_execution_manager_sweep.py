@@ -44,7 +44,8 @@ def manager(calls: List[Dict[str, Any]]) -> ExecutionManager:
     """
     mgr = object.__new__(ExecutionManager)
 
-    def _spy(**kwargs: Any) -> ExecutionResponse:
+    def _spy(spec: Any, **sweep: Any) -> ExecutionResponse:
+        kwargs = {**vars(spec), "user_id": spec.started_by, **sweep}
         calls.append(kwargs)
         return ExecutionResponse(
             id=f"exec-{len(calls)}",

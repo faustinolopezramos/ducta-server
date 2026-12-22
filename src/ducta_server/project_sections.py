@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
 The platform's block of a project's ``ducta.yaml``, ``server:`` (``alerts``,
 ``sentinel``, ``ai``, ``protected_environments``). Ducta keeps it in the file and ignores
 it; ducta-server validates and reads it here (:func:`sections_of`), and reports its
-problems with the project's own (:func:`section_problems`).
+problems with the project's own (:func:`file_problems`).
 """
 
 from __future__ import annotations
@@ -227,15 +227,6 @@ def section_message(error: ValidationError) -> str:
     first = error.errors()[0]
     where = ".".join(["server", *(str(p) for p in first.get("loc", ()))])
     return f"{where}: {first.get('msg')}"
-
-
-def section_problems(project: Any) -> List[str]:
-    """Every problem of the platform's sections, one sentence each ([] when valid)."""
-    try:
-        sections_of(project)
-    except ValueError as e:
-        return [str(e)]
-    return []
 
 
 def file_problems(root: Any, drafts: Optional[dict] = None) -> List[Any]:

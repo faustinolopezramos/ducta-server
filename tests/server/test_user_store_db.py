@@ -16,7 +16,9 @@ from ducta_server.server.db.stores.user_store import DatabaseUserStore
 
 
 def _make_store() -> DatabaseUserStore:
-    return DatabaseUserStore(auth_service=AuthService(secret_key="test-secret"))
+    return DatabaseUserStore(
+        auth_service=AuthService(secret_key="test-secret-0123456789abcdef0123456789")
+    )
 
 
 class TestNoPersistence:

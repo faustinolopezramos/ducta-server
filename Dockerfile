@@ -21,7 +21,7 @@ ARG CONDA_IMAGE=anaconda/miniconda:26.9.4
 # writes them into the Python package (src/ducta_server/server/ui_dist), which the wheel
 # ships and the server serves: UI and API on one port. Node lives only here.
 # ==============================================================================
-FROM node:20-slim AS ui-build
+FROM node:24-slim AS ui-build
 
 WORKDIR /build/ui
 COPY ui/package.json ui/package-lock.json ./

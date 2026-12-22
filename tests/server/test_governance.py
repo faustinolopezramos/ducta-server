@@ -99,7 +99,7 @@ def test_a_developer_cannot_unprotect_prod_by_editing_the_project(batch, monkeyp
 
 
 def test_sentinel_keeps_out_of_the_floor_too(batch, monkeypatch):
-    from ducta_server.ai.agents.sentinel.policy import Settings as SentinelSettings
+    from ducta_server.agents.sentinel.policy import Settings as SentinelSettings
     from ducta_server.engine.protection import FLOOR_ENV
 
     monkeypatch.delenv(FLOOR_ENV, raising=False)

@@ -8,7 +8,7 @@ import pytest
 from ducta_server.server.auth.service import AuthService
 from ducta_server.server.exceptions import ExpiredTokenError, InvalidTokenError
 
-SECRET = "unit-test-secret-key"
+SECRET = "unit-test-secret-key-0123456789abcdef"
 
 
 @pytest.fixture
@@ -45,7 +45,11 @@ class TestTokens:
             svc.decode_access_token("not.a.jwt")
 
     def test_wrong_secret_raises(self, svc):
-        forged = jwt.encode({"sub": "x", "type": "access"}, "other-secret", algorithm="HS256")
+        forged = jwt.encode(
+            {"sub": "x", "type": "access"},
+            "other-secret-0123456789abcdef0123456789",
+            algorithm="HS256",
+        )
         with pytest.raises(InvalidTokenError):
             svc.decode_access_token(forged)
 

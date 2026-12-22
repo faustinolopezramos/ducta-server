@@ -11,6 +11,7 @@ import asyncio
 from pathlib import Path
 
 from ducta_server.server.execution.manager import ExecutionManager
+from ducta_server.server.execution.runner import RunSpec
 
 
 def test_a_relative_source_path_reaches_the_run_absolute(tmp_path, monkeypatch):
@@ -25,7 +26,9 @@ def test_a_relative_source_path_reaches_the_run_absolute(tmp_path, monkeypatch):
 
     async def scenario():
         manager = ExecutionManager()
-        record = manager.execute(source_path=Path("./my_project"), pipeline_name="etl", env="dev")
+        record = manager.execute(
+            RunSpec(source_path=Path("./my_project"), pipeline_name="etl", env="dev")
+        )
         await asyncio.sleep(0)  # let the scheduled task start
         await asyncio.sleep(0)
         return record

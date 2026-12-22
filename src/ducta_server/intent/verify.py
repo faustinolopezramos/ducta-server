@@ -151,7 +151,7 @@ class VerifyResult:
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "VerifyResult":
-        known = {f for f in cls.__dataclass_fields__}  # type: ignore[attr-defined]
+        known = {f for f in cls.__dataclass_fields__}
         values = {k: v for k, v in data.items() if k in known}
         values["examples"] = [ExampleResult(**e) for e in data.get("examples") or []]
         values["rules"] = [RuleResult(**r) for r in data.get("rules") or []]
@@ -982,7 +982,7 @@ def verify_plan(intent: Intent, nodes: Dict[str, Dict[str, Any]]) -> VerifyResul
                 frames[dataset] = out
         return frames[intent.produces]
 
-    return _verify_with(intent, run_chain, lambda columns: [])
+    return _verify_with(intent, run_chain)
 
 
 def difference(intent: Intent, example: ExampleResult, limit: int = 4) -> str:
@@ -1017,24 +1017,7 @@ def difference(intent: Intent, example: ExampleResult, limit: int = 4) -> str:
     return "; ".join(out)
 
 
-def verify_steps(intent: Intent, steps: List[Any]) -> VerifyResult:
-    """*steps* (a node's declarative ``steps``) proved against *intent*'s examples and
-    column rules, on pandas (``duckdb``); nothing is written and no user code runs.
-
-    Each example's ``given`` rows are the inputs (by parameter); its ``expect`` rows must
-    all be in the result (:func:`match_rows`, order free, tolerances from the intent's
-    columns). Then the intent's columns must exist, and ``not_null``/``min``/``max``
-    hold on every example's output.
-    """
-    from ducta import run_on_pandas, validate_stages
-
-    def run(given: Dict[str, Any]) -> Any:
-        return run_on_pandas(steps, given)
-
-    return _verify_with(intent, run, lambda columns: validate_stages(steps, columns))
-
-
-def _verify_with(intent: Intent, run: Any, static: Any) -> VerifyResult:
+def _verify_with(intent: Intent, run: Any) -> VerifyResult:
     """Each example's rows through *run* (``{param: frame} -> frame``), then the
     intent's expected rows and column rules on what comes out."""
     import pandas as pd
@@ -1046,9 +1029,6 @@ def _verify_with(intent: Intent, run: Any, static: Any) -> VerifyResult:
         )
         for param in intent.inputs
     }
-    result.static_errors = static(columns) if all(columns.values()) else []
-    if result.static_errors:
-        return result
     tolerances = {name: spec.tolerance for name, spec in intent.columns.items()}
     for ex in intent.examples:
         frames = {

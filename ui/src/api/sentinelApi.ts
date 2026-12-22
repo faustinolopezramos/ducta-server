@@ -149,14 +149,16 @@ export const useResumeSentinel = (projectId: string) => {
   });
 };
 
-export const useResolveIncident = (projectId: string) => {
+/** An action on one incident (resolve, ignore, retry): the incident comes back changed. */
+const useIncidentAction = (projectId: string, action: "resolve" | "ignore" | "retry") => {
   const qc = useQueryClient();
   return useMutation<IncidentModel, unknown, { incidentId: string; note?: string }>({
     mutationFn: ({ incidentId, note }) =>
       client
-        .post(`${base(projectId)}/incidents/${encodeURIComponent(incidentId)}/resolve`, {
-          note,
-        })
+        .post(
+          `${base(projectId)}/incidents/${encodeURIComponent(incidentId)}/${action}`,
+          action === "retry" ? {} : { note },
+        )
         .then((r) => r.data),
     onSuccess: (incident) => {
       qc.setQueryData(qk.sentinel.incident(projectId, incident.id), incident);
@@ -167,39 +169,9 @@ export const useResolveIncident = (projectId: string) => {
   });
 };
 
-export const useIgnoreIncident = (projectId: string) => {
-  const qc = useQueryClient();
-  return useMutation<IncidentModel, unknown, { incidentId: string; note?: string }>({
-    mutationFn: ({ incidentId, note }) =>
-      client
-        .post(`${base(projectId)}/incidents/${encodeURIComponent(incidentId)}/ignore`, {
-          note,
-        })
-        .then((r) => r.data),
-    onSuccess: (incident) => {
-      qc.setQueryData(qk.sentinel.incident(projectId, incident.id), incident);
-      qc.invalidateQueries({ queryKey: qk.sentinel.incidents(projectId) });
-      qc.invalidateQueries({ queryKey: qk.sentinel.status(projectId) });
-    },
-    onError: defaultOnError,
-  });
-};
-
-export const useRetryIncident = (projectId: string) => {
-  const qc = useQueryClient();
-  return useMutation<IncidentModel, unknown, { incidentId: string }>({
-    mutationFn: ({ incidentId }) =>
-      client
-        .post(`${base(projectId)}/incidents/${encodeURIComponent(incidentId)}/retry`, {})
-        .then((r) => r.data),
-    onSuccess: (incident) => {
-      qc.setQueryData(qk.sentinel.incident(projectId, incident.id), incident);
-      qc.invalidateQueries({ queryKey: qk.sentinel.incidents(projectId) });
-      qc.invalidateQueries({ queryKey: qk.sentinel.status(projectId) });
-    },
-    onError: defaultOnError,
-  });
-};
+export const useResolveIncident = (projectId: string) => useIncidentAction(projectId, "resolve");
+export const useIgnoreIncident = (projectId: string) => useIncidentAction(projectId, "ignore");
+export const useRetryIncident = (projectId: string) => useIncidentAction(projectId, "retry");
 
 /**
  * Ask the model to explain an incident and draft a fix. It is an AI job

@@ -18,7 +18,7 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 
 Everything ducta-server does with a model: drafts, reviews, proposals, explanations,
-evals, and the Architect and Sentinel agents (:mod:`ducta_server.ai.agents`). The package
+evals (the Architect and Sentinel agents are :mod:`ducta_server.agents`). The package
 itself exports only what every feature starts from: the configuration and its error.
 ``README.md`` next to this file describes the layer module by module.
 """

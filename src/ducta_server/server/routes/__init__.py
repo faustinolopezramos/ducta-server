@@ -23,7 +23,7 @@ without a prefix or authentication, everything else under ``/api``.
 
 from __future__ import annotations
 
-from fastapi import FastAPI  # type: ignore
+from fastapi import FastAPI
 
 from ducta_server.server.routes.ai import router as ai_router
 from ducta_server.server.routes.analyst import router as analyst_router

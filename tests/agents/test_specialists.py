@@ -11,7 +11,7 @@ from ducta_server.ai.errors import AIConfigError
 
 
 def test_an_answer_with_no_blueprint_goes_back_with_its_reason(tmp_path, monkeypatch):
-    import ducta_server.ai.agents.architect.design as design_module
+    import ducta_server.agents.architect.design as design_module
     import ducta_server.ai.drafts as drafts_module
 
     draft = SimpleNamespace(id="d1", ok=False, problems=[])

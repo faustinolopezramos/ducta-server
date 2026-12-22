@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from ducta import ExitCode
-from loguru import logger  # type: ignore
+from loguru import logger
 
 from ducta_server.intent.verify import RESULT_MARK, VerifyResult
 

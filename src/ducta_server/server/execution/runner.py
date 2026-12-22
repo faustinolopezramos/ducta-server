@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
 from ducta import DuctaError, absolute_paths, state
-from loguru import logger  # type: ignore
+from loguru import logger
 
 from ducta_server.engine.run import (
     RETRAIN_ATTR,

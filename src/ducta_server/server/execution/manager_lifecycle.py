@@ -28,7 +28,7 @@ import asyncio
 import threading
 from typing import TYPE_CHECKING, Any, Dict, Optional
 
-from loguru import logger  # type: ignore
+from loguru import logger
 
 from ducta_server.server.config import get_settings
 from ducta_server.server.execution.buffering import get_buffered_log_manager
@@ -96,8 +96,12 @@ class _LifecycleMixin(_Base):
                     max_size=settings.max_executions_in_memory,
                     log_batch_size=settings.execution_log_db_batch_size,
                 )
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001 — runs are still kept, in memory only
+            logger.warning(
+                "Execution history: the database store could not be opened ({}); runs are "
+                "kept in memory only and are lost on restart",
+                exc,
+            )
         return None
 
     def startup(self) -> None:

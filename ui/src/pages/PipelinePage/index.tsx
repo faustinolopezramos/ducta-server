@@ -27,22 +27,15 @@ import { PipelineReview } from "../../components/AI/PipelineReview";
 import { IconFolderOff, IconSitemap, IconCircleDotted } from "@tabler/icons-react";
 import { colors } from "../../theme/tokens";
 import { lensEdgeClass } from "../../utils/lineage";
-import { useProjectProblems } from "../../hooks/useProjectProblems";
 import { PipelineSourceEditor } from "../../components/Pipeline/PipelineSourceEditor";
-import { useStatusBarItem } from "../../components/Shell/statusBarStore";
-import { countBySeverity, nodesWithProblems, useProblemsStore } from "../../store/problemsStore";
-import { usePreflightPipeline } from "../../api/certificatesApi";
-import type { Problem } from "../../api/queries/problems";
-import { useApplyFix } from "../../hooks/useApplyFix";
+import { nodesWithProblems } from "../../store/problemsStore";
 import { BreakpointBanner } from "../../components/Pipeline/BreakpointBanner";
 import { DebugPanel } from "../../components/Debug/DebugPanel";
 import { PipelineDock } from "./PipelineDock";
 import { PipelineDialogs } from "./PipelineDialogs";
 import { useCanvasEditing } from "./useCanvasEditing";
-import { aliasFor, datasetForParam, datasetsToConnect, moduleOf, proposalFor, suggestNodeName } from "./canvasEdits";
-import { DATASET_DRAG_TYPE, FUNCTION_DRAG_TYPE } from "../../components/Explorer/PipelineExplorer";
+import { proposalFor } from "./canvasEdits";
 import { useDebugger, useGovernance, useStaleness } from "../../api/queries";
-import type { NewNode } from "./AddNodeForm";
 import { ProjectConfigErrors } from "../../components/Problems/ProjectConfigErrors";
 import { AddNodeForm } from "./AddNodeForm";
 import { LogsStatusBar } from "./LogsStatusBar";
@@ -61,20 +54,13 @@ import { useCanvasFilter, useCanvasGroups } from "./useCanvasView";
 import { usePipelineAIActions } from "./usePipelineAIActions";
 import { useAddNodeSuggestions, useCommentCounts } from "./useAddNodeSuggestions";
 import { usePipelineView } from "./usePipelineView";
+import { usePipelineProblems } from "./usePipelineProblems";
+import { useAddNodeFlow } from "./useAddNodeFlow";
 import { routes } from "../../utils/routes";
-import { apiErrorMessage, useExtractNodeTemplate, useExtractSubpipeline } from "../../api/mutations";
-import { ExtractSubpipelineDialog } from "./ExtractSubpipelineDialog";
-import { toastStore } from "../../hooks/useModalStack";
-import { ExtractTemplateDialog } from "./ExtractTemplateDialog";
+import { useExtractDialogs } from "./useExtractDialogs";
 import { GROUP_PREFIX } from "../../components/Pipeline/canvasGroups";
 import { envKind } from "../../components/Shell/envKind";
 import "./index.styles.css";
-
-/** The API's message, plus the problems a rejected edit would have caused. */
-function errorText(error: unknown): string {
-  const problems = (error as { response?: { data?: { detail?: { problems?: string[] } } } })?.response?.data?.detail?.problems;
-  return [apiErrorMessage(error), ...(problems ?? [])].join("\n");
-}
 
 /** Panel size bounds (px). */
 const EXPLORER = { min: 180, max: 420, initial: 240 };
@@ -137,71 +123,17 @@ export function PipelinePage() {
     },
     [lens, setLens, selectNodeById, centerOnNode],
   );
-  // ── Problems: validated on open, after saves, and as the YAML is typed ──
-  const { problems, isChecking, validateDraft } = useProjectProblems(projectId, pipelinesData?.commit_sha);
-  const setProblems = useProblemsStore((s) => s.setProblems);
-  const { bottomPanelTab, setBottomPanelTab } = useUIStore();
-  const [yamlReveal, setYamlReveal] = useState<number | undefined>(undefined);
-  const counts = countBySeverity(problems);
+  // ── Problems: validated on open, after saves, and as the YAML is typed; preflight (⌘⇧V) ──
+  const {
+    problems, isChecking, validateDraft,
+    bottomPanelTab, setBottomPanelTab, yamlReveal,
+    counts, runPreflight, openProblem, fixProblem,
+  } = usePipelineProblems({
+    projectId, pipelineId, commitSha: pipelinesData?.commit_sha, activeEnv, showToast, setLogsOpen,
+    itemById, openCode, selectNodeById, setLens, navigate,
+  });
   const { fixWithAI, aiFixDialog, reviewOpen, setReviewOpen, extendRequest, setExtendRequest, aiActions } =
     usePipelineAIActions({ projectId, pipelineId, problems });
-  const openProblems = useCallback(() => {
-    setBottomPanelTab("problems");
-    setLogsOpen(true);
-  }, [setBottomPanelTab, setLogsOpen]);
-  useStatusBarItem({
-    id: "problems",
-    label: counts.errors || counts.warnings ? `✕ ${counts.errors}  ⚠ ${counts.warnings}` : isChecking ? "checking…" : "✓ valid",
-    title: "Problems (configuration and code)",
-    tone: counts.errors ? "bad" : counts.warnings ? "warn" : "ok",
-    onClick: openProblems,
-  });
-
-  // ── Validate (⌘⇧V): the deep preflight, into the same Problems list ──
-  const { mutate: preflight } = usePreflightPipeline();
-  const runPreflight = useCallback(() => {
-    if (!projectId || !pipelineId) return;
-    setProblems(projectId, "preflight", []);
-    preflight(
-      { projectId, pipelineName: pipelineId, env: activeEnv },
-      {
-        onSuccess: (r) => {
-          setProblems(projectId, "preflight", r.problems ?? []);
-          if (r.ok && !(r.warnings?.length)) showToast(`Preflight passed: ${pipelineId} is ready to run in ${activeEnv}`, "success");
-          else openProblems();
-        },
-        onError: (e: any) => showToast(e?.message || "Preflight failed", "error"),
-      },
-    );
-  }, [projectId, pipelineId, activeEnv, preflight, setProblems, showToast, openProblems]);
-
-  /** Go to a problem: its node on the canvas, else its line in the file. */
-  const openProblem = useCallback(
-    (p: Problem) => {
-      if (p.node && itemById.has(p.node)) {
-        if (p.source === "code") openCode(p.node);
-        else selectNodeById(p.node);
-        return;
-      }
-      if (p.file && p.file.startsWith("pipelines/") && p.pipeline === pipelineId) {
-        setLens("yaml");
-        setYamlReveal(p.line ?? undefined);
-        return;
-      }
-      if (p.file && projectId) navigate(routes.code(projectId, p.file, p.line ?? undefined));
-    },
-    [itemById, openCode, selectNodeById, pipelineId, setLens, projectId, navigate],
-  );
-  const applyFix = useApplyFix();
-  const fixProblem = useCallback(
-    (p: Problem) => {
-      if (!projectId) return;
-      applyFix(projectId, p)
-        .then(() => showToast(p.fix?.label ?? "Fixed", "success"))
-        .catch((e) => showToast(e?.message ?? "Could not apply the fix", "error"));
-    },
-    [projectId, showToast, applyFix],
-  );
 
   // ── Freshness and validation, drawn on each node ──
   const { data: staleness } = useStaleness(projectId ?? "", activeEnv);
@@ -363,10 +295,11 @@ export function PipelinePage() {
   const { codeIndex, projectDatasets, allTemplates, unboundFunctions, writtenElsewhere, datasetNames } =
     useAddNodeSuggestions(projectId, pipelineId);
   const commentCounts = useCommentCounts(projectId);
-  const extractTemplate = useExtractNodeTemplate(projectId ?? "");
-  const [extractFor, setExtractFor] = useState<string | null>(null);
-  const extractSub = useExtractSubpipeline(projectId ?? "");
-  const [subFrom, setSubFrom] = useState<string | null>(null);
+  const { subDialog, extractDialog, openTemplate, openSubpipeline } = useExtractDialogs(
+    projectId,
+    pipelineId,
+    pipelineNodes.map((n: { id: string }) => n.id),
+  );
   // The selected dataset as last written: when, and its columns (one row is enough).
   const { data: datasetPreview } = useDatasetPreview(projectId ?? "", selectedDatasetName, activeEnv, 1);
   /** Each dataset's path in the active environment, as this pipeline's schema resolved it. */
@@ -385,77 +318,13 @@ export function PipelinePage() {
     () => (scope === "chain" ? [] : externalEnds(canvasItems, projectDatasets?.datasets ?? [], pipelineId ?? "")),
     [scope, canvasItems, projectDatasets, pipelineId],
   );
-  const [addNodeInitial, setAddNodeInitial] = useState<Partial<NewNode> | undefined>(undefined);
-  // Data imported in Sources, offered as a start for an empty pipeline.
-  const startable = useMemo(() => datasetNames.filter((d) => d.startsWith("sources.")).slice(0, 5), [datasetNames]);
-  // A refusal from the server, shown in the form that made it rather than in a toast.
-  const [addNodeError, setAddNodeError] = useState<string | null>(null);
-
-  /** A dataset or a function dropped from the explorer: a new node that reads / runs it. */
-  const onCanvasDragOver = (e: React.DragEvent) => {
-    if (e.dataTransfer.types.includes(DATASET_DRAG_TYPE) || e.dataTransfer.types.includes(FUNCTION_DRAG_TYPE)) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "copy";
-    }
-  };
-  const onCanvasDrop = (e: React.DragEvent) => {
-    const dataset = e.dataTransfer.getData(DATASET_DRAG_TYPE);
-    const fn = e.dataTransfer.getData(FUNCTION_DRAG_TYPE);
-    if (!dataset && !fn) return;
-    e.preventDefault();
-    // A function: a node that runs it, named after it in the module's layer.
-    if (dataset) {
-      setAddNodeInitial({ reads: dataset });
-    } else {
-      // Its first parameter, when a dataset is named so, is what it reads.
-      const [module, name] = fn.split(":");
-      const def = Object.entries(codeIndex?.files ?? {}).find(([file]) => moduleOf(file) === module)?.[1].find((f) => f.name === name);
-      const reads = datasetForParam(def?.params?.[0], datasetNames);
-      setAddNodeInitial({ run: fn, name: suggestNodeName(fn), ...(reads ? { reads } : {}) });
-    }
-    setAddNodeOpen(true);
-  };
-
-  const handleAddNode = useCallback(
-    async (n: NewNode) => {
-      let inputsPayload: Record<string, string> | undefined = undefined;
-      if (n.inputsList && n.inputsList.length > 0) {
-        inputsPayload = {};
-        for (const inp of n.inputsList) {
-          if (inp.dataset.trim()) {
-            const alias = inp.alias?.trim() || aliasFor(inp.dataset.trim());
-            inputsPayload[alias] = inp.dataset.trim();
-          }
-        }
-      } else if (n.reads) {
-        inputsPayload = { [aliasFor(n.reads)]: n.reads };
-      }
-
-      let outputsPayload: string[] | undefined = undefined;
-      if (n.outputsList && n.outputsList.length > 0) {
-        outputsPayload = n.outputsList.map((o) => o.trim()).filter(Boolean);
-      } else if (n.writes) {
-        outputsPayload = [n.writes];
-      }
-
-      const catalogSeed: Record<string, Record<string, unknown>> = {};
-      if (outputsPayload) {
-        for (const out of outputsPayload) {
-          catalogSeed[out] = {};
-        }
-      }
-
-      const ok = await editing.apply(`Add ${n.name}`, [{
-        op: "add_node", node: n.name,
-        ...(n.template ? { use: n.template, ...(n.with && Object.keys(n.with).length ? { with: n.with } : {}) } : {}),
-        ...(n.run ? { run: n.run } : {}),
-        ...(inputsPayload && Object.keys(inputsPayload).length ? { inputs: inputsPayload } : {}),
-        ...(outputsPayload && outputsPayload.length ? { outputs: outputsPayload } : {}),
-      }], Object.keys(catalogSeed).length ? catalogSeed : undefined, setAddNodeError);
-      if (ok) { setAddNodeOpen(false); setAddNodeInitial(undefined); setAddNodeError(null); selectNodeById(n.name); }
-    },
-    [editing, setAddNodeOpen, selectNodeById],
-  );
+  // Add node (from the form, or a dataset or function dropped from the explorer) and
+  // an edge drawn between two nodes.
+  const {
+    addNodeInitial, setAddNodeInitial, startable, addNodeError, setAddNodeError,
+    onCanvasDragOver, onCanvasDrop, handleAddNode,
+    pendingConnection, setPendingConnection, handleConnectNodes,
+  } = useAddNodeFlow({ editing, itemById, codeIndex, datasetNames, setAddNodeOpen, selectNodeById });
 
   const toggleCode = useCallback(() => {
     if (codeOpen && selectedNodeId) {
@@ -467,35 +336,6 @@ export function PipelinePage() {
   }, [codeOpen, selectedNodeId, closeCode, showInGraph, openCode]);
 
   const [showMinimap, setShowMinimap] = useState(false);
-  const [pendingConnection, setPendingConnection] = useState<{
-    from: string;
-    to: string;
-    outputs: string[];
-    targetInputs: string[];
-  } | null>(null);
-
-  const handleConnectNodes = useCallback(
-    (from: string, to: string) => {
-      const fromItem = itemById.get(from);
-      const toItem = itemById.get(to);
-      const fromOutputs = (fromItem?.outputs ?? []).map((o) => o.name);
-      const toInputs = (toItem?.inputs ?? []).map((i) => i.name);
-      const available = datasetsToConnect(fromOutputs, toInputs);
-
-      if (available.length === 0) {
-        toastStore.getState().show(`${from} writes nothing ${to} does not already read`, "info");
-        return;
-      }
-
-      if (available.length > 1) {
-        setPendingConnection({ from, to, outputs: available, targetInputs: toInputs });
-      } else {
-        void editing.addInput(to, available[0], aliasFor(available[0]));
-      }
-    },
-    [itemById, editing],
-  );
-
   usePipelineKeyboardShortcuts({
     isCodeEditorOpen: false, addNodeOpen,
     lens, orientation, onToggleOrientation: toggleOrientation,
@@ -606,46 +446,9 @@ export function PipelinePage() {
     }
   };
 
-  const subDialog = subFrom && (
-    <ExtractSubpipelineDialog
-      from={subFrom}
-      nodes={pipelineNodes.map((n: { id: string }) => n.id)}
-      busy={extractSub.isPending}
-      error={extractSub.error ? errorText(extractSub.error) : null}
-      onCancel={() => setSubFrom(null)}
-      onExtract={(template, nodes) =>
-        extractSub.mutate(
-          { pipeline: pipelineId ?? "", nodes, template },
-          {
-            onSuccess: (r) => {
-              setSubFrom(null);
-              toastStore.getState().show(`${nodes.length} node(s) now come from ${r.file}`, "success");
-            },
-          },
-        )
-      }
-    />
-  );
-
-  const extractDialog = extractFor && (
-    <ExtractTemplateDialog
-      node={extractFor}
-      busy={extractTemplate.isPending}
-      error={extractTemplate.error ? errorText(extractTemplate.error) : null}
-      onCancel={() => setExtractFor(null)}
-      onExtract={(template, params) =>
-        extractTemplate.mutate(
-          { pipeline: pipelineId ?? "", node: extractFor, template, params },
-          {
-            onSuccess: (r) => {
-              setExtractFor(null);
-              toastStore.getState().show(`${extractFor} now uses ${r.file}`, "success");
-            },
-          },
-        )
-      }
-    />
-  );
+  /** An edit of the selected node, offered only when it is drawn from this pipeline. */
+  const ownNode = !selectedItem?.pipeline || selectedItem.pipeline === pipelineId;
+  const onlyHere = <T,>(edit: T): T | undefined => (ownNode ? edit : undefined);
 
   const nodeInspector = selectedNodeId && (
     <NodeFocus
@@ -667,33 +470,27 @@ export function PipelinePage() {
       staleReasons={staleness?.find((f) => f.node === selectedNodeId)?.reasons}
       activeEnv={activeEnv}
       onRunSample={() => { runSample(selectedNodeId); setBottomPanelTab("preview"); }}
-      onSetKey={selectedItem?.pipeline && selectedItem.pipeline !== pipelineId ? undefined : (key, value) => {
+      onSetKey={onlyHere((key, value) => {
         void editing.apply(value == null ? `Reset ${key} on ${selectedNodeId}` : `Set ${key} = ${String(value)} on ${selectedNodeId}`,
           [{ op: "set", node: selectedNodeId, key, value }]);
-      }}
-      onExtractSubpipeline={selectedItem?.pipeline && selectedItem.pipeline !== pipelineId ? undefined : () => {
-        extractSub.reset();
-        setSubFrom(selectedNodeId);
-      }}
-      onExtractTemplate={selectedItem?.pipeline && selectedItem.pipeline !== pipelineId ? undefined : () => {
-        extractTemplate.reset();
-        setExtractFor(selectedNodeId);
-      }}
-      onRemoveNode={selectedItem?.pipeline && selectedItem.pipeline !== pipelineId ? undefined : () => {
+      })}
+      onExtractSubpipeline={onlyHere(() => openSubpipeline(selectedNodeId))}
+      onExtractTemplate={onlyHere(() => openTemplate(selectedNodeId))}
+      onRemoveNode={onlyHere(() => {
         void editing.removeNode(selectedNodeId).then((ok) => ok && clearSelection());
-      }}
-      onDisconnect={selectedItem?.pipeline && selectedItem.pipeline !== pipelineId ? undefined : (dataset) => {
+      })}
+      onDisconnect={onlyHere((dataset) => {
         void editing.disconnect(selectedNodeId, dataset);
-      }}
-      onAddInput={selectedItem?.pipeline && selectedItem.pipeline !== pipelineId ? undefined : (dataset, alias) => {
+      })}
+      onAddInput={onlyHere((dataset, alias) => {
         void editing.addInput(selectedNodeId, dataset, alias);
-      }}
-      onAddOutput={selectedItem?.pipeline && selectedItem.pipeline !== pipelineId ? undefined : (dataset, meta) => {
+      })}
+      onAddOutput={onlyHere((dataset, meta) => {
         void editing.addOutput(selectedNodeId, dataset, meta);
-      }}
-      onRemoveOutput={selectedItem?.pipeline && selectedItem.pipeline !== pipelineId ? undefined : (dataset) => {
+      })}
+      onRemoveOutput={onlyHere((dataset) => {
         void editing.removeOutput(selectedNodeId, dataset);
-      }}
+      })}
       availableDatasets={datasetNames}
       onViewQualityReports={({ dataset, pipelineName }) =>
         navigate(
@@ -744,6 +541,20 @@ export function PipelinePage() {
       projectId={projectId}
       preview={datasetPreview}
       resolvedPath={resolvedPaths.get(selectedDatasetName) ?? null}
+    />
+  );
+
+  const addNodeForm = addNodeOpen && (
+    <AddNodeForm
+      onAdd={handleAddNode}
+      onCancel={() => { setAddNodeOpen(false); setAddNodeInitial(undefined); setAddNodeError(null); }}
+      error={addNodeError}
+      existingNames={existingNodeNames}
+      initial={addNodeInitial}
+      functions={unboundFunctions}
+      datasets={datasetNames}
+      templates={allTemplates}
+      writtenElsewhere={writtenElsewhere}
     />
   );
 
@@ -917,19 +728,7 @@ export function PipelinePage() {
                         <Button variant="ghost" size="sm" onClick={() => setAddNodeOpen(true)}>+ Add first node</Button>
                       </div>
                     } />
-                  {addNodeOpen && (
-                    <AddNodeForm
-                      onAdd={handleAddNode}
-                      onCancel={() => { setAddNodeOpen(false); setAddNodeInitial(undefined); setAddNodeError(null); }}
-                      error={addNodeError}
-                      existingNames={existingNodeNames}
-                      initial={addNodeInitial}
-                      functions={unboundFunctions}
-                      datasets={datasetNames}
-                      templates={allTemplates}
-                      writtenElsewhere={writtenElsewhere}
-                    />
-                  )}
+                  {addNodeForm}
                 </div>
               ) : lens === "yaml" ? (
                 <PipelineSourceEditor
@@ -1005,19 +804,7 @@ export function PipelinePage() {
                   )}
 
 
-                  {addNodeOpen && (
-                    <AddNodeForm
-                      onAdd={handleAddNode}
-                      onCancel={() => { setAddNodeOpen(false); setAddNodeInitial(undefined); setAddNodeError(null); }}
-                      error={addNodeError}
-                      existingNames={existingNodeNames}
-                      initial={addNodeInitial}
-                      functions={unboundFunctions}
-                      datasets={datasetNames}
-                      templates={allTemplates}
-                      writtenElsewhere={writtenElsewhere}
-                    />
-                  )}
+                  {addNodeForm}
 
                   {pendingConnection && (
                     <ConnectionModal

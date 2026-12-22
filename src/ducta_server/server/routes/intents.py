@@ -226,7 +226,7 @@ async def create_intent(
     source_path: SourcePathDep,
     manager: WorkspaceManagerDep,
 ) -> IntentSummary:
-    import yaml  # type: ignore[import-untyped]
+    import yaml
 
     from ducta_server.engine.compile import (
         intent_path,

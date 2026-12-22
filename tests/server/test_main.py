@@ -25,7 +25,7 @@ class TestInsecureExposureWarning:
 
     def test_no_warning_when_auth_enabled(self):
         settings = Settings(
-            environment="development", auth_enabled=True, host="0.0.0.0", jwt_secret_key="x"
+            environment="development", auth_enabled=True, host="0.0.0.0", jwt_secret_key="x" * 32
         )
         assert warn_if_insecure_exposure(settings) is False
 
@@ -45,17 +45,23 @@ class TestDefaultCredentials:
     def test_exposed_with_default_admin_password_refuses(self, monkeypatch):
         monkeypatch.delenv("DUCTA_ADMIN_PASSWORD", raising=False)
         with pytest.raises(RuntimeError, match="DUCTA_ADMIN_PASSWORD"):
-            check_default_credentials(self._auth("0.0.0.0", jwt_secret_key="a-strong-secret"))
+            check_default_credentials(
+                self._auth("0.0.0.0", jwt_secret_key="a-strong-secret-for-tests-0123456789abcdef")
+            )
 
     def test_admin_password_admin_refuses(self, monkeypatch):
         monkeypatch.setenv("DUCTA_ADMIN_PASSWORD", "admin")
         with pytest.raises(RuntimeError, match="DUCTA_ADMIN_PASSWORD"):
-            check_default_credentials(self._auth("0.0.0.0", jwt_secret_key="a-strong-secret"))
+            check_default_credentials(
+                self._auth("0.0.0.0", jwt_secret_key="a-strong-secret-for-tests-0123456789abcdef")
+            )
 
     def test_empty_host_counts_as_exposed(self, monkeypatch):
         monkeypatch.delenv("DUCTA_ADMIN_PASSWORD", raising=False)
         with pytest.raises(RuntimeError):
-            check_default_credentials(self._auth("", jwt_secret_key="a-strong-secret"))
+            check_default_credentials(
+                self._auth("", jwt_secret_key="a-strong-secret-for-tests-0123456789abcdef")
+            )
 
     def test_loopback_only_warns(self, monkeypatch):
         monkeypatch.delenv("DUCTA_ADMIN_PASSWORD", raising=False)
@@ -63,7 +69,9 @@ class TestDefaultCredentials:
 
     def test_own_credentials_are_silent(self, monkeypatch):
         monkeypatch.setenv("DUCTA_ADMIN_PASSWORD", "a-real-password")
-        settings = self._auth("0.0.0.0", jwt_secret_key="a-strong-secret")
+        settings = self._auth(
+            "0.0.0.0", jwt_secret_key="a-strong-secret-for-tests-0123456789abcdef"
+        )
         assert check_default_credentials(settings) is False
 
     def test_auth_off_has_nothing_to_check(self, monkeypatch):
@@ -75,11 +83,13 @@ class TestDefaultCredentials:
         """The store itself refuses the default password where others connect (not only production)."""
         from ducta_server.server.auth.security import resolve_admin_password
 
-        settings = self._auth("0.0.0.0", jwt_secret_key="a-strong-secret")
+        settings = self._auth(
+            "0.0.0.0", jwt_secret_key="a-strong-secret-for-tests-0123456789abcdef"
+        )
         assert settings.requires_strong_credentials() is True
         with pytest.raises(RuntimeError, match="DUCTA_ADMIN_PASSWORD"):
             resolve_admin_password(None, strict=settings.requires_strong_credentials())
-        local = self._auth("127.0.0.1", jwt_secret_key="a-strong-secret")
+        local = self._auth("127.0.0.1", jwt_secret_key="a-strong-secret-for-tests-0123456789abcdef")
         assert resolve_admin_password(None, strict=local.requires_strong_credentials()) == "admin"
 
 
@@ -98,7 +108,7 @@ class TestLauncherRefusesDefaultCredentials:
             reason = refuse_open_bind("0.0.0.0", allow_unauthenticated=False)
             assert reason is not None and "default credentials" in reason
             assert refuse_open_bind("127.0.0.1", allow_unauthenticated=False) is None
-            monkeypatch.setenv("JWT_SECRET_KEY", "a-strong-secret")
+            monkeypatch.setenv("JWT_SECRET_KEY", "a-strong-secret-for-tests-0123456789abcdef")
             monkeypatch.setenv("DUCTA_ADMIN_PASSWORD", "a-real-password")
             get_settings.cache_clear()
             assert refuse_open_bind("0.0.0.0", allow_unauthenticated=False) is None

@@ -49,7 +49,8 @@ DISTINCT_CAP = 50_000
 T = TypeVar("T")
 
 
-def _int_env(name: str, default: int) -> int:
+def int_env(name: str, default: int) -> int:
+    """A positive whole number from the environment variable *name*, else *default*."""
     try:
         value = int(os.environ.get(name, default))
     except ValueError:
@@ -58,11 +59,11 @@ def _int_env(name: str, default: int) -> int:
 
 
 def memory_limit_mb() -> int:
-    return _int_env("DUCTA_QUERY_MEMORY_MB", 1024)
+    return int_env("DUCTA_QUERY_MEMORY_MB", 1024)
 
 
 def timeout_seconds() -> int:
-    return _int_env("DUCTA_QUERY_TIMEOUT_SECONDS", 120)
+    return int_env("DUCTA_QUERY_TIMEOUT_SECONDS", 120)
 
 
 def quote(identifier: str) -> str:
@@ -145,7 +146,7 @@ class QueryReader:
     def close(self) -> None:
         try:
             self.con.close()
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 — closing: a connection that is already gone is closed
             pass
 
     def _run(self, fn: Callable[[], T]) -> T:

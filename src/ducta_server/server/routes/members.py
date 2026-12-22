@@ -28,7 +28,7 @@ from typing import Any, Dict
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from ducta_server.server.db.stores.member_store import PROJECT_ROLES, MemberError, MemberStore
+from ducta_server.server.db.stores.member_store import PROJECT_ROLES, MemberStore
 from ducta_server.server.dependencies import CurrentUserDep, WorkspaceManagerDep, require_permission
 
 router = APIRouter(prefix="/projects", tags=["Members"])
@@ -39,18 +39,11 @@ class RoleIn(BaseModel):
     role: str = Field(min_length=1, max_length=40)
 
 
-def _http(e: MemberError) -> HTTPException:
-    return HTTPException(status_code=e.status, detail=e.message)
-
-
 @router.get("/{project_id}/members", dependencies=[Depends(require_permission("project.read"))],
             summary="Who holds a role in this project")  # fmt: skip
 async def list_members(project_id: str, manager: WorkspaceManagerDep) -> Dict[str, Any]:
     manager.require_project(project_id)
-    try:
-        return {"members": await _store.members(project_id), "roles": list(PROJECT_ROLES)}
-    except MemberError as e:
-        raise _http(e) from e
+    return {"members": await _store.members(project_id), "roles": list(PROJECT_ROLES)}
 
 
 @router.put("/{project_id}/members/{username}", dependencies=[Depends(require_permission("members.manage"))],
@@ -58,10 +51,7 @@ async def list_members(project_id: str, manager: WorkspaceManagerDep) -> Dict[st
 async def grant_member(project_id: str, username: str, body: RoleIn, manager: WorkspaceManagerDep,
                        user: CurrentUserDep) -> Dict[str, Any]:  # fmt: skip
     manager.require_project(project_id)
-    try:
-        return await _store.grant(project_id, username, body.role, user.username)
-    except MemberError as e:
-        raise _http(e) from e
+    return await _store.grant(project_id, username, body.role, user.username)
 
 
 @router.delete("/{project_id}/members/{username}", status_code=204,
@@ -69,8 +59,5 @@ async def grant_member(project_id: str, username: str, body: RoleIn, manager: Wo
                summary="Take a person's role in this project away")  # fmt: skip
 async def revoke_member(project_id: str, username: str, manager: WorkspaceManagerDep) -> None:
     manager.require_project(project_id)
-    try:
-        if not await _store.revoke(project_id, username):
-            raise HTTPException(status_code=404, detail=f"{username} holds no role here")
-    except MemberError as e:
-        raise _http(e) from e
+    if not await _store.revoke(project_id, username):
+        raise HTTPException(status_code=404, detail=f"{username} holds no role here")

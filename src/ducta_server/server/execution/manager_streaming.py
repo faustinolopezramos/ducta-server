@@ -118,7 +118,7 @@ class _StreamingMixin(_Base):
             else:
                 get_error_log(execution_id).log_error(exception, context)
         except Exception as exc:  # noqa: BLE001
-            from loguru import logger  # type: ignore
+            from loguru import logger
 
             logger.debug(
                 "Could not record top-level error for {id}: {exc}", id=execution_id, exc=exc

@@ -68,8 +68,8 @@ class _Manager:
     def queue_status(self):
         return {"active": 1, "queued": 2, "capacity": 4, "total_queued": 9, "total_completed": 7}
 
-    def list_executions_paginated(self, **kwargs):
-        self.calls.append(("list", kwargs))
+    def list_executions_paginated(self, filters, **kwargs):
+        self.calls.append(("list", {**vars(filters), **kwargs}))
         items = list(self.records.values())
         return items[kwargs["skip"] : kwargs["skip"] + kwargs["limit"]], len(items)
 

@@ -68,7 +68,7 @@ class ArchitectCommands:
 
     @staticmethod
     def plan(parsed_args) -> int:
-        from ducta_server.ai.agents.architect.design import NeedsAnswers, design
+        from ducta_server.agents.architect.design import NeedsAnswers, design
 
         def make(root, provider, report):
             return design(
@@ -95,7 +95,7 @@ class ArchitectCommands:
 
     @staticmethod
     def check(parsed_args) -> int:
-        from ducta_server.ai.agents.architect.design import check
+        from ducta_server.agents.architect.design import check
 
         root = _project_root(parsed_args)
         report = check(root, _read(parsed_args.blueprint))
@@ -117,7 +117,7 @@ class ArchitectCommands:
     @staticmethod
     def scaffold(parsed_args) -> int:
         """The blueprint's files with stub functions: a draft, no model involved."""
-        from ducta_server.ai.agents.architect.build import scaffold
+        from ducta_server.agents.architect.build import scaffold
         from ducta_server.ai.drafts import save_draft
 
         root = _project_root(parsed_args)
@@ -143,9 +143,9 @@ class ArchitectCommands:
 
     @staticmethod
     def build(parsed_args) -> int:
-        from ducta_server.ai.agents.architect.blueprint import load_blueprint
-        from ducta_server.ai.agents.architect.build import build
-        from ducta_server.ai.agents.architect.design import blueprint_of
+        from ducta_server.agents.architect.blueprint import load_blueprint
+        from ducta_server.agents.architect.build import build
+        from ducta_server.agents.architect.design import blueprint_of
         from ducta_server.ai.drafts import load_draft
 
         source = parsed_args.blueprint
@@ -172,7 +172,7 @@ class ArchitectCommands:
 
     @staticmethod
     def verify(parsed_args) -> int:
-        from ducta_server.ai.agents.architect.verify import verify
+        from ducta_server.agents.architect.verify import verify
 
         root = _project_root(parsed_args)
         report = verify(
@@ -230,8 +230,8 @@ class SentinelCommands:
 
     @staticmethod
     def status(parsed_args) -> int:
-        from ducta_server.ai.agents.sentinel import policy as gate
-        from ducta_server.ai.agents.sentinel.incidents import Incidents
+        from ducta_server.agents.sentinel import policy as gate
+        from ducta_server.agents.sentinel.incidents import Incidents
 
         root = _project_root(parsed_args)
         settings = gate.Settings.of(root)
@@ -274,7 +274,7 @@ class SentinelCommands:
     def incidents(parsed_args) -> int:
         from rich.table import Table
 
-        from ducta_server.ai.agents.sentinel.incidents import Incidents
+        from ducta_server.agents.sentinel.incidents import Incidents
 
         root = _project_root(parsed_args)
         found = Incidents(root).list(status=parsed_args.incident_status, env=parsed_args.env)
@@ -297,7 +297,7 @@ class SentinelCommands:
 
     @staticmethod
     def show(parsed_args) -> int:
-        from ducta_server.ai.agents.sentinel.incidents import Incidents
+        from ducta_server.agents.sentinel.incidents import Incidents
 
         root = _project_root(parsed_args)
         incident = Incidents(root).get(parsed_args.incident_id)
@@ -333,8 +333,8 @@ class SentinelCommands:
 
     @staticmethod
     def triage(parsed_args) -> int:
-        from ducta_server.ai.agents.sentinel import policy as gate
-        from ducta_server.ai.agents.sentinel.triage import (
+        from ducta_server.agents.sentinel import policy as gate
+        from ducta_server.agents.sentinel.triage import (
             decide,
             diagnosis_of,
             event_from_certificate,
@@ -395,8 +395,8 @@ class SentinelCommands:
 
     @staticmethod
     def watch(parsed_args) -> int:
-        from ducta_server.ai.agents.sentinel.actions import CliExecutor
-        from ducta_server.ai.agents.sentinel.engine import project_envs, watch
+        from ducta_server.agents.sentinel.actions import CliExecutor
+        from ducta_server.agents.sentinel.engine import project_envs, watch
 
         root = _project_root(parsed_args)
         envs: List[str] = parsed_args.envs or project_envs(root)
@@ -439,7 +439,7 @@ class SentinelCommands:
 
     @staticmethod
     def pause(parsed_args) -> int:
-        from ducta_server.ai.agents.sentinel import policy as gate
+        from ducta_server.agents.sentinel import policy as gate
 
         root = _project_root(parsed_args)
         gate.pause(root, by="cli", reason=parsed_args.reason)
@@ -448,7 +448,7 @@ class SentinelCommands:
 
     @staticmethod
     def resume(parsed_args) -> int:
-        from ducta_server.ai.agents.sentinel import policy as gate
+        from ducta_server.agents.sentinel import policy as gate
 
         gate.resume(_project_root(parsed_args), by="cli")
         _console().print("Sentinel resumed.")
@@ -456,9 +456,9 @@ class SentinelCommands:
 
     @staticmethod
     def close(parsed_args) -> int:
-        from ducta_server.ai.agents import audit
-        from ducta_server.ai.agents.sentinel.engine import LOCK_WAIT, engine_lock
-        from ducta_server.ai.agents.sentinel.incidents import Incidents
+        from ducta_server.agents import action_log as audit
+        from ducta_server.agents.sentinel.engine import LOCK_WAIT, engine_lock
+        from ducta_server.agents.sentinel.incidents import Incidents
         from ducta_server.ai.store import now
 
         root = _project_root(parsed_args)

@@ -28,13 +28,14 @@ from __future__ import annotations
 
 import asyncio
 import threading
+from dataclasses import replace
 from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from uuid import uuid4
 
-from loguru import logger  # type: ignore
+from loguru import logger
 
 from ducta_server.server.config import get_settings
 from ducta_server.server.execution.context import execution_id_var
@@ -78,33 +79,42 @@ def _spawn_db_task(coro: Any, label: str) -> None:
     task.add_done_callback(partial(_on_db_done, label=label))
 
 
+#: What a run's record repeats of its :class:`RunSpec`, by the same name.
+_RECORDED = (
+    "pipeline_name",
+    "env",
+    "project_id",
+    "node_name",
+    "node_names",
+    "sample_rows",
+    "pause_after",
+    "dry_run",
+    "model_version",
+    "start_date",
+    "end_date",
+    "hyperparams",
+    "sanity_only",
+    "reuse_upstream",
+    "rerun_all",
+)
+#: A retry is an ordinary run: not a debug session (it stops at no breakpoint).
+_NOT_RETRIED = frozenset({"pause_after"})
+
+
 class _DispatchMixin(_Base):
     """Execution submission/cancellation, the active-engine registry, and the run loop."""
 
     def execute(
         self,
-        source_path: Path,
-        pipeline_name: str,
-        env: str,
-        node_name: Optional[str] = None,
-        dry_run: bool = False,
-        start_date: Optional[str] = None,
-        end_date: Optional[str] = None,
-        project_id: Optional[str] = None,
-        user_id: Optional[str] = None,
-        model_version: Optional[str] = None,
-        hyperparams: Optional[Dict[str, Any]] = None,
-        sanity_only: bool = False,
+        spec: RunSpec,
+        *,
         sweep_id: Optional[str] = None,
         sweep_index: Optional[int] = None,
-        reuse_upstream: bool = False,
-        rerun_all: bool = False,
-        node_names: Optional[List[str]] = None,
-        sample_rows: Optional[int] = None,
-        debug: bool = False,
-        pause_after: Optional[List[str]] = None,
-        reproduce_of: Optional[str] = None,
     ) -> ExecutionResponse:
+        """Record *spec* as a pending run, queue it and start it; returns its record.
+
+        ``spec.started_by`` is the run's owner (``user_id`` on its record).
+        """
         # The run is a task on the server's event loop, so this must be called on
         # it. Checked before anything is recorded: called from a worker thread it
         # used to fail at create_task() *after* adding the record and queueing it,
@@ -114,33 +124,17 @@ class _DispatchMixin(_Base):
         # Absolute from here on: the run resolves data paths against the project
         # root, and a relative root (`Path("./my_project")`, as the FastAPI
         # tutorial passes) found no inputs — the run was "skipped", exit 0.
-        source_path = Path(source_path).resolve()
+        spec = replace(spec, source_path=Path(spec.source_path).resolve())
         execution_id = str(uuid4())
-        now = datetime.now(tz=timezone.utc)
-
         record = ExecutionResponse(
             id=execution_id,
-            pipeline_name=pipeline_name,
-            user_id=user_id,
-            project_id=project_id,
-            node_name=node_name,
-            node_names=node_names,
-            sample_rows=sample_rows,
-            pause_after=pause_after,
-            env=env,
+            user_id=spec.started_by,
             status=ExecutionStatus.PENDING,
-            dry_run=dry_run,
-            model_version=model_version,
             sweep_id=sweep_id,
             sweep_index=sweep_index,
-            start_date=start_date,
-            end_date=end_date,
-            hyperparams=hyperparams,
-            sanity_only=sanity_only,
-            reuse_upstream=reuse_upstream,
-            rerun_all=rerun_all,
-            started_at=now,
-            workspace=str(source_path),
+            started_at=datetime.now(tz=timezone.utc),
+            workspace=str(spec.source_path),
+            **{name: getattr(spec, name) for name in _RECORDED},
         )
         evicted_ids = self._store.add(record)
         for evicted_id in evicted_ids:
@@ -158,40 +152,19 @@ class _DispatchMixin(_Base):
         # execution-body lock so it cannot race with another run's imports.
         get_error_log(execution_id)
 
-        priority = ExecutionPriority.from_env(env)
+        priority = ExecutionPriority.from_env(spec.env)
         self._execution_queue.enqueue(
             execution_id=execution_id,
-            pipeline_name=pipeline_name,
+            pipeline_name=spec.pipeline_name,
             priority=priority,
         )
 
-        spec = RunSpec(
-            source_path=source_path,
-            pipeline_name=pipeline_name,
-            env=env,
-            node_name=node_name,
-            dry_run=dry_run,
-            start_date=start_date,
-            end_date=end_date,
-            model_version=model_version,
-            hyperparams=hyperparams,
-            sanity_only=sanity_only,
-            reuse_upstream=reuse_upstream,
-            rerun_all=rerun_all,
-            project_id=project_id,
-            node_names=node_names,
-            sample_rows=sample_rows,
-            debug=debug,
-            pause_after=pause_after,
-            reproduce_of=reproduce_of,
-            started_by=user_id,
-        )
         task = asyncio.create_task(self._run_execution(execution_id, spec))
         with self._task_lock:
             self._running_tasks.add(task)
             self._execution_tasks[execution_id] = task
 
-        def _cleanup_task(t: asyncio.Task[None]) -> None:  # type: ignore[type-arg]
+        def _cleanup_task(t: asyncio.Task[None]) -> None:
             with self._task_lock:
                 self._running_tasks.discard(t)
                 self._execution_tasks.pop(execution_id, None)
@@ -205,7 +178,7 @@ class _DispatchMixin(_Base):
         task.add_done_callback(_cleanup_task)
         return record
 
-    def execute_from_thread(self, timeout: float = 30.0, **kwargs: Any) -> ExecutionResponse:
+    def execute_from_thread(self, spec: RunSpec, timeout: float = 30.0) -> ExecutionResponse:
         """:meth:`execute` from a worker thread (``asyncio.to_thread``, a sync route).
 
         The call is handed to the server's event loop and its record returned. On
@@ -216,13 +189,13 @@ class _DispatchMixin(_Base):
         except RuntimeError:
             pass
         else:
-            return self.execute(**kwargs)
+            return self.execute(spec)
         loop = self._loop
         if loop is None or loop.is_closed() or not loop.is_running():
             raise RuntimeError("The execution manager is not running: no event loop to run on")
 
         async def _execute() -> ExecutionResponse:
-            return self.execute(**kwargs)
+            return self.execute(spec)
 
         return asyncio.run_coroutine_threadsafe(_execute(), loop).result(timeout=timeout)
 
@@ -265,24 +238,24 @@ class _DispatchMixin(_Base):
             merged["sweep_index"] = index
             executions.append(
                 self.execute(
-                    source_path=source_path,
-                    pipeline_name=pipeline_name,
-                    env=env,
-                    node_name=node_name,
-                    start_date=start_date,
-                    end_date=end_date,
-                    project_id=project_id,
-                    user_id=user_id,
-                    model_version=model_version,
-                    # `merged` is the whole point of a sweep: without it every
-                    # combination ran the pipeline with the *same* (empty)
-                    # hyperparameters, so N runs produced N identical results
-                    # while still reporting distinct sweep indices. `user_id`
-                    # matters just as much — left None, `_get_owned` and
-                    # `list_executions` filter these runs out, and the user who
-                    # launched the sweep cannot list, tail or cancel their own
-                    # runs once auth is on.
-                    hyperparams=merged,
+                    RunSpec(
+                        source_path=source_path,
+                        pipeline_name=pipeline_name,
+                        env=env,
+                        node_name=node_name,
+                        start_date=start_date,
+                        end_date=end_date,
+                        project_id=project_id,
+                        model_version=model_version,
+                        # `merged` is the whole point of a sweep: without it every
+                        # combination ran the pipeline with the *same* (empty)
+                        # hyperparameters. The owner matters just as much — left
+                        # None, `_get_owned` and `list_executions` filter these runs
+                        # out, and the user who launched the sweep cannot list, tail
+                        # or cancel their own runs once auth is on.
+                        hyperparams=merged,
+                        started_by=user_id,
+                    ),
                     sweep_id=sweep_id,
                     sweep_index=index,
                 )
@@ -493,22 +466,11 @@ class _DispatchMixin(_Base):
                 "only terminal executions (success, failed, cancelled, interrupted) can be retried."
             )
         return self.execute(
-            source_path=source_path,
-            pipeline_name=original.pipeline_name,
-            env=original.env,
-            node_name=original.node_name,
-            node_names=original.node_names,
-            dry_run=original.dry_run,
-            start_date=original.start_date,
-            end_date=original.end_date,
-            project_id=original.project_id,
-            user_id=user_id,
-            model_version=original.model_version,
-            hyperparams=original.hyperparams,
-            sanity_only=original.sanity_only,
-            reuse_upstream=original.reuse_upstream,
-            rerun_all=original.rerun_all,
-            sample_rows=original.sample_rows,
+            RunSpec(
+                source_path=source_path,
+                started_by=user_id,
+                **{name: getattr(original, name) for name in _RECORDED if name not in _NOT_RETRIED},
+            )
         )
 
     def register_active_engine(self, execution_id: str, engine: Any) -> None:

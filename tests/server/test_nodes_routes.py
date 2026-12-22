@@ -183,8 +183,8 @@ class TestNodeRoutes:
         seen = {}
 
         class _Manager:
-            def list_executions_paginated(self, **kwargs):
-                seen.update(kwargs)
+            def list_executions_paginated(self, filters, **kwargs):
+                seen.update(kwargs, node_name=filters.node_name)
                 return [], 0
 
         api.app.dependency_overrides[get_execution_manager] = lambda: _Manager()

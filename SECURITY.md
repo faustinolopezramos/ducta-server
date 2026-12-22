@@ -35,8 +35,9 @@ no backports to earlier versions.
 Not fixed yet. Until they are:
 
 - **Treat the `developer` role as administrator access**, also when it is held in one
-  project only: a developer's pipeline code runs in the server's process and can read
-  what the server can. A role held in a project applies only to requests wholly inside
+  project only: a developer's pipeline code runs as the server's own operating-system
+  user (in a process of its own with accounts on, in the server's process without them)
+  and can read what the server can: its files, its database file, other projects. A role held in a project applies only to requests wholly inside
   that project (its files, runs, schedules), and never to Git or to project members;
   for `viewer` and `operator` that keeps them to their project, for `developer` it is not
   an isolation boundary. Run one server per team when developers must not see each

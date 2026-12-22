@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 STREAM_NOTES = """\
 # Stream nodes (this pipeline has them)

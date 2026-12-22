@@ -34,7 +34,7 @@ from sqlalchemy.exc import IntegrityError
 
 from ducta_server.connect.errors import ConnectError, RegistryUnavailable, SourceNotFound
 from ducta_server.server.db.models import SourceRow
-from ducta_server.server.db.session import get_session_factory
+from ducta_server.server.db.session import NEEDS_DATABASE, require_session_factory
 
 #: The fields a caller may change.
 _UPDATABLE = {
@@ -50,13 +50,7 @@ _UPDATABLE = {
 
 
 def _factory() -> Any:
-    factory = get_session_factory()
-    if factory is None:
-        raise RegistryUnavailable(
-            "Sources need the server's database: start the server with `ducta-server ui` "
-            "(SQLite by default) or set DATABASE_URL."
-        )
-    return factory
+    return require_session_factory(RegistryUnavailable("Sources need " + NEEDS_DATABASE))
 
 
 def _utc(value: Optional[datetime]) -> Optional[datetime]:

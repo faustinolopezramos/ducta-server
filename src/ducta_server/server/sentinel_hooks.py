@@ -36,7 +36,7 @@ _PROPOSALS = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ducta-sentine
 
 
 def _enabled(root: Path) -> bool:
-    from ducta_server.ai.agents.sentinel.policy import Settings
+    from ducta_server.agents.sentinel.policy import Settings
 
     settings = Settings.of(root)
     return settings is not None and settings.policy.enabled
@@ -48,9 +48,9 @@ def on_run_finished(source_path: Any, project_id: Optional[str], record: Dict[st
         root = Path(source_path).resolve()
         if not _enabled(root):
             return
-        from ducta_server.ai.agents.sentinel.actions import ServerExecutor
-        from ducta_server.ai.agents.sentinel.engine import Sentinel
-        from ducta_server.ai.agents.sentinel.triage import event_from_execution
+        from ducta_server.agents.sentinel.actions import ServerExecutor
+        from ducta_server.agents.sentinel.engine import Sentinel
+        from ducta_server.agents.sentinel.triage import event_from_execution
         from ducta_server.server.execution.manager import get_execution_manager
         from ducta_server.server.routes.execution import run_errors
 
@@ -72,8 +72,8 @@ async def sentinel_watch(workspace: Any, interval_seconds: float) -> None:
     """A Sentinel pass over every project that enabled it, every *interval_seconds*."""
     import asyncio
 
-    from ducta_server.ai.agents.sentinel.actions import ServerExecutor
-    from ducta_server.ai.agents.sentinel.engine import Sentinel, project_envs
+    from ducta_server.agents.sentinel.actions import ServerExecutor
+    from ducta_server.agents.sentinel.engine import Sentinel, project_envs
     from ducta_server.server.execution.manager import get_execution_manager
     from ducta_server.server.services.project import ProjectService
 

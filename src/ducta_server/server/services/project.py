@@ -24,11 +24,10 @@ committed unless a caller asks (``auto_commit``); the API's routes do not.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, cast
 
-from loguru import logger  # type: ignore
+from loguru import logger
 
 from ducta_server.engine.edit import PipelineNotFoundError, ProjectNotFoundError, ValidationError
 from ducta_server.server.models.project import (
@@ -39,6 +38,7 @@ from ducta_server.server.models.project import (
     ProjectUpdateRequest,
 )
 from ducta_server.server.repositories.project_repository import ProjectRepository
+from ducta_server.timeutil import utc_iso
 
 if TYPE_CHECKING:
     from ducta_server.engine.edit import V2ProjectStore
@@ -48,7 +48,7 @@ from ducta_server.server.utils.validators import validate_project_name
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return utc_iso()
 
 
 def _build_response(
@@ -228,7 +228,7 @@ class ProjectService:
 
         if auto_commit:
             try:
-                from git import Repo  # type: ignore
+                from git import Repo
 
                 git_repo = Repo(str(self._workspace_path), search_parent_directories=True)
                 if git_repo.working_tree_dir is None:

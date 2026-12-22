@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 from ducta import redact
 
 from ducta_server.ai.builder import find_pipeline_file

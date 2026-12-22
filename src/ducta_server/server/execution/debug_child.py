@@ -77,8 +77,8 @@ def main(argv: list) -> int:
         )
         try:
             engine.shutdown()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001 — the result is written; the process ends
+            print(f"Ducta: the engine did not shut down cleanly: {exc}", file=sys.stderr)
     return 0
 
 

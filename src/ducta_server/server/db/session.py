@@ -50,6 +50,22 @@ def get_session_factory() -> Optional[async_sessionmaker]:
     return _session_factory
 
 
+#: What a feature that keeps its records in the database says without one.
+NEEDS_DATABASE = (
+    "the server's database: start the server with `ducta-server ui` "
+    "(SQLite by default) or set DATABASE_URL."
+)
+
+
+def require_session_factory(unavailable: Exception) -> async_sessionmaker:
+    """The session factory, or *unavailable* raised: the feature's own error, with the
+    words and HTTP status it gives when the server has no database."""
+    factory = get_session_factory()
+    if factory is None:
+        raise unavailable
+    return factory
+
+
 def require_session(default: Any = None) -> Callable:
     """Decorator for an async store method: skip persistence when no session
     factory is configured, otherwise open a session and pass it as the

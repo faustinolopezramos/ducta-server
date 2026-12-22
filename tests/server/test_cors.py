@@ -72,7 +72,10 @@ class TestWildcardDowngrade:
             "cors_allow_credentials": True,
         }
         if environment == "production":
-            overrides |= {"jwt_secret_key": "a-strong-secret", "auth_enabled": True}
+            overrides |= {
+                "jwt_secret_key": "a-strong-secret-for-tests-0123456789abcdef",
+                "auth_enabled": True,
+            }
 
         response = _client(monkeypatch, **overrides).get("/probe", headers={"Origin": EVIL})
 

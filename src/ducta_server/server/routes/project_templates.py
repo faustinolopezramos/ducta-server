@@ -18,29 +18,61 @@ under the License.
 SPDX-License-Identifier: Apache-2.0
 
 Node and pipeline templates, and extracting new ones from a project.
-Served under ``/projects`` by ``ducta_server.server.routes.projects``, which includes this router.
+Served under ``/projects`` by ``ducta_server.server.routes.projects`` (its ``__init__``), which includes this router.
 """
 
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from ducta_server.server.dependencies import (
-    require_permission,
-)
-
-if TYPE_CHECKING:
-    pass
-
+from ducta_server.server.dependencies import require_permission
 from ducta_server.server.routes._project_deps import ProjectServiceDep
 
 router = APIRouter()
 
 # ── Node templates ───────────────────────────────────────
+
+
+def _list_templates(
+    root: Path, folder_name: str, extra: Callable[[Dict[str, Any]], Dict[str, Any]]
+) -> Dict[str, Any]:
+    """The templates in *folder_name* under *root*: name, file, description, params and
+    what *extra* reads from each; a template that does not load is listed as broken."""
+    from ducta_server.engine.edit import load_file, template_param_values
+
+    folder = root / folder_name
+    out: List[Dict[str, Any]] = []
+    for path in sorted(folder.glob("*.y*ml")) if folder.is_dir() else []:
+        try:
+            doc = load_file(path)
+        except Exception as e:  # noqa: BLE001 — a broken template is listed as broken
+            out.append({"name": path.stem, "file": str(path.relative_to(root)), "error": str(e)})
+            continue
+        doc = doc if isinstance(doc, dict) else {}
+        declared = doc.get("params") or {}
+        defaults = template_param_values(declared) if isinstance(declared, dict) else {}
+        out.append(
+            {
+                "name": path.stem,
+                "file": str(path.relative_to(root)),
+                "description": doc.get("description"),
+                **extra(doc),
+                "params": [
+                    {
+                        "name": k,
+                        "required": v in (None, "<required>"),
+                        "default": None if v in (None, "<required>") else v,
+                    }
+                    for k, v in defaults.items()
+                ],
+            }
+        )
+    return {"templates": out}
 
 
 @router.get(
@@ -49,37 +81,13 @@ router = APIRouter()
     dependencies=[Depends(require_permission("project.read"))],
 )
 async def list_node_templates(project_id: str, svc: ProjectServiceDep) -> Dict[str, Any]:
-    from ducta_server.engine.edit import NODE_TEMPLATES_DIR, template_param_values
-    from ducta_server.engine.edit import load_file as load
+    from ducta_server.engine.edit import NODE_TEMPLATES_DIR
 
-    root = svc.store(project_id).root
-    out: List[Dict[str, Any]] = []
-    folder = root / NODE_TEMPLATES_DIR
-    for path in sorted(folder.glob("*.y*ml")) if folder.is_dir() else []:
-        try:
-            doc = load(path)
-        except Exception as e:  # noqa: BLE001 — a broken template is listed as broken
-            out.append({"name": path.stem, "file": str(path.relative_to(root)), "error": str(e)})
-            continue
-        declared = (doc.get("params") or {}) if isinstance(doc, dict) else {}
-        defaults = template_param_values(declared) if isinstance(declared, dict) else {}
-        out.append(
-            {
-                "name": path.stem,
-                "file": str(path.relative_to(root)),
-                "description": doc.get("description") if isinstance(doc, dict) else None,
-                "params": [
-                    {
-                        "name": k,
-                        "required": v in (None, "<required>"),
-                        "default": None if v in (None, "<required>") else v,
-                    }
-                    for k, v in defaults.items()
-                ],
-                "run": (doc.get("node") or {}).get("run") if isinstance(doc, dict) else None,
-            }
-        )
-    return {"templates": out}
+    return _list_templates(
+        svc.store(project_id).root,
+        NODE_TEMPLATES_DIR,
+        lambda doc: {"run": (doc.get("node") or {}).get("run")},
+    )
 
 
 @router.get(
@@ -88,37 +96,13 @@ async def list_node_templates(project_id: str, svc: ProjectServiceDep) -> Dict[s
     dependencies=[Depends(require_permission("project.read"))],
 )
 async def list_pipeline_templates(project_id: str, svc: ProjectServiceDep) -> Dict[str, Any]:
-    from ducta_server.engine.edit import PIPELINE_TEMPLATES_DIR, template_param_values
-    from ducta_server.engine.edit import load_file as load
+    from ducta_server.engine.edit import PIPELINE_TEMPLATES_DIR
 
-    root = svc.store(project_id).root
-    folder = root / PIPELINE_TEMPLATES_DIR
-    out: List[Dict[str, Any]] = []
-    for path in sorted(folder.glob("*.y*ml")) if folder.is_dir() else []:
-        try:
-            doc = load(path)
-        except Exception as e:  # noqa: BLE001 — a broken subpipeline is listed as broken
-            out.append({"name": path.stem, "file": str(path.relative_to(root)), "error": str(e)})
-            continue
-        declared = (doc.get("params") or {}) if isinstance(doc, dict) else {}
-        defaults = template_param_values(declared) if isinstance(declared, dict) else {}
-        out.append(
-            {
-                "name": path.stem,
-                "file": str(path.relative_to(root)),
-                "description": doc.get("description") if isinstance(doc, dict) else None,
-                "nodes": list((doc.get("nodes") or {}).keys()) if isinstance(doc, dict) else [],
-                "params": [
-                    {
-                        "name": k,
-                        "required": v in (None, "<required>"),
-                        "default": None if v in (None, "<required>") else v,
-                    }
-                    for k, v in defaults.items()
-                ],
-            }
-        )
-    return {"templates": out}
+    return _list_templates(
+        svc.store(project_id).root,
+        PIPELINE_TEMPLATES_DIR,
+        lambda doc: {"nodes": list((doc.get("nodes") or {}).keys())},
+    )
 
 
 class ExtractSubpipelineRequest(BaseModel):

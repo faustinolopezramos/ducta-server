@@ -29,11 +29,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, cast
 
-from loguru import logger  # type: ignore
+from loguru import logger
 
 try:
-    from git import GitCommandError, Repo  # type: ignore
-    from git.exc import InvalidGitRepositoryError  # type: ignore
+    from git import GitCommandError, Repo
+    from git.exc import InvalidGitRepositoryError
 
     GIT_AVAILABLE = True
 except ImportError:

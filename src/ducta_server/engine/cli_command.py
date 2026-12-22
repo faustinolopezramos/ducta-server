@@ -25,17 +25,15 @@ from __future__ import annotations
 import sys
 from typing import List
 
-_ENTRY = (
-    "import sys; from ducta.console.wrapper import main; sys.argv[0] = 'ducta'; sys.exit(main())"
-)
-
 
 def ducta_command(*args: str) -> List[str]:
-    """This interpreter running ``ducta *args``.
+    """This interpreter running ``ducta *args``: ``python -m ducta``, the module Ducta
+    publishes as its command (the same as the ``ducta`` console script), so no internal
+    module of Ducta is named here.
 
-    ``-P``: with ``-c`` Python puts the working directory (the project) first on
-    ``sys.path``, so a project file named like a standard module (``json.py``,
-    ``calendar.py``) replaced it and the run died before it began — where
-    ``ducta start`` itself, a console script, never sees the project there.
+    ``-P``: Python puts the working directory (the project) first on ``sys.path``, so a
+    project file named like a standard module (``json.py``, ``calendar.py``) replaced it
+    and the run died before it began — where ``ducta start`` itself, a console script,
+    never sees the project there.
     """
-    return [sys.executable, "-P", "-c", _ENTRY, *args]
+    return [sys.executable, "-P", "-m", "ducta", *args]

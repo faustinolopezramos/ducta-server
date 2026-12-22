@@ -31,6 +31,8 @@ from ducta import verify_certificate_data
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from ducta_server.server.routes.certificates import CertificateVerifyResponse
+
 router = APIRouter(prefix="/certificates", tags=["certificates"])
 
 # A pasted/uploaded certificate is a JSON document, not a huge file — this
@@ -54,35 +56,9 @@ class StandaloneVerifyRequest(BaseModel):
     )
 
 
-class StandaloneVerifyResponse(BaseModel):
-    """Same shape `CertificateVerifyResponse` returns for a locally-known run."""
-
-    ok: bool
-    run_id: Optional[str] = None
-    reason: str
-    signature: str = Field(
-        default="unsigned",
-        description="unsigned | valid | invalid | present (no key) | stripped | unverifiable",
-    )
-    level: str = Field(
-        default="none",
-        description=(
-            "What a passing result proves: integrity (self-hash only — detects corruption, "
-            "not deliberate tampering) | authenticated (signature checked) | none (failed)"
-        ),
-    )
-    policy_satisfied: bool = Field(
-        default=True,
-        description=(
-            "False when the certificate's own policy (evidence_level=signed) requires "
-            "authentication and no key was supplied"
-        ),
-    )
-
-
 @router.post(
     "/verify",
-    response_model=StandaloneVerifyResponse,
+    response_model=CertificateVerifyResponse,
     summary="Verify a Run Certificate's integrity/authenticity without it existing locally",
     description=(
         "The other certificate routes (under /projects/{id}/certificates/...) only work "
@@ -93,7 +69,7 @@ class StandaloneVerifyResponse(BaseModel):
         "comment): the whole point is working without an account on this instance."
     ),
 )
-async def verify_standalone(body: StandaloneVerifyRequest) -> StandaloneVerifyResponse:
+async def verify_standalone(body: StandaloneVerifyRequest) -> CertificateVerifyResponse:
     try:
         data = json.loads(body.certificate_json)
     except (json.JSONDecodeError, ValueError) as exc:
@@ -103,11 +79,4 @@ async def verify_standalone(body: StandaloneVerifyRequest) -> StandaloneVerifyRe
 
     key = body.signing_key.encode("utf-8") if body.signing_key else None
     result = verify_certificate_data(data, signing_key=key)
-    return StandaloneVerifyResponse(
-        ok=result.ok,
-        run_id=result.run_id,
-        reason=result.reason,
-        signature=result.signature,
-        level=result.level,
-        policy_satisfied=result.policy_satisfied,
-    )
+    return CertificateVerifyResponse.of(result)

@@ -16,10 +16,23 @@ License for the specific language governing permissions and limitations
 under the License.
 SPDX-License-Identifier: Apache-2.0
 
-DUCTA's agent system: specialists, one per task of the Horizon 1 journey; the
-Director, the parent agent that chooses and reviews; and the runtime underneath them —
-code that enforces allowed moves, permissions, the audit by code, gates only a person
-passes, budgets, and an append-only task ledger.
+Ducta's agents: rules decide, the model proposes.
+
+* The journey: specialists, one per task of the Horizon 1 journey; the Director, the
+  parent agent that chooses and reviews; and the runtime underneath them — code that
+  enforces allowed moves, permissions, the audit by code (:mod:`.audits`), gates only a
+  person passes, budgets, and an append-only task ledger.
+* :mod:`ducta_server.agents.architect` — designs a set of pipelines as a *blueprint*
+  Ducta checks without a model, then builds it into one draft.
+* :mod:`ducta_server.agents.sentinel` — watches runs, opens incidents, takes the safe
+  actions its policy allows outside protected environments, and leaves everything else
+  as a proposal.
+* :mod:`ducta_server.agents.action_log` — what an agent did, one JSON line per action;
+  :mod:`ducta_server.agents.pipeline_runs` — running a pipeline as a person would
+  (``ducta start`` in a child process).
+
+Intents (compiled once by a model, proved without one) are :mod:`ducta_server.intent`.
+None writes a project file on its own: what changes code is a draft, applied by a person.
 """
 
 from ducta_server.agents.director import Director

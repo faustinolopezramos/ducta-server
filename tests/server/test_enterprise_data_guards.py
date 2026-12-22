@@ -269,7 +269,7 @@ class TestSharedDatabase:
             environment="development",
             auth_enabled=True,
             host="0.0.0.0",
-            jwt_secret_key="a-strong-secret",
+            jwt_secret_key="a-strong-secret-for-tests-0123456789abcdef",
         )
         base.update(kw)
         return Settings(**base)

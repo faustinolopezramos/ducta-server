@@ -1,19 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Background,
-  BackgroundVariant,
-  MiniMap,
-  ReactFlow,
-  ReactFlowProvider,
-  ViewportPortal,
-  useReactFlow,
-  useStore,
-  useStoreApi,
-  type Edge,
-  type Node,
-  type NodeChange,
-} from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
+import { Background, BackgroundVariant, MiniMap, ReactFlow, ReactFlowProvider, useReactFlow, useStore, useStoreApi, type Edge, type Node, type NodeChange } from "@xyflow/react";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { layoutDag, type DagLayout } from "../../utils/dagLayout";
 import type { Lineage } from "../../utils/lineage";
@@ -21,37 +7,16 @@ import { zoomTier, type ZoomTier } from "../../utils/nodePresentation";
 import type { Strata } from "../../utils/strata";
 import { DuctaNode, type DuctaNodeData } from "./DuctaNode";
 import { RoutedEdge, type RoutedEdgeData } from "./RoutedEdge";
-import { useCanvasViewport, type CanvasViewport } from "./useCanvasViewport";
+import { type CanvasViewport } from "./useCanvasViewport";
 import { FIT_BAND_LABEL_PX, FIT_MAX_ZOOM, FIT_PADDING, FIT_TOP_PX, acrossZoom, startSpan, topAnchoredViewport } from "./canvasFit";
 import { BandLabelNode } from "./BandLabelNode";
-import {
-  ExternalNode,
-  isExternalId,
-  type ExternalEnd,
-  type ExternalNodeData,
-} from "./ExternalNode";
+import { ExternalNode, isExternalId, type ExternalEnd, type ExternalNodeData } from "./ExternalNode";
 import { ZoomReporter } from "./canvasZoom";
-import {
-  notFresh,
-  NODE_GAP_X,
-  CHIP_FIRST,
-  CHIP_STEP,
-  CHIP_LEAD,
-  chipZone,
-  layerGapFor,
-  bandGutter,
-  NODE_WIDTH,
-  NODE_HEIGHT_ESTIMATE,
-  CANVAS_PADDING,
-  buildEdges,
-  externalItems,
-  chipSlots,
-  bandSpansOf,
-  bandLabelNodes,
-  type BandSpan,
-} from "./canvasGraph";
+import { notFresh, NODE_GAP_X, CHIP_FIRST, CHIP_STEP, CHIP_LEAD, chipZone, layerGapFor, bandGutter, NODE_WIDTH, NODE_HEIGHT_ESTIMATE, CANVAS_PADDING, buildEdges, externalItems, chipSlots, bandSpansOf, bandLabelNodes } from "./canvasGraph";
 import type { CanvasDataset, CanvasSelection, DagCanvasItem, StreamNodeBadge } from "./types";
+import "@xyflow/react/dist/style.css";
 import "./DagCanvas.styles.css";
+import { StrataBands, ViewportBridge } from "./DagCanvasParts";
 
 export type { DagCanvasItem } from "./types";
 // Re-exported from its new home in utils/ so existing imports keep resolving.
@@ -139,7 +104,6 @@ interface DagCanvasProps {
    */
   density?: "detailed" | "compact";
 }
-
 
 /** Compact drawing: at most this many cards side by side in one layer. */
 const COMPACT_MAX_PER_LAYER = { vertical: 5, horizontal: 8 } as const;
@@ -768,51 +732,6 @@ function DagCanvasInner({
   );
 }
 
-
-/**
- * One band per pipeline of the chain, drawn in the canvas' own coordinates so
- * it pans and zooms with the cards. Across the flow a band spans the whole
- * drawing.
- */
-function StrataBands({
-  spans,
-  layout,
-  strata,
-  orientation,
-}: {
-  spans: BandSpan[];
-  layout: DagLayout;
-  strata: Strata | null;
-  orientation: "vertical" | "horizontal";
-}) {
-  if (!strata || spans.length === 0) return null;
-  const vertical = orientation === "vertical";
-
-  return (
-    <ViewportPortal>
-      {spans.map((span) => {
-        const band = strata.bands[span.band];
-        if (!band) return null;
-        const length = span.to - span.from;
-        const style: React.CSSProperties = vertical
-          ? { transform: `translate(0px, ${span.from}px)`, width: layout.width, height: length }
-          : { transform: `translate(${span.from}px, 0px)`, width: length, height: layout.height };
-        return (
-          // The label is a node of its own (bandLabelNodes), drawn above the edges.
-          <div
-            key={band.pipeline}
-            className={`strata-band${band.current ? " current" : ""}`}
-            data-orientation={orientation}
-            data-layer={band.layer ?? undefined}
-            data-testid="strata-band"
-            style={style}
-          />
-        );
-      })}
-    </ViewportPortal>
-  );
-}
-
 /**
  * Pipeline DAG canvas.
  *
@@ -832,27 +751,3 @@ export function DagCanvas({ onViewportReady, reportZoom = false, ...props }: Dag
   );
 }
 
-/**
- * Hands the canvas' viewport controls out to the page.
- *
- * `useCanvasViewport` has to run under the provider, and the toolbar and
- * keyboard shortcuts live above it, so the controls are passed upward instead
- * of the page reaching down. Previously the page kept its *own* pan/zoom state
- * in `builderStore`, which React Flow never read — so the HUD's zoom buttons
- * and "centre this node" did nothing at all.
- */
-function ViewportBridge({
-  onReady,
-  fitMinZoom,
-  orientation,
-}: {
-  onReady?: (v: CanvasViewport) => void;
-  fitMinZoom?: number;
-  orientation?: "vertical" | "horizontal";
-}) {
-  const viewport = useCanvasViewport(fitMinZoom, orientation);
-  useEffect(() => {
-    onReady?.(viewport);
-  }, [onReady, viewport]);
-  return null;
-}

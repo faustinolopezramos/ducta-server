@@ -10,6 +10,7 @@ import {
 import { apiErrorMessage } from "../../api/mutations/errors";
 import { formatRelative } from "../../utils/timeLabels";
 import { Button } from "../ui/Button";
+import { AIJobBusy } from "./AIJobBusy";
 import { usageLine, useElapsed } from "./aiText";
 import "./AIDraftDialog.css";
 
@@ -97,18 +98,13 @@ export function AIExplanation({
       </header>
 
       {running ? (
-        <div className="ai-explanation__busy">
-          <span className="ai-step-num ai-step-num--running" aria-hidden="true" />
-          <span>
-            Explaining{elapsed ? ` · ${elapsed}` : "…"}
-            {job?.is_local ? <span className="ai-dim"> (local models can take a minute)</span> : null}
-          </span>
-          {jobId && (
-            <Button type="button" variant="ghost" size="sm" loading={cancel.isPending} onClick={() => cancel.mutate(jobId)}>
-              Stop
-            </Button>
-          )}
-        </div>
+        <AIJobBusy
+          label="Explaining"
+          elapsed={elapsed}
+          isLocal={job?.is_local}
+          onStop={jobId ? () => cancel.mutate(jobId) : undefined}
+          stopping={cancel.isPending}
+        />
       ) : kept ? (
         <div className="ai-explanation__text">{renderExplanation(kept.text)}</div>
       ) : null}

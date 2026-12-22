@@ -157,7 +157,7 @@ def _proposal_setup(root: Path, draft: "Draft") -> "Setup":
 
 
 def _blueprint_setup(root: Path, draft: "Draft") -> "Setup":
-    from ducta_server.ai.agents.architect.design import blueprint_setup
+    from ducta_server.agents.architect.design import blueprint_setup
 
     return blueprint_setup(root, draft)
 

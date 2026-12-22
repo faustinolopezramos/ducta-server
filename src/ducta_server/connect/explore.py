@@ -35,11 +35,11 @@ import hashlib
 import json
 import shutil
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
 from ducta_server.connect.errors import CONNECT_ERRORS, ConnectError
+from ducta_server.timeutil import utc_iso_z
 
 CACHE_DIR = ".ducta/cache/explore"
 SAMPLE_ROWS = 10_000
@@ -153,7 +153,7 @@ def explore_table(
             "requested_rows": rows,
             "max_bytes": max_bytes,
             "stopped_by": taken["stopped_by"],
-            "taken_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "taken_at": utc_iso_z(),
         },
         "declared": keys,
         "profile": profile,

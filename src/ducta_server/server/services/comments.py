@@ -29,18 +29,19 @@ import json
 import re
 import uuid
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol
 
 from ducta import state
+
+from ducta_server.timeutil import utc_iso
 
 COMMENTS_DIR = Path(state.COMMENTS_DIR)
 _ID = re.compile(r"^[0-9a-f]{32}\Z")
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return utc_iso("seconds")
 
 
 @dataclass

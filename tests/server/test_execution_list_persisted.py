@@ -15,6 +15,7 @@ import pytest
 
 from ducta_server.server.execution.file_log_store import FileLogStore
 from ducta_server.server.execution.manager import ExecutionManager
+from ducta_server.server.execution.manager_reads import ExecutionFilter
 from ducta_server.server.models.execution import ExecutionResponse, ExecutionStatus
 
 NOW = datetime.now(tz=timezone.utc)
@@ -88,7 +89,7 @@ class TestListingIncludesPersistedRuns:
         mgr = _manager([], store)
 
         since = (NOW - timedelta(days=7)).isoformat()
-        runs, _ = mgr.list_executions_paginated(since=since)
+        runs, _ = mgr.list_executions_paginated(ExecutionFilter(since=since))
 
         assert [r.id for r in runs] == ["yesterday"]
 
@@ -97,7 +98,7 @@ class TestListingIncludesPersistedRuns:
         store.finish_run(_record("this-project"))
         mgr = _manager([], store)
 
-        runs, _ = mgr.list_executions_paginated(project_id="batch")
+        runs, _ = mgr.list_executions_paginated(ExecutionFilter(project_id="batch"))
 
         assert [r.id for r in runs] == ["this-project"]
 
@@ -174,7 +175,7 @@ def test_status_filter_takes_several_statuses():
         ],
         None,
     )
-    both, total = mgr.list_executions_paginated(status="failed,cancelled")
+    both, total = mgr.list_executions_paginated(ExecutionFilter(status="failed,cancelled"))
     assert {e.id for e in both} == {"bad", "stop"} and total == 2
-    one, _ = mgr.list_executions_paginated(status="failed")
+    one, _ = mgr.list_executions_paginated(ExecutionFilter(status="failed"))
     assert [e.id for e in one] == ["bad"]

@@ -40,7 +40,7 @@ def http_error_on(status_code: int, *exc_types: Type[Exception]) -> Iterator[Non
     """
     # Imported here: services that share these exceptions are used outside the
     # server too (`ducta-server`), where FastAPI need not be installed.
-    from fastapi import HTTPException  # type: ignore
+    from fastapi import HTTPException
 
     catch: Tuple[Type[Exception], ...] = exc_types or (ValueError,)
     try:
